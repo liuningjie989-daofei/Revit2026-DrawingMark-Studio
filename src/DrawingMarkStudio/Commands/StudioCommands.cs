@@ -1,3 +1,4 @@
+using System.Windows.Interop;
 using Autodesk.Revit.Attributes;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
@@ -7,6 +8,8 @@ namespace DrawingMarkStudio.Commands;
 
 internal static class StudioLauncher
 {
+    private static MainWindow? _window;
+
     public static Result Launch(ExternalCommandData commandData, int initialTabIndex)
     {
         var uiApp = commandData.Application;
@@ -17,8 +20,23 @@ internal static class StudioLauncher
             return Result.Cancelled;
         }
 
-        var win = new MainWindow(uiDoc, initialTabIndex);
-        win.ShowDialog();
+        if (_window != null && _window.IsLoaded)
+        {
+            _window.RefreshContext(uiApp, initialTabIndex);
+            if (_window.WindowState == System.Windows.WindowState.Minimized)
+                _window.WindowState = System.Windows.WindowState.Normal;
+            _window.Show();
+            _window.Activate();
+            return Result.Succeeded;
+        }
+
+        var handler = new StudioExternalEventHandler();
+        var externalEvent = ExternalEvent.Create(handler);
+
+        _window = new MainWindow(uiApp, handler, externalEvent, initialTabIndex);
+        new WindowInteropHelper(_window).Owner = uiApp.MainWindowHandle;
+        _window.Closed += (_, _) => _window = null;
+        _window.Show();
         return Result.Succeeded;
     }
 }

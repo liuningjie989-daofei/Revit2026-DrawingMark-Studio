@@ -20,14 +20,22 @@ public sealed class SurveyCoordService
             ? new FilteredElementCollector(doc, activeView.Id)
             : new FilteredElementCollector(doc);
 
+        var catFilter = new ElementMulticategoryFilter(new[]
+        {
+            BuiltInCategory.OST_DetailComponents,
+            BuiltInCategory.OST_GenericAnnotation
+        });
+
         var items = collector
-            .OfCategory(BuiltInCategory.OST_DetailComponents)
+            .WherePasses(catFilter)
             .WhereElementIsNotElementType()
             .OfClass(typeof(FamilyInstance))
             .Cast<FamilyInstance>()
             .ToList();
 
-        var invTransform = doc.ActiveProjectLocation.GetTotalTransform().Inverse;
+        var totalTransform = doc.ActiveProjectLocation?.GetTotalTransform();
+        var invTransform = totalTransform != null ? totalTransform.Inverse : Transform.Identity;
+
         var records = new List<(FamilyInstance Elem, string Mark, double EFeet, double NFeet, double EVal, double NVal, Parameter PE, Parameter PN)>();
         var skippedNoParams = 0;
 
@@ -64,7 +72,12 @@ public sealed class SurveyCoordService
         }
 
         if (records.Count == 0)
-            return new ExecutionResult { Success = false, Summary = "未找到包含目标参数的详图项目。", Logs = new List<string> { "请检查所选族类型及参数名是否正确。" } };
+            return new ExecutionResult
+            {
+                Success = false,
+                Summary = "未找到包含目标参数的详图/注释图元。",
+                Logs = new List<string> { "请检查上方选定的族类型以及 POINT MARK / POINT E / POINT N 参数名是否正确。" }
+            };
 
         records.Sort((a, b) => CompareNatural(a.Mark, b.Mark));
 
@@ -87,7 +100,7 @@ public sealed class SurveyCoordService
                 else
                 {
                     failed++;
-                    logs.Add($"{r.Mark}  |  写入失败（参数只读或类型不兼容）");
+                    logs.Add($"{(string.IsNullOrEmpty(r.Mark) ? "(无编号)" : r.Mark)}  |  写入失败（参数只读或类型不兼容）");
                 }
             }
             tr.Commit();
@@ -114,17 +127,24 @@ public sealed class SurveyCoordService
     private static bool WriteCoordParam(Parameter p, double valFeet, double valConverted, int decimals)
     {
         if (p.IsReadOnly) return false;
-        switch (p.StorageType)
+        try
         {
-            case StorageType.String:
-                return p.Set(valConverted.ToString($"F{decimals}", CultureInfo.InvariantCulture));
-            case StorageType.Double:
-                var isLength = p.Definition.GetDataType() == SpecTypeId.Length;
-                return p.Set(isLength ? valFeet : Math.Round(valConverted, decimals));
-            case StorageType.Integer:
-                return p.Set((int)Math.Round(valConverted));
-            default:
-                return false;
+            switch (p.StorageType)
+            {
+                case StorageType.String:
+                    return p.Set(valConverted.ToString($"F{decimals}", CultureInfo.InvariantCulture));
+                case StorageType.Double:
+                    var isLength = p.Definition?.GetDataType() == SpecTypeId.Length;
+                    return p.Set(isLength ? valFeet : Math.Round(valConverted, decimals));
+                case StorageType.Integer:
+                    return p.Set((int)Math.Round(valConverted));
+                default:
+                    return false;
+            }
+        }
+        catch
+        {
+            return false;
         }
     }
 

@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Selection;
+using DrawingMarkStudio.Commands;
 using DrawingMarkStudio.Models;
 using DrawingMarkStudio.Services;
 
@@ -11,23 +12,36 @@ namespace DrawingMarkStudio.UI;
 
 public partial class MainWindow : Window
 {
-    private readonly UIDocument _uiDoc;
-    private readonly List<SymbolOption> _symbols;
+    private readonly StudioExternalEventHandler _handler;
+    private readonly ExternalEvent _externalEvent;
+    private List<SymbolOption> _symbols = new();
     private readonly PointPlacementAndMarkService _pointMarkService = new();
     private readonly SurveyCoordService _surveyCoordService = new();
     private readonly TagAvoidanceService _tagAvoidService = new();
+    private bool _isBusy;
 
-    public MainWindow(UIDocument uiDoc, int initialTabIndex)
+    public MainWindow(UIApplication uiApp, StudioExternalEventHandler handler, ExternalEvent externalEvent, int initialTabIndex)
     {
         InitializeComponent();
-        _uiDoc = uiDoc;
+        _handler = handler;
+        _externalEvent = externalEvent;
+        RefreshContext(uiApp, initialTabIndex);
+    }
 
-        TxtActiveView.Text = $"当前视图：{_uiDoc.ActiveView?.Name ?? "无"}";
-        _symbols = SymbolCatalogService.GetViewBasedSymbols(_uiDoc.Document);
-        CmbSymbol.ItemsSource = _symbols;
-        CmbSymbol.SelectedItem = SymbolCatalogService.FindDefaultSymbol(_symbols);
+    public void RefreshContext(UIApplication uiApp, int tabIndex)
+    {
+        var uiDoc = uiApp.ActiveUIDocument;
+        if (uiDoc != null)
+        {
+            TxtActiveView.Text = $"当前视图：{uiDoc.ActiveView?.Name ?? "无"}";
+            var prevId = SelectedSymbol?.SymbolId;
+            _symbols = SymbolCatalogService.GetViewBasedSymbols(uiDoc.Document);
+            CmbSymbol.ItemsSource = _symbols;
+            var keep = prevId != null ? _symbols.FirstOrDefault(s => s.SymbolId == prevId) : null;
+            CmbSymbol.SelectedItem = keep ?? SymbolCatalogService.FindDefaultSymbol(_symbols);
+        }
 
-        switch (initialTabIndex)
+        switch (tabIndex)
         {
             case 1: TabSurveyCoord.IsChecked = true; break;
             case 2: TabTagAvoid.IsChecked = true; break;
@@ -45,36 +59,91 @@ public partial class MainWindow : Window
 
     private SymbolOption? SelectedSymbol => CmbSymbol.SelectedItem as SymbolOption;
 
+    private void DispatchToRevit(Action<UIDocument> work, bool hideDuringWork = false)
+    {
+        if (_isBusy)
+        {
+            TxtStatus.Text = "上一项任务仍在执行中，请稍候...";
+            return;
+        }
+
+        _isBusy = true;
+        if (hideDuringWork) Hide();
+
+        _handler.SetAction(app =>
+        {
+            try
+            {
+                var uiDoc = app.ActiveUIDocument;
+                if (uiDoc == null || uiDoc.Document.IsFamilyDocument)
+                {
+                    Dispatcher.Invoke(() => ShowResult(new ExecutionResult
+                    {
+                        Success = false,
+                        Summary = "未检测到有效的 Revit 项目视图，请先切换到平面视图。"
+                    }));
+                    return;
+                }
+
+                Dispatcher.Invoke(() => TxtActiveView.Text = $"当前视图：{uiDoc.ActiveView?.Name ?? "无"}");
+                work(uiDoc);
+            }
+            catch (Autodesk.Revit.Exceptions.OperationCanceledException)
+            {
+                Dispatcher.Invoke(() => TxtStatus.Text = "已取消拾取操作。");
+            }
+            catch (Exception ex)
+            {
+                Dispatcher.Invoke(() => ShowResult(new ExecutionResult
+                {
+                    Success = false,
+                    Summary = $"执行出现异常：{ex.Message}",
+                    Logs = new List<string> { ex.ToString() }
+                }));
+            }
+            finally
+            {
+                Dispatcher.Invoke(() =>
+                {
+                    _isBusy = false;
+                    if (hideDuringWork)
+                    {
+                        Show();
+                        Activate();
+                    }
+                });
+            }
+        });
+
+        _externalEvent.Raise();
+    }
+
     private void BtnPickSymbol_Click(object sender, RoutedEventArgs e)
     {
-        Hide();
-        try
+        DispatchToRevit(uiDoc =>
         {
-            var r = _uiDoc.Selection.PickObject(ObjectType.Element, "请在当前视图中点选一个详图项目或常规注释符号（Esc 取消）");
-            if (_uiDoc.Document.GetElement(r.ElementId) is FamilyInstance fi)
+            var r = uiDoc.Selection.PickObject(ObjectType.Element, "请在当前视图中点选一个详图项目或常规注释符号（Esc 取消）");
+            if (uiDoc.Document.GetElement(r.ElementId) is FamilyInstance fi)
             {
                 var typeId = fi.GetTypeId();
-                var match = _symbols.FirstOrDefault(s => s.SymbolId == typeId);
-                if (match != null)
+                var freshSymbols = SymbolCatalogService.GetViewBasedSymbols(uiDoc.Document);
+                Dispatcher.Invoke(() =>
                 {
-                    CmbSymbol.SelectedItem = match;
-                    TxtStatus.Text = $"已点选锁定：{match.DisplayName}";
-                }
-                else
-                {
-                    TxtStatus.Text = "所选图元不是按点放置的详图项目/常规注释类型。";
-                }
+                    _symbols = freshSymbols;
+                    CmbSymbol.ItemsSource = _symbols;
+                    var match = _symbols.FirstOrDefault(s => s.SymbolId == typeId);
+                    if (match != null)
+                    {
+                        CmbSymbol.SelectedItem = match;
+                        TxtStatus.Text = $"已点选锁定：{match.DisplayName}";
+                    }
+                    else
+                    {
+                        TxtStatus.Text = "所选图元不是按点放置的详图项目/常规注释类型。";
+                    }
+                });
             }
-        }
-        catch (Autodesk.Revit.Exceptions.OperationCanceledException)
-        {
-            TxtStatus.Text = "已取消视图点选。";
-        }
-        finally
-        {
-            Show();
-            Activate();
-        }
+        }, hideDuringWork: true);
     }
 
     private void RunPointMark(PointMarkMode mode)
@@ -95,23 +164,11 @@ public partial class MainWindow : Window
             MarkPrefix = TxtPmPrefix.Text.Trim()
         };
 
-        if (mode == PointMarkMode.PlaceOnly)
+        DispatchToRevit(uiDoc =>
         {
-            Hide();
-            try
-            {
-                ShowResult(_pointMarkService.Execute(_uiDoc, opt));
-            }
-            finally
-            {
-                Show();
-                Activate();
-            }
-        }
-        else
-        {
-            ShowResult(_pointMarkService.Execute(_uiDoc, opt));
-        }
+            var res = _pointMarkService.Execute(uiDoc, opt);
+            Dispatcher.Invoke(() => ShowResult(res));
+        }, hideDuringWork: mode == PointMarkMode.PlaceOnly);
     }
 
     private void BtnPmInspect_Click(object sender, RoutedEventArgs e) => RunPointMark(PointMarkMode.Inspect);
@@ -134,7 +191,12 @@ public partial class MainWindow : Window
             ActiveViewOnly = ChkScActiveView.IsChecked == true,
             Decimals = dec
         };
-        ShowResult(_surveyCoordService.Execute(_uiDoc, opt));
+
+        DispatchToRevit(uiDoc =>
+        {
+            var res = _surveyCoordService.Execute(uiDoc, opt);
+            Dispatcher.Invoke(() => ShowResult(res));
+        });
     }
 
     private void BtnTaRun_Click(object sender, RoutedEventArgs e)
@@ -158,7 +220,12 @@ public partial class MainWindow : Window
             AvoidLinks = ChkTaLinks.IsChecked == true,
             AutoCreateMissingTags = ChkTaAutoTag.IsChecked == true
         };
-        ShowResult(_tagAvoidService.Execute(_uiDoc, opt));
+
+        DispatchToRevit(uiDoc =>
+        {
+            var res = _tagAvoidService.Execute(uiDoc, opt);
+            Dispatcher.Invoke(() => ShowResult(res));
+        });
     }
 
     private void ShowResult(ExecutionResult res)
