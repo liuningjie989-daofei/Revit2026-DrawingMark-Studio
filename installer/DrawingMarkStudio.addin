@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>出图标记助手 (DrawingMarkStudio)</Name>
+    <Assembly>DrawingMarkStudio\DrawingMarkStudio.dll</Assembly>
+    <AddInId>9E3A4C18-62D4-4B8F-9E27-3A1C0B5D8F42</AddInId>
+    <FullClassName>DrawingMarkStudio.App</FullClassName>
+    <VendorId>DMS</VendorId>
+    <VendorDescription>DrawingMarkStudio - Revit 2026 出图标记自动化工具</VendorDescription>
+  </AddIn>
+</RevitAddIns>

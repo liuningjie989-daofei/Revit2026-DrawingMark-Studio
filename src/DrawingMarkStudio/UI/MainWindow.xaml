@@ -1,0 +1,205 @@
+<Window x:Class="DrawingMarkStudio.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="出图标记助手 · DrawingMarkStudio"
+        Width="720" Height="680"
+        MinWidth="660" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="#FFFFFF"
+        FontFamily="Microsoft YaHei UI, Segoe UI Variable, Segoe UI">
+
+    <Window.Resources>
+        <ResourceDictionary Source="OpenAiTheme.xaml"/>
+    </Window.Resources>
+
+    <Grid Margin="24,20,24,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- 顶部极简标题栏 -->
+        <Grid Grid.Row="0" Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="9" Height="9" Fill="{StaticResource AccentEmerald}" Margin="0,0,8,0"/>
+                    <TextBlock Text="出图标记助手" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                    <Border Background="{StaticResource BgMuted}" CornerRadius="6" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Revit 2026" FontSize="11" Foreground="{StaticResource TextSecondary}"/>
+                    </Border>
+                </StackPanel>
+                <TextBlock x:Name="TxtActiveView" Text="当前视图：-" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="17,4,0,0"/>
+            </StackPanel>
+        </Grid>
+
+        <!-- 通用详图族/类型选择器（三大功能共享） -->
+        <Border Grid.Row="1" Style="{StaticResource CardBorder}" Margin="0,0,0,14" Padding="14,12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Text="目标详图/注释族类型（支持下拉切换或视图点选）" Style="{StaticResource FieldLabel}"/>
+                <Grid Grid.Row="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <ComboBox x:Name="CmbSymbol" Grid.Column="0" Height="36" FontSize="13"
+                              DisplayMemberPath="DisplayName" Padding="10,6"
+                              Background="#FFFFFF" BorderBrush="{StaticResource BorderStrong}"/>
+                    <Button x:Name="BtnPickSymbol" Grid.Column="1" Content="视图点选拾取"
+                            Style="{StaticResource SecondaryButton}" Margin="10,0,0,0" Height="36"
+                            Click="BtnPickSymbol_Click"/>
+                </Grid>
+            </Grid>
+        </Border>
+
+        <!-- OpenAI 风格分段导航栏 -->
+        <Border Grid.Row="2" Background="{StaticResource BgMuted}" CornerRadius="10" Padding="4" Margin="0,0,0,14">
+            <UniformGrid Columns="3">
+                <RadioButton x:Name="TabPointMark" Content="1. 点位与编号" Style="{StaticResource NavTabRadio}" Checked="Tab_Changed"/>
+                <RadioButton x:Name="TabSurveyCoord" Content="2. 共享坐标回写" Style="{StaticResource NavTabRadio}" Checked="Tab_Changed"/>
+                <RadioButton x:Name="TabTagAvoid" Content="3. 标记引线避让" Style="{StaticResource NavTabRadio}" Checked="Tab_Changed"/>
+            </UniformGrid>
+        </Border>
+
+        <!-- 功能参数面板区 -->
+        <Grid Grid.Row="3" Margin="0,0,0,14">
+            <!-- Panel 1: 点位放置与轴网编号 -->
+            <Border x:Name="PanelPointMark" Style="{StaticResource CardBorder}">
+                <StackPanel>
+                    <UniformGrid Columns="2" Margin="0,0,0,12">
+                        <StackPanel Margin="0,0,8,0">
+                            <TextBlock Text="编号参数名称" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="TxtPmParamName" Text="POINT MARK" Style="{StaticResource CleanTextBox}"/>
+                        </StackPanel>
+                        <StackPanel Margin="8,0,0,0">
+                            <TextBlock Text="编号前缀（如 P → P01）" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="TxtPmPrefix" Text="P" Style="{StaticResource CleanTextBox}"/>
+                        </StackPanel>
+                    </UniformGrid>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,2,0,14">
+                        <CheckBox x:Name="ChkPmMerge" Content="合并同平面位置（1mm 内去重）" Style="{StaticResource CleanCheckBox}" Margin="0,0,22,0"/>
+                        <CheckBox x:Name="ChkPmLink" Content="从 Revit 链接读取管件 / 轴网" Style="{StaticResource CleanCheckBox}"/>
+                    </StackPanel>
+
+                    <WrapPanel HorizontalAlignment="Right">
+                        <Button Content="只读检查" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnPmInspect_Click"/>
+                        <Button Content="放置点位（不编号）" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnPmPlace_Click"/>
+                        <Button Content="预览轴网编号" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" Click="BtnPmPreview_Click"/>
+                        <Button Content="写入轴网编号" Style="{StaticResource PrimaryButton}" Click="BtnPmWrite_Click"/>
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Panel 2: Survey Point 共享坐标回写 -->
+            <Border x:Name="PanelSurveyCoord" Style="{StaticResource CardBorder}" Visibility="Collapsed">
+                <StackPanel>
+                    <UniformGrid Columns="3" Margin="0,0,0,12">
+                        <StackPanel Margin="0,0,8,0">
+                            <TextBlock Text="排序参数名" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="TxtScMarkParam" Text="POINT MARK" Style="{StaticResource CleanTextBox}"/>
+                        </StackPanel>
+                        <StackPanel Margin="4,0,4,0">
+                            <TextBlock Text="E 坐标参数名" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="TxtScEParam" Text="POINT E" Style="{StaticResource CleanTextBox}"/>
+                        </StackPanel>
+                        <StackPanel Margin="8,0,0,0">
+                            <TextBlock Text="N 坐标参数名" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="TxtScNParam" Text="POINT N" Style="{StaticResource CleanTextBox}"/>
+                        </StackPanel>
+                    </UniformGrid>
+
+                    <Grid Margin="0,0,0,14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="130"/>
+                            <ColumnDefinition Width="120"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                            <TextBlock Text="输出单位" Style="{StaticResource FieldLabel}"/>
+                            <ComboBox x:Name="CmbScUnit" Height="34" SelectedIndex="0" FontSize="13">
+                                <ComboBoxItem Content="m"/>
+                                <ComboBoxItem Content="mm"/>
+                            </ComboBox>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                            <TextBlock Text="小数位数" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="TxtScDecimals" Text="3" Style="{StaticResource CleanTextBox}"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" VerticalAlignment="Bottom" Margin="8,0,0,6">
+                            <CheckBox x:Name="ChkScFilterSym" Content="仅处理上方选定的族类型" IsChecked="True" Style="{StaticResource CleanCheckBox}" Margin="0,0,0,4"/>
+                            <CheckBox x:Name="ChkScActiveView" Content="仅处理当前视图" Style="{StaticResource CleanCheckBox}"/>
+                        </StackPanel>
+                    </Grid>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="读取并写入 Survey Point 坐标" Style="{StaticResource PrimaryButton}" Click="BtnScRun_Click"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Panel 3: 标记引线自动避让 -->
+            <Border x:Name="PanelTagAvoid" Style="{StaticResource CardBorder}" Visibility="Collapsed">
+                <StackPanel>
+                    <UniformGrid Columns="3" Margin="0,0,0,12">
+                        <StackPanel Margin="0,0,8,0">
+                            <TextBlock Text="同节点成组直径 (图纸mm)" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="TxtTaCluster" Text="7.0" Style="{StaticResource CleanTextBox}"/>
+                        </StackPanel>
+                        <StackPanel Margin="4,0,4,0">
+                            <TextBlock Text="标准引线偏移 (图纸mm)" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="TxtTaOffset" Text="6.0" Style="{StaticResource CleanTextBox}"/>
+                        </StackPanel>
+                        <StackPanel Margin="8,0,0,0">
+                            <TextBlock Text="最大搜索半径 (图纸mm)" Style="{StaticResource FieldLabel}"/>
+                            <TextBox x:Name="TxtTaMaxReach" Text="10.0" Style="{StaticResource CleanTextBox}"/>
+                        </StackPanel>
+                    </UniformGrid>
+
+                    <StackPanel Orientation="Horizontal" Margin="0,2,0,14">
+                        <CheckBox x:Name="ChkTaLinks" Content="避让链接模型柱/墙" IsChecked="True" Style="{StaticResource CleanCheckBox}" Margin="0,0,22,0"/>
+                        <CheckBox x:Name="ChkTaAutoTag" Content="自动补打缺失标记" Style="{StaticResource CleanCheckBox}"/>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="执行引线自动避让排布" Style="{StaticResource PrimaryButton}" Click="BtnTaRun_Click"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- 底部执行日志区 -->
+        <Border Grid.Row="4" Style="{StaticResource CardBorder}" Padding="14,12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0" Margin="0,0,0,8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="TxtStatus" Text="就绪 · 请选择目标族类型并执行操作" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                    <Button Grid.Column="1" Content="复制日志" Style="{StaticResource SecondaryButton}" Padding="10,4" FontSize="12" Click="BtnCopyLog_Click"/>
+                </Grid>
+                <TextBox x:Name="TxtLog" Grid.Row="1" IsReadOnly="True"
+                         TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                         FontFamily="Consolas, Microsoft YaHei UI" FontSize="12"
+                         Foreground="{StaticResource TextSecondary}"
+                         Background="#FFFFFF" BorderBrush="{StaticResource BorderHairline}"
+                         BorderThickness="1" Padding="10,8"/>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
