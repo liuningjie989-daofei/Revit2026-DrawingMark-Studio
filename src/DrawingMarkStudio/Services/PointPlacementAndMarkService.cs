@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Autodesk.Revit.DB;
+using Autodesk.Revit.DB.Mechanical;
 using Autodesk.Revit.DB.ExtensibleStorage;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Selection;
@@ -154,7 +155,7 @@ public sealed class PointPlacementAndMarkService
             {
                 var dx = r.B.X - r.A.X;
                 var dy = r.B.Y - r.A.Y;
-                var len = Math.Hypot(dx, dy);
+                var len = double.Hypot(dx, dy);
                 if (len <= EdgeTol)
                     throw new InvalidOperationException($"轴 {r.Name} 长度无效。");
 

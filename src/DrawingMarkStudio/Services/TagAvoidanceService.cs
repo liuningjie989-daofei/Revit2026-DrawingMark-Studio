@@ -398,7 +398,7 @@ public sealed class TagAvoidanceService
                                             if (intSegs.Any(isg => SegmentsIntersect(cs, isg))) { sc += 14000; hd++; rsn.Add("组内引线交叉"); }
                                             if (intBoxes.Any(ib => SegmentIntersectsBox(cs, ib))) { sc += 80000; hd++; rsn.Add("组内引线穿字"); }
                                         }
-                                        sc += skip * 40.0 + (Math.Hypot(cx - ax, cy - ay) / mmToFt) * 2.5;
+                                        sc += skip * 40.0 + (double.Hypot(cx - ax, cy - ay) / mmToFt) * 2.5;
 
                                         if (chosen == null || sc < chosen.Score)
                                         {
@@ -581,7 +581,7 @@ public sealed class TagAvoidanceService
             foreach (var comp in clusters)
             {
                 if (comp.Count >= 6) continue;
-                var maxD = comp.Max(m => Math.Hypot(rec.Anchor.X - m.Anchor.X, rec.Anchor.Y - m.Anchor.Y));
+                var maxD = comp.Max(m => double.Hypot(rec.Anchor.X - m.Anchor.X, rec.Anchor.Y - m.Anchor.Y));
                 if (maxD <= maxDiamFt && maxD < bestD)
                 {
                     bestD = maxD;
