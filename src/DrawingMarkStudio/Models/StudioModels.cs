@@ -59,3 +59,29 @@ public sealed class ExecutionResult
     public string Summary { get; init; } = string.Empty;
     public List<string> Logs { get; init; } = new();
 }
+
+public enum VoidCutMode
+{
+    RegularFaceCut,
+    FlushPlaneTrim,
+    CustomSketchCurves
+}
+
+public enum VoidCutShape
+{
+    Rectangle,
+    Circle
+}
+
+public sealed class VoidCutOptions
+{
+    public VoidCutMode Mode { get; set; } = VoidCutMode.RegularFaceCut;
+    public VoidCutShape Shape { get; set; } = VoidCutShape.Rectangle;
+    public double WidthMm { get; set; } = 300.0;
+    public double HeightMm { get; set; } = 300.0;
+    public double DepthMm { get; set; } = 400.0;
+    public double OutExtensionMm { get; set; } = 50.0;
+    public bool FlipDirection { get; set; } = false;
+    public bool PickLinkedReferenceFace { get; set; } = false;
+    public string? CustomRftPath { get; set; }
+}

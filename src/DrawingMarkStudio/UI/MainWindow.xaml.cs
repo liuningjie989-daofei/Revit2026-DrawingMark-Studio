@@ -1,12 +1,15 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using Autodesk.Revit.UI.Selection;
 using DrawingMarkStudio.Commands;
 using DrawingMarkStudio.Models;
 using DrawingMarkStudio.Services;
+using Microsoft.Win32;
 
 namespace DrawingMarkStudio.UI;
 
@@ -18,6 +21,7 @@ public partial class MainWindow : Window
     private readonly PointPlacementAndMarkService _pointMarkService = new();
     private readonly SurveyCoordService _surveyCoordService = new();
     private readonly TagAvoidanceService _tagAvoidService = new();
+    private readonly FamilyVoidCutService _voidCutService = new();
     private bool _isBusy;
 
     public MainWindow(UIApplication uiApp, StudioExternalEventHandler handler, ExternalEvent externalEvent, int initialTabIndex)
@@ -39,22 +43,114 @@ public partial class MainWindow : Window
             CmbSymbol.ItemsSource = _symbols;
             var keep = prevId != null ? _symbols.FirstOrDefault(s => s.SymbolId == prevId) : null;
             CmbSymbol.SelectedItem = keep ?? SymbolCatalogService.FindDefaultSymbol(_symbols);
+
+            if (string.IsNullOrWhiteSpace(TxtVcRftPath.Text))
+            {
+                var detected = FamilyVoidCutService.FindDefaultGenericModelRft(uiApp.Application, null);
+                if (!string.IsNullOrEmpty(detected)) TxtVcRftPath.Text = detected;
+            }
         }
 
         switch (tabIndex)
         {
-            case 1: TabSurveyCoord.IsChecked = true; break;
-            case 2: TabTagAvoid.IsChecked = true; break;
-            default: TabPointMark.IsChecked = true; break;
+            case 1:
+                DrawerDrafting.IsExpanded = true;
+                NavSurveyCoord.IsChecked = true;
+                break;
+            case 2:
+                DrawerDrafting.IsExpanded = true;
+                NavTagAvoid.IsChecked = true;
+                break;
+            case 3:
+                DrawerModel.IsExpanded = true;
+                NavVoidCut.IsChecked = true;
+                break;
+            case 4:
+                DrawerDelivery.IsExpanded = true;
+                NavMidp.IsChecked = true;
+                break;
+            default:
+                DrawerDrafting.IsExpanded = true;
+                NavPointMark.IsChecked = true;
+                break;
         }
     }
 
-    private void Tab_Changed(object sender, RoutedEventArgs e)
+    private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (PanelPointMark == null || PanelSurveyCoord == null || PanelTagAvoid == null) return;
-        PanelPointMark.Visibility = TabPointMark.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
-        PanelSurveyCoord.Visibility = TabSurveyCoord.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
-        PanelTagAvoid.Visibility = TabTagAvoid.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        if (e.ChangedButton == MouseButton.Left)
+            DragMove();
+    }
+
+    private void BtnMinimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    private void BtnClose_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void Nav_Changed(object sender, RoutedEventArgs e)
+    {
+        if (PanelPointMark == null || PanelSurveyCoord == null || PanelTagAvoid == null || PanelVoidCut == null || PanelMidp == null)
+            return;
+
+        var isPm = NavPointMark.IsChecked == true;
+        var isSc = NavSurveyCoord.IsChecked == true;
+        var isTa = NavTagAvoid.IsChecked == true;
+        var isVc = NavVoidCut.IsChecked == true;
+        var isMidp = NavMidp.IsChecked == true;
+
+        CardSharedSymbol.Visibility = (isPm || isSc || isTa) ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        PanelPointMark.Visibility = isPm ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        PanelSurveyCoord.Visibility = isSc ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        PanelTagAvoid.Visibility = isTa ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        PanelVoidCut.Visibility = isVc ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        PanelMidp.Visibility = isMidp ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+    }
+
+    private void VcMode_Changed(object sender, RoutedEventArgs e)
+    {
+        if (GridVcRegularDims == null || TxtVcHint == null || PnlVcOutExt == null || ChkVcLinkFace == null)
+            return;
+
+        if (ModeVcRegular.IsChecked == true)
+        {
+            GridVcRegularDims.Visibility = System.Windows.Visibility.Visible;
+            PnlVcOutExt.Visibility = System.Windows.Visibility.Visible;
+            ChkVcLinkFace.Visibility = System.Windows.Visibility.Visible;
+            TxtVcHint.Text = "步骤：先框选/点选目标构件 → 再点击目标表面；按设定尺寸与深度在点击处生成空心并完成剪切。";
+        }
+        else if (ModeVcFlush.IsChecked == true)
+        {
+            GridVcRegularDims.Visibility = System.Windows.Visibility.Collapsed;
+            PnlVcOutExt.Visibility = System.Windows.Visibility.Collapsed;
+            ChkVcLinkFace.Visibility = System.Windows.Visibility.Visible;
+            TxtVcHint.Text = "适用场景（如硬质造型嵌入幕墙）：先选要修剪的构件 → 再点幕墙/参考构件的齐平面，自动沿该面切齐突出部分。";
+        }
+        else
+        {
+            GridVcRegularDims.Visibility = System.Windows.Visibility.Collapsed;
+            PnlVcOutExt.Visibility = System.Windows.Visibility.Visible;
+            ChkVcLinkFace.Visibility = System.Windows.Visibility.Collapsed;
+            TxtVcHint.Text = "步骤：先在视图中画好闭合模型线/详图线 → 框选该闭合轮廓 → 再选择要剪切的目标构件即可生成异形空心剪切。";
+        }
+    }
+
+    private void CmbVcShape_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (LblVcWidth == null || PnlVcHeight == null) return;
+        var isCircle = CmbVcShape.SelectedIndex == 1;
+        LblVcWidth.Text = isCircle ? "洞口直径 D (mm)" : "洞口宽度 W (mm)";
+        PnlVcHeight.Visibility = isCircle ? System.Windows.Visibility.Collapsed : System.Windows.Visibility.Visible;
+    }
+
+    private void BtnBrowseRft_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = "选择公制常规模型族样板 (.rft)",
+            Filter = "Revit 族样板 (*.rft)|*.rft|所有文件 (*.*)|*.*"
+        };
+        if (dlg.ShowDialog(this) == true)
+        {
+            TxtVcRftPath.Text = dlg.FileName;
+        }
     }
 
     private SymbolOption? SelectedSymbol => CmbSymbol.SelectedItem as SymbolOption;
@@ -63,7 +159,7 @@ public partial class MainWindow : Window
     {
         if (_isBusy)
         {
-            TxtStatus.Text = "上一项任务仍在执行中，请稍候...";
+            SetStatus("上一项任务仍在执行中，请稍候...", isError: false);
             return;
         }
 
@@ -80,7 +176,7 @@ public partial class MainWindow : Window
                     Dispatcher.Invoke(() => ShowResult(new ExecutionResult
                     {
                         Success = false,
-                        Summary = "未检测到有效的 Revit 项目视图，请先切换到平面视图。"
+                        Summary = "未检测到有效的 Revit 项目视图，请先切换到项目视图。"
                     }));
                     return;
                 }
@@ -90,7 +186,7 @@ public partial class MainWindow : Window
             }
             catch (Autodesk.Revit.Exceptions.OperationCanceledException)
             {
-                Dispatcher.Invoke(() => TxtStatus.Text = "已取消拾取操作。");
+                Dispatcher.Invoke(() => SetStatus("已取消拾取操作。", isError: false));
             }
             catch (Exception ex)
             {
@@ -135,11 +231,11 @@ public partial class MainWindow : Window
                     if (match != null)
                     {
                         CmbSymbol.SelectedItem = match;
-                        TxtStatus.Text = $"已点选锁定：{match.DisplayName}";
+                        SetStatus($"已点选锁定：{match.DisplayName}", isError: false);
                     }
                     else
                     {
-                        TxtStatus.Text = "所选图元不是按点放置的详图项目/常规注释类型。";
+                        SetStatus("所选图元不是按点放置的详图项目/常规注释类型。", isError: true);
                     }
                 });
             }
@@ -207,9 +303,6 @@ public partial class MainWindow : Window
             return;
         }
 
-        double ParseD(string text, double fallback) =>
-            double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : fallback;
-
         var opt = new TagAvoidanceOptions
         {
             SymbolId = SelectedSymbol.SymbolId,
@@ -228,11 +321,69 @@ public partial class MainWindow : Window
         });
     }
 
+    private void BtnVcRun_Click(object sender, RoutedEventArgs e)
+    {
+        var mode = ModeVcFlush.IsChecked == true
+            ? VoidCutMode.FlushPlaneTrim
+            : (ModeVcCustom.IsChecked == true ? VoidCutMode.CustomSketchCurves : VoidCutMode.RegularFaceCut);
+
+        var opt = new VoidCutOptions
+        {
+            Mode = mode,
+            Shape = CmbVcShape.SelectedIndex == 1 ? VoidCutShape.Circle : VoidCutShape.Rectangle,
+            WidthMm = ParseD(TxtVcWidth.Text, 300.0),
+            HeightMm = ParseD(TxtVcHeight.Text, 300.0),
+            DepthMm = ParseD(TxtVcDepth.Text, 500.0),
+            OutExtensionMm = ParseD(TxtVcOutExt.Text, 50.0),
+            FlipDirection = ChkVcFlip.IsChecked == true,
+            PickLinkedReferenceFace = ChkVcLinkFace.IsChecked == true,
+            CustomRftPath = TxtVcRftPath.Text.Trim()
+        };
+
+        DispatchToRevit(uiDoc =>
+        {
+            var res = _voidCutService.ExecuteCut(uiDoc, opt);
+            Dispatcher.Invoke(() => ShowResult(res));
+        }, hideDuringWork: true);
+    }
+
+    private void BtnVcRemove_Click(object sender, RoutedEventArgs e)
+    {
+        DispatchToRevit(uiDoc =>
+        {
+            var res = _voidCutService.ExecuteRemoveCut(uiDoc);
+            Dispatcher.Invoke(() => ShowResult(res));
+        }, hideDuringWork: true);
+    }
+
+    private static double ParseD(string text, double fallback) =>
+        double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var v) ? v : fallback;
+
+    private void SetStatus(string summary, bool isError)
+    {
+        TxtStatus.Text = summary;
+        StatusDot.Fill = new SolidColorBrush(isError
+            ? System.Windows.Media.Color.FromRgb(220, 38, 38)
+            : System.Windows.Media.Color.FromRgb(13, 148, 136));
+    }
+
     private void ShowResult(ExecutionResult res)
     {
-        TxtStatus.Text = res.Summary;
+        SetStatus(res.Summary, !res.Success);
         TxtLog.Text = string.Join(Environment.NewLine, res.Logs);
         TxtLog.ScrollToHome();
+        if (!res.Success && res.Logs.Count > 0)
+        {
+            LogDrawer.Visibility = System.Windows.Visibility.Visible;
+            BtnToggleLog.Content = "收起明细";
+        }
+    }
+
+    private void BtnToggleLog_Click(object sender, RoutedEventArgs e)
+    {
+        var open = LogDrawer.Visibility != System.Windows.Visibility.Visible;
+        LogDrawer.Visibility = open ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        BtnToggleLog.Content = open ? "收起明细" : "展开明细";
     }
 
     private void BtnCopyLog_Click(object sender, RoutedEventArgs e)
@@ -240,7 +391,7 @@ public partial class MainWindow : Window
         if (!string.IsNullOrEmpty(TxtLog.Text))
         {
             Clipboard.SetText(TxtLog.Text);
-            TxtStatus.Text = "日志已复制到剪贴板。";
+            SetStatus("明细日志已复制到剪贴板。", isError: false);
         }
     }
 }

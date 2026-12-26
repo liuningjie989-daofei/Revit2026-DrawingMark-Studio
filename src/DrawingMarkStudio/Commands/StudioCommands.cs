@@ -16,7 +16,7 @@ internal static class StudioLauncher
         var uiDoc = uiApp.ActiveUIDocument;
         if (uiDoc == null || uiDoc.Document.IsFamilyDocument)
         {
-            TaskDialog.Show("出图标记助手", "请先打开一个 Revit 项目平面视图。");
+            TaskDialog.Show("DeliverBIM", "请先打开一个 Revit 项目视图。");
             return Result.Cancelled;
         }
 
@@ -60,4 +60,11 @@ public sealed class TagAvoidanceCommand : IExternalCommand
 {
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         => StudioLauncher.Launch(commandData, 2);
+}
+
+[Transaction(TransactionMode.Manual)]
+public sealed class FamilyVoidCutCommand : IExternalCommand
+{
+    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        => StudioLauncher.Launch(commandData, 3);
 }
