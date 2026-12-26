@@ -161,11 +161,7 @@
                                             <ContentPresenter ContentSource="Content" VerticalAlignment="Center"/>
                                             <Path x:Name="Chevron" Grid.Column="1" Width="10" Height="10" Stretch="Uniform"
                                                   Stroke="{StaticResource TextMuted}" StrokeThickness="1.6"
-                                                  Data="M 2,3 L 6,7 L 10,3" VerticalAlignment="Center" Margin="6,0,2,0">
-                                                <Path.RenderTransform>
-                                                    <RotateTransform x:Name="ChevronRot" Angle="-90" CenterX="5" CenterY="5"/>
-                                                </Path.RenderTransform>
-                                            </Path>
+                                                  Data="M 3,2 L 7,6 L 3,10" VerticalAlignment="Center" Margin="6,0,2,0"/>
                                         </Grid>
                                     </Border>
                                     <ControlTemplate.Triggers>
@@ -173,7 +169,7 @@
                                             <Setter TargetName="HBd" Property="Background" Value="#F1F5F9"/>
                                         </Trigger>
                                         <Trigger Property="IsChecked" Value="True">
-                                            <Setter TargetName="ChevronRot" Property="Angle" Value="0"/>
+                                            <Setter TargetName="Chevron" Property="Data" Value="M 2,3 L 6,7 L 10,3"/>
                                         </Trigger>
                                     </ControlTemplate.Triggers>
                                 </ControlTemplate>
