@@ -18,23 +18,19 @@ public sealed class App : IExternalApplication
         var draftingPanel = application.CreateRibbonPanel(TabName, "出图标记");
         var modelPanel = application.CreateRibbonPanel(TabName, "模型工具");
 
-        AddButton(draftingPanel, "DeliverBIM_PointMark", "点位与
-编号",
+        AddButton(draftingPanel, "DeliverBIM_PointMark", "点位与\n编号",
             asmPath, "DrawingMarkStudio.Commands.PointMarkCommand",
             "批量识别弯头/三通并放置详图点位，按轴网区间自动编号。", "cube");
 
-        AddButton(draftingPanel, "DeliverBIM_SurveyCoord", "共享坐标
-回写",
+        AddButton(draftingPanel, "DeliverBIM_SurveyCoord", "共享坐标\n回写",
             asmPath, "DrawingMarkStudio.Commands.SurveyCoordCommand",
             "读取 Survey Point 共享坐标并批量写入 POINT E / POINT N。", "crosshair");
 
-        AddButton(draftingPanel, "DeliverBIM_TagAvoid", "标记引线
-避让",
+        AddButton(draftingPanel, "DeliverBIM_TagAvoid", "标记引线\n避让",
             asmPath, "DrawingMarkStudio.Commands.TagAvoidanceCommand",
             "自动排布点位标记，45°/90° 无碰撞、零锐角避让文字与管线。", "leader");
 
-        AddButton(modelPanel, "DeliverBIM_VoidCut", "族空心
-剪切",
+        AddButton(modelPanel, "DeliverBIM_VoidCut", "族空心\n剪切",
             asmPath, "DrawingMarkStudio.Commands.FamilyVoidCutCommand",
             "项目内直接对结构/常规模型族进行规则面洞口、参考面切齐或自绘异形空心剪切。", "cut");
 
