@@ -23,6 +23,9 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore src/DrawingMarkStudio/DrawingMarkStudio.csproj
 
+      - name: Check MIDP import, comparison and export planning
+        run: dotnet run --project tests/MidpChecks/MidpChecks.csproj -c Release
+
       - name: Build Release
         run: dotnet build src/DrawingMarkStudio/DrawingMarkStudio.csproj -c Release --no-restore
 

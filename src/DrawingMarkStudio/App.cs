@@ -8,8 +8,8 @@ namespace DrawingMarkStudio;
 
 public sealed class App : IExternalApplication
 {
-    private const string TabName = "出图标记";
-    private const string PanelName = "点位与引线";
+    private const string TabName = "Revit Studio";
+    private const string PanelName = "出图标记";
 
     public Result OnStartup(UIControlledApplication application)
     {
@@ -34,6 +34,16 @@ public sealed class App : IExternalApplication
                 "DrawingMarkStudio.Commands.TagAvoidanceCommand", asmPath,
                 "自动排布详图符号标记，45°/90° 无锐角折线并避让管道、管件、坡度与其他注释。",
                 CreateMinimalIcon("↗", "#0D0D0D", "#10A37F"));
+
+            var checks = application.CreateRibbonPanel(TabName, "图纸检查与导出");
+            AddButton(checks, "BtnMidp", "MIDP 核对",
+                typeof(Commands.MidpCommand).FullName!, asmPath,
+                "导入 MIDP 工作表，按图号核对当前项目的图名和 PART，列出重复及未匹配项。",
+                CreateMinimalIcon("M", "#0D0D0D", "#10A37F"));
+
+            AddButton(checks, "BtnBatchExport", "批量导出", typeof(Commands.BatchExportCommand).FullName!, asmPath,
+                "选择项目图纸，逐张导出 PDF、DWG 或两种格式。也可在 MIDP 核对后仅导出一致项。",
+                CreateMinimalIcon("⇩", "#0D0D0D", "#10A37F"));
 
             return Result.Succeeded;
         }
