@@ -300,16 +300,17 @@ public sealed class MidpDeliveryService
         }
 
         var sep = rawLines[0].Contains('\t') ? '\t' : ',';
-        headers = rawLines[0].Split(sep).Select(h => h.Trim()).ToList();
+        var parsedHeaders = rawLines[0].Split(sep).Select(h => h.Trim()).ToList();
+        headers = parsedHeaders;
 
         int FindCol(params string[] keys)
         {
-            for (var i = 0; i < headers.Count; i++)
+            for (var i = 0; i < parsedHeaders.Count; i++)
             {
                 foreach (var k in keys)
                 {
-                    if (headers[i].Equals(k, StringComparison.OrdinalIgnoreCase) ||
-                        headers[i].Contains(k, StringComparison.OrdinalIgnoreCase))
+                    if (parsedHeaders[i].Equals(k, StringComparison.OrdinalIgnoreCase) ||
+                        parsedHeaders[i].Contains(k, StringComparison.OrdinalIgnoreCase))
                         return i;
                 }
             }

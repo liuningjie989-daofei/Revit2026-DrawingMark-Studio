@@ -473,6 +473,142 @@ public sealed class PointPlacementAndMarkService
         return (accepted, ignored, source);
     }
 
+    private static bool TryGetGenericPoint(Element e, out XYZ pt)
+    {
+        if (e.Location is LocationPoint lp)
+        {
+            pt = lp.Point;
+            return true;
+        }
+        if (e.Location is LocationCurve lc && lc.Curve != null)
+        {
+            pt = lc.Curve.Evaluate(0.5, true);
+            return true;
+        }
+        if (e is FamilyInstance fi)
+        {
+            var tr = fi.GetTransform();
+            if (tr != null)
+            {
+                pt = tr.Origin;
+                return true;
+            }
+        }
+        var bb = e.get_BoundingBox(null);
+        if (bb != null)
+        {
+            pt = (bb.Min + bb.Max) * 0.5;
+            return true;
+        }
+        pt = XYZ.Zero;
+        return false;
+    }
+
+    private static (List<(string Key, string Tag, XYZ Pt)> Accepted, List<string> Ignored, string Source)
+        CollectGenericTargets(UIDocument uiDoc, ViewPlan view, List<Element> selected, PointMarkOptions options)
+    {
+        var doc = uiDoc.Document;
+        var accepted = new List<(string, string, XYZ)>();
+        var ignored = new List<string>();
+        var rawPairs = new List<(Element? Elem, RevitLinkInstance? Link)>();
+        string source;
+
+        if (options.TargetScope == PlacementTargetScope.ByCategory)
+        {
+            if (options.FilterCategory == BuiltInCategory.INVALID)
+                throw new InvalidOperationException("请先选择一个有效的构件类别。");
+
+            if (!options.ReadFromLink)
+            {
+                var catElems = new FilteredElementCollector(doc, view.Id)
+                    .OfCategory(options.FilterCategory)
+                    .WhereElementIsNotElementType()
+                    .ToElements();
+
+                if (selected.Count > 0)
+                {
+                    var viewIds = catElems.Select(e => e.Id.Value).ToHashSet();
+                    foreach (var e in selected)
+                    {
+                        if (viewIds.Contains(e.Id.Value)) rawPairs.Add((e, null));
+                        else ignored.Add(e.Id.Value.ToString());
+                    }
+                    source = "按类别筛选（Revit 预选）";
+                }
+                else
+                {
+                    foreach (var e in catElems) rawPairs.Add((e, null));
+                    source = "按类别筛选（当前视图）";
+                }
+            }
+            else
+            {
+                var refs = uiDoc.Selection.PickObjects(ObjectType.LinkedElement, "框选链接模型中的目标构件，然后点「完成」（Esc 取消）");
+                foreach (var r in refs)
+                {
+                    var obj = doc.GetElement(r.ElementId);
+                    if (obj is RevitLinkInstance li && li.GetLinkDocument() != null)
+                    {
+                        var linkedElem = li.GetLinkDocument().GetElement(r.LinkedElementId);
+                        if (linkedElem?.Category != null && linkedElem.Category.BuiltInCategory == options.FilterCategory)
+                            rawPairs.Add((linkedElem, li));
+                        else
+                            ignored.Add(linkedElem?.Id.Value.ToString() ?? "?");
+                    }
+                    else
+                    {
+                        throw new InvalidOperationException("请选择已载入的 Revit 链接中的构件。");
+                    }
+                }
+                source = "按类别筛选（链接拾取）";
+            }
+        }
+        else
+        {
+            if (selected.Count > 0 && !options.ReadFromLink)
+            {
+                foreach (var e in selected) rawPairs.Add((e, null));
+                source = "自由框选（Revit 预选）";
+            }
+            else
+            {
+                var objType = options.ReadFromLink ? ObjectType.LinkedElement : ObjectType.Element;
+                var refs = uiDoc.Selection.PickObjects(objType, "框选或点选任意目标构件，然后点「完成」（Esc 取消）");
+                foreach (var r in refs)
+                {
+                    var obj = doc.GetElement(r.ElementId);
+                    if (!options.ReadFromLink)
+                        rawPairs.Add((obj, null));
+                    else if (obj is RevitLinkInstance li && li.GetLinkDocument() != null)
+                        rawPairs.Add((li.GetLinkDocument().GetElement(r.LinkedElementId), li));
+                    else
+                        throw new InvalidOperationException("请选择已载入的 Revit 链接中的构件。");
+                }
+                source = options.ReadFromLink ? "自由框选（链接拾取）" : "自由框选（现场拾取）";
+            }
+        }
+
+        foreach (var (e, link) in rawPairs)
+        {
+            if (e == null || e is ElementType || !TryGetGenericPoint(e, out var pt))
+            {
+                ignored.Add(e?.Id.Value.ToString() ?? "?");
+                continue;
+            }
+            var tag = e.Id.Value.ToString();
+            var key = e.UniqueId;
+            if (link != null)
+            {
+                pt = link.GetTotalTransform().OfPoint(pt);
+                tag = $"{link.Id.Value}/{tag}";
+                key = $"{link.UniqueId}/{key}";
+            }
+            accepted.Add((key, tag, pt));
+        }
+
+        return (accepted, ignored, source);
+    }
+
     private static List<string> PlacePoints(
         Document doc, ViewPlan view, FamilySymbol sym,
         List<(string Key, string Tag, XYZ Pt)> records, bool merge)
