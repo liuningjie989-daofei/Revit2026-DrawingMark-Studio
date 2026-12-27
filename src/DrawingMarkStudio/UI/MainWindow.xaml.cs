@@ -219,7 +219,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void BindCategoryCombo(ComboBox cmb, string savedBic, BuiltInCategory fallback)
+    private void BindCategoryCombo(System.Windows.Controls.ComboBox cmb, string savedBic, BuiltInCategory fallback)
     {
         var prevBic = (cmb.SelectedItem as CategoryOption)?.BuiltInCat;
         cmb.ItemsSource = _categories;
@@ -232,7 +232,7 @@ public partial class MainWindow : Window
         cmb.SelectedItem = match;
     }
 
-    private BuiltInCategory ResolveCategoryFromCombo(ComboBox cmb, BuiltInCategory fallback)
+    private BuiltInCategory ResolveCategoryFromCombo(System.Windows.Controls.ComboBox cmb, BuiltInCategory fallback)
     {
         return CategoryCatalogService.ResolveCategory(
             _categories,
@@ -241,7 +241,7 @@ public partial class MainWindow : Window
             fallback);
     }
 
-    private void PickCategoryIntoCombo(ComboBox targetCombo)
+    private void PickCategoryIntoCombo(System.Windows.Controls.ComboBox targetCombo)
     {
         DispatchToRevit(uiDoc =>
         {
