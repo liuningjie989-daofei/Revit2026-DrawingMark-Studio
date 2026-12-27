@@ -909,12 +909,12 @@ public partial class MainWindow : Window
 
     private void RunMepOpening(bool previewOnly)
     {
-        if (!TryParseDouble(TxtMoMargin.Text, out var marginMm) || marginMm < 0)
+        if (!double.TryParse((TxtMoMargin.Text ?? string.Empty).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var marginMm) || marginMm < 0)
         {
             SetStatus("预留余量必须为非负数字。", isError: true);
             return;
         }
-        if (!TryParseDouble(TxtMoMinSize.Text, out var minSizeMm) || minSizeMm < 20)
+        if (!double.TryParse((TxtMoMinSize.Text ?? string.Empty).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var minSizeMm) || minSizeMm < 20)
         {
             SetStatus("最小洞口尺寸必须 ≥ 20mm。", isError: true);
             return;
@@ -931,7 +931,7 @@ public partial class MainWindow : Window
         DispatchToRevit(uiDoc =>
         {
             var res = _mepOpenService.Execute(uiDoc, opt);
-            Dispatcher.Invoke(() => ApplyResult(res));
+            Dispatcher.Invoke(() => ShowResult(res));
         });
     }
 
@@ -952,7 +952,7 @@ public partial class MainWindow : Window
         DispatchToRevit(uiDoc =>
         {
             var res = _vpAlignService.Execute(uiDoc, opt);
-            Dispatcher.Invoke(() => ApplyResult(res));
+            Dispatcher.Invoke(() => ShowResult(res));
         });
     }
 
@@ -980,7 +980,7 @@ public partial class MainWindow : Window
         DispatchToRevit(uiDoc =>
         {
             var res = _publishService.Execute(uiDoc, opt);
-            Dispatcher.Invoke(() => ApplyResult(res));
+            Dispatcher.Invoke(() => ShowResult(res));
         });
     }
 
@@ -997,7 +997,7 @@ public partial class MainWindow : Window
         DispatchToRevit(uiDoc =>
         {
             var res = _qaService.Execute(uiDoc, opt);
-            Dispatcher.Invoke(() => ApplyResult(res));
+            Dispatcher.Invoke(() => ShowResult(res));
         });
     }
 
