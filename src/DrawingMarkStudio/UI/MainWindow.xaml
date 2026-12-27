@@ -48,7 +48,7 @@
                                    Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                         <Border Background="{StaticResource BrandSoftBg}" BorderBrush="{StaticResource BrandSoftBorder}"
                                 BorderThickness="1" CornerRadius="10" Padding="7,1.5" Margin="8,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="Revit 2026" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource BrandHover}"/>
+                            <TextBlock Text="v3.0 · Revit 2026" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource BrandHover}"/>
                         </Border>
                     </StackPanel>
 
@@ -87,8 +87,8 @@
                         Padding="12,14">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
-                            <!-- 抽屉 1：通用工具 -->
-                            <Expander x:Name="DrawerGeneral" Style="{StaticResource DrawerExpander}" IsExpanded="True">
+                            <!-- 抽屉 1：通用工具（手风琴互斥展开，无序号） -->
+                            <Expander x:Name="DrawerGeneral" Style="{StaticResource DrawerExpander}" IsExpanded="True" Expanded="Drawer_Expanded">
                                 <Expander.Header>
                                     <StackPanel Orientation="Horizontal">
                                         <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0"
@@ -98,17 +98,17 @@
                                     </StackPanel>
                                 </Expander.Header>
                                 <StackPanel>
-                                    <RadioButton x:Name="NavCreateParam" Style="{StaticResource DrawerNavItem}" Content="1. 批量创建项目参数" IsChecked="True" Checked="Nav_Changed"/>
-                                    <RadioButton x:Name="NavModifyParam" Style="{StaticResource DrawerNavItem}" Content="2. 批量修改参数" Checked="Nav_Changed"/>
-                                    <RadioButton x:Name="NavRenameFam" Style="{StaticResource DrawerNavItem}" Content="3. 批量重命名族/类型" Checked="Nav_Changed"/>
-                                    <Button Style="{StaticResource SecondaryButton}" Content="4. 打开 ID 定位浮窗 ↗"
+                                    <RadioButton x:Name="NavCreateParam" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Content="批量创建项目参数" IsChecked="True" Checked="Nav_Changed"/>
+                                    <RadioButton x:Name="NavModifyParam" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Content="批量修改参数" Checked="Nav_Changed"/>
+                                    <RadioButton x:Name="NavRenameFam" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Content="批量重命名族/类型" Checked="Nav_Changed"/>
+                                    <Button Style="{StaticResource SecondaryButton}" Content="ID 定位浮窗 ↗"
                                             Margin="2,6,2,2" Padding="10,6" FontSize="12"
                                             HorizontalContentAlignment="Left" Click="BtnOpenIdLocator_Click"/>
                                 </StackPanel>
                             </Expander>
 
                             <!-- 抽屉 2：模型工具 -->
-                            <Expander x:Name="DrawerModel" Style="{StaticResource DrawerExpander}" IsExpanded="True">
+                            <Expander x:Name="DrawerModel" Style="{StaticResource DrawerExpander}" IsExpanded="False" Expanded="Drawer_Expanded">
                                 <Expander.Header>
                                     <StackPanel Orientation="Horizontal">
                                         <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0"
@@ -118,12 +118,13 @@
                                     </StackPanel>
                                 </Expander.Header>
                                 <StackPanel>
-                                    <RadioButton x:Name="NavVoidCut" Style="{StaticResource DrawerNavItem}" Content="1. 族空心剪切" Checked="Nav_Changed"/>
+                                    <RadioButton x:Name="NavVoidCut" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Content="族空心剪切" Checked="Nav_Changed"/>
+                                    <RadioButton x:Name="NavMepOpen" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Content="机电穿墙/板开洞" Checked="Nav_Changed"/>
                                 </StackPanel>
                             </Expander>
 
-                            <!-- 抽屉 3：出图 (POINT MARK 专包) -->
-                            <Expander x:Name="DrawerDrafting" Style="{StaticResource DrawerExpander}" IsExpanded="True">
+                            <!-- 抽屉 3：出图 -->
+                            <Expander x:Name="DrawerDrafting" Style="{StaticResource DrawerExpander}" IsExpanded="False" Expanded="Drawer_Expanded">
                                 <Expander.Header>
                                     <StackPanel Orientation="Horizontal">
                                         <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0"
@@ -133,15 +134,16 @@
                                     </StackPanel>
                                 </Expander.Header>
                                 <StackPanel>
-                                    <RadioButton x:Name="NavPointMark" Style="{StaticResource DrawerNavItem}" Content="1. 放置与编号" Checked="Nav_Changed"/>
-                                    <RadioButton x:Name="NavSurveyCoord" Style="{StaticResource DrawerNavItem}" Content="2. 共享坐标回写" Checked="Nav_Changed"/>
-                                    <RadioButton x:Name="NavTagAvoid" Style="{StaticResource DrawerNavItem}" Content="3. 标记引线避让" Checked="Nav_Changed"/>
-                                    <RadioButton x:Name="NavSpotQuick" Style="{StaticResource DrawerNavItem}" Content="4. 构件共享坐标快标" Checked="Nav_Changed"/>
+                                    <RadioButton x:Name="NavPointMark" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Content="放置与编号" Checked="Nav_Changed"/>
+                                    <RadioButton x:Name="NavSurveyCoord" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Content="共享坐标回写" Checked="Nav_Changed"/>
+                                    <RadioButton x:Name="NavTagAvoid" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Content="标记引线避让" Checked="Nav_Changed"/>
+                                    <RadioButton x:Name="NavSpotQuick" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Content="构件共享坐标快标" Checked="Nav_Changed"/>
+                                    <RadioButton x:Name="NavVpAlign" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Content="视口与图例对齐" Checked="Nav_Changed"/>
                                 </StackPanel>
                             </Expander>
 
                             <!-- 抽屉 4：项目交付 -->
-                            <Expander x:Name="DrawerDelivery" Style="{StaticResource DrawerExpander}" IsExpanded="True">
+                            <Expander x:Name="DrawerDelivery" Style="{StaticResource DrawerExpander}" IsExpanded="False" Expanded="Drawer_Expanded">
                                 <Expander.Header>
                                     <StackPanel Orientation="Horizontal">
                                         <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0"
@@ -151,7 +153,9 @@
                                     </StackPanel>
                                 </Expander.Header>
                                 <StackPanel>
-                                    <RadioButton x:Name="NavMidp" Style="{StaticResource DrawerNavItem}" Content="1. MIDP 建图与视图" Checked="Nav_Changed"/>
+                                    <RadioButton x:Name="NavMidp" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Content="MIDP 建图与视图" Checked="Nav_Changed"/>
+                                    <RadioButton x:Name="NavPublish" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Content="按 MIDP 批量发图" Checked="Nav_Changed"/>
+                                    <RadioButton x:Name="NavQa" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Content="发图前只读体检" Checked="Nav_Changed"/>
                                 </StackPanel>
                             </Expander>
                         </StackPanel>
@@ -745,6 +749,114 @@
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
+
+                        <!-- 面板 10：机电穿墙/板自动开洞 -->
+                        <Border x:Name="PanelMepOpen" Style="{StaticResource CardBorder}" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionTitle}" Text="机电穿墙 / 穿板自动开洞"/>
+                                <TextBlock Style="{StaticResource SectionDesc}" Text="自动检测本模型或链接模型中的管道、风管、桥架与墙/板的交点，按余量批量开洞。"/>
+
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="单侧预留余量 (mm)"/>
+                                        <TextBox x:Name="TxtMoMargin" Text="50"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="最小洞口尺寸 (mm)"/>
+                                        <TextBox x:Name="TxtMoMinSize" Text="100"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,14">
+                                    <CheckBox x:Name="ChkMoWall" Style="{StaticResource ToggleSwitch}" Content="穿墙开洞" IsChecked="True" Margin="0,0,18,0"/>
+                                    <CheckBox x:Name="ChkMoFloor" Style="{StaticResource ToggleSwitch}" Content="穿板开洞" IsChecked="True" Margin="0,0,18,0"/>
+                                    <CheckBox x:Name="ChkMoLinks" Style="{StaticResource ToggleSwitch}" Content="包含链接机电模型" IsChecked="True"/>
+                                </StackPanel>
+
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Style="{StaticResource SecondaryButton}" Content="只读预检交点" Margin="0,0,10,0" Click="BtnMoPreview_Click"/>
+                                    <Button Style="{StaticResource PrimaryButton}" Content="执行批量开洞" Click="BtnMoRun_Click"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 面板 11：视口与图例对齐 (ISO 5457) -->
+                        <Border x:Name="PanelVpAlign" Style="{StaticResource CardBorder}" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionTitle}" Text="视口与图例一键对齐（ISO 5457）"/>
+                                <TextBlock Style="{StaticResource SectionDesc}" Text="以选定的一张基准母图为锚点，批量对齐其余图纸的主视口与图例位置，确保翻页零跳动。"/>
+
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="基准母图（已排好版的标准图纸）"/>
+                                <ComboBox x:Name="CmbVaMasterSheet" DisplayMemberPath="DisplayName" Margin="0,0,0,12"/>
+
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="目标图纸筛选关键词（留空则对齐全部其他图纸）"/>
+                                <TextBox x:Name="TxtVaFilter" Margin="0,0,0,12"/>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,14">
+                                    <CheckBox x:Name="ChkVaMain" Style="{StaticResource ToggleSwitch}" Content="对齐主视口" IsChecked="True" Margin="0,0,20,0"/>
+                                    <CheckBox x:Name="ChkVaLegends" Style="{StaticResource ToggleSwitch}" Content="对齐相同图例 (Legend)" IsChecked="True"/>
+                                </StackPanel>
+
+                                <Button Style="{StaticResource PrimaryButton}" Content="执行一键对齐" HorizontalAlignment="Left" Click="BtnVaRun_Click"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 面板 12：按 MIDP 批量发图 -->
+                        <Border x:Name="PanelPublish" Style="{StaticResource CardBorder}" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionTitle}" Text="按 MIDP 批量发图（PDF / DWG + 清单）"/>
+                                <TextBlock Style="{StaticResource SectionDesc}" Text="直接按图纸已核验的图号与版次批量导出 PDF / DWG，并同步生成 UTF-8 Transmittal 发图清单。"/>
+
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="输出文件夹"/>
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="TxtPubFolder" Grid.Column="0"/>
+                                    <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="选择目录" Margin="8,0,0,0" Click="BtnPubBrowse_Click"/>
+                                </Grid>
+
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="图纸编号/图名筛选关键词（留空则导出全部图纸）"/>
+                                <TextBox x:Name="TxtPubFilter" Margin="0,0,0,12"/>
+
+                                <StackPanel Orientation="Horizontal" Margin="0,2,0,10">
+                                    <CheckBox x:Name="ChkPubPdf" Style="{StaticResource ToggleSwitch}" Content="导出 PDF" IsChecked="True" Margin="0,0,18,0"/>
+                                    <CheckBox x:Name="ChkPubDwg" Style="{StaticResource ToggleSwitch}" Content="导出 DWG" IsChecked="False" Margin="0,0,18,0"/>
+                                    <CheckBox x:Name="ChkPubRev" Style="{StaticResource ToggleSwitch}" Content="文件名附加版次" IsChecked="True"/>
+                                </StackPanel>
+
+                                <CheckBox x:Name="ChkPubCsv" Style="{StaticResource ToggleSwitch}" Content="同步生成 Transmittal 发图清单 (.csv)" IsChecked="True" Margin="0,0,0,14"/>
+
+                                <Button Style="{StaticResource PrimaryButton}" Content="开始批量发图" HorizontalAlignment="Left" Click="BtnPubRun_Click"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 面板 13：发图前只读体检 -->
+                        <Border x:Name="PanelQa" Style="{StaticResource CardBorder}" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionTitle}" Text="发图前只读体检（QA / QC）"/>
+                                <TextBlock Style="{StaticResource SectionDesc}" Text="只读扫描客观硬伤，不修改模型。结果列出元素 ID，可直接复制到 ID 定位浮窗排查。"/>
+
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="标题栏必填参数名（逗号分隔）"/>
+                                <TextBox x:Name="TxtQaParams" Text="Sheet Name, Drawn By, Checked By, Current Revision" Margin="0,0,0,12"/>
+
+                                <StackPanel Margin="0,2,0,14">
+                                    <CheckBox x:Name="ChkQaTb" Style="{StaticResource ToggleSwitch}" Content="检查标题栏必填项空值" IsChecked="True" Margin="0,0,0,8"/>
+                                    <CheckBox x:Name="ChkQaCad" Style="{StaticResource ToggleSwitch}" Content="扫描残留直接导入 CAD（放行链接 CAD）" IsChecked="True" Margin="0,0,0,8"/>
+                                    <CheckBox x:Name="ChkQaLinks" Style="{StaticResource ToggleSwitch}" Content="检查未加载的 Revit 链接模型" IsChecked="True" Margin="0,0,0,8"/>
+                                    <CheckBox x:Name="ChkQaOverflow" Style="{StaticResource ToggleSwitch}" Content="检查视口是否超出图框边界" IsChecked="True"/>
+                                </StackPanel>
+
+                                <Button Style="{StaticResource PrimaryButton}" Content="执行只读体检" HorizontalAlignment="Left" Click="BtnQaRun_Click"/>
+                            </StackPanel>
+                        </Border>
+
                     </StackPanel>
                 </ScrollViewer>
             </Grid>

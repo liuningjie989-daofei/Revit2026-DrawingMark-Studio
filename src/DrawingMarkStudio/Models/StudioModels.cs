@@ -184,3 +184,39 @@ public sealed class FamilyRenameOptions
     public bool IgnoreCase { get; set; } = true;
     public bool PreviewOnly { get; set; } = false;
 }
+public sealed class MepOpeningOptions
+{
+    public bool CutWalls { get; set; } = true;
+    public bool CutFloors { get; set; } = true;
+    public bool IncludeLinks { get; set; } = true;
+    public double MarginMm { get; set; } = 50.0;
+    public double MinOpeningMm { get; set; } = 100.0;
+    public bool PreviewOnly { get; set; } = false;
+}
+
+public sealed class ViewportAlignOptions
+{
+    public ElementId MasterSheetId { get; set; } = ElementId.InvalidElementId;
+    public string SheetNumberFilter { get; set; } = string.Empty;
+    public bool AlignMainViewport { get; set; } = true;
+    public bool AlignLegends { get; set; } = true;
+}
+
+public sealed class BatchPublishOptions
+{
+    public string OutputFolder { get; set; } = string.Empty;
+    public string SheetFilter { get; set; } = string.Empty;
+    public bool ExportPdf { get; set; } = true;
+    public bool ExportDwg { get; set; } = false;
+    public bool AppendRevision { get; set; } = true;
+    public bool GenerateTransmittal { get; set; } = true;
+}
+
+public sealed class DeliveryQaOptions
+{
+    public bool CheckTitleBlockEmpty { get; set; } = true;
+    public string RequiredParamsCsv { get; set; } = "Sheet Name, Drawn By, Checked By, Current Revision";
+    public bool CheckImportedCad { get; set; } = true;
+    public bool CheckUnloadedLinks { get; set; } = true;
+    public bool CheckViewportOverflow { get; set; } = true;
+}

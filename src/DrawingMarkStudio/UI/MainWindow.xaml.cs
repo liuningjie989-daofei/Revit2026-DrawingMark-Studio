@@ -30,6 +30,11 @@ public partial class MainWindow : Window
     private readonly GeneralParamToolsService _generalParamService = new();
     private readonly FamilyRenameService _familyRenameService = new();
     private readonly MidpDeliveryService _midpService = new();
+    private readonly MepOpeningService _mepOpenService = new();
+    private readonly ViewportAlignService _vpAlignService = new();
+    private readonly BatchPublishService _publishService = new();
+    private readonly DeliveryQaService _qaService = new();
+    private bool _isSwitchingDrawer;
     private DeliverBimSettings _settings = new();
     private bool _isBusy;
 
@@ -196,6 +201,9 @@ public partial class MainWindow : Window
             CmbMidpRefSheet.ItemsSource = _refSheets;
             CmbMidpRefSheet.SelectedItem = (prevRef != null ? _refSheets.FirstOrDefault(r => r.SheetId == prevRef) : null)
                                            ?? _refSheets.FirstOrDefault();
+            var realSheets = _refSheets.Where(r => r.SheetId != ElementId.InvalidElementId).ToList();
+            CmbVaMasterSheet.ItemsSource = realSheets;
+            if (CmbVaMasterSheet.SelectedItem == null) CmbVaMasterSheet.SelectedItem = realSheets.FirstOrDefault();
 
             if (string.IsNullOrWhiteSpace(TxtVcRftPath.Text))
             {
@@ -295,11 +303,32 @@ public partial class MainWindow : Window
     private void BtnMinimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     private void BtnClose_Click(object sender, RoutedEventArgs e) => Close();
 
+    private void Drawer_Expanded(object sender, RoutedEventArgs e)
+    {
+        if (_isSwitchingDrawer || DrawerGeneral == null || DrawerModel == null || DrawerDrafting == null || DrawerDelivery == null)
+            return;
+
+        _isSwitchingDrawer = true;
+        try
+        {
+            var current = sender as System.Windows.Controls.Expander;
+            if (current != DrawerGeneral) DrawerGeneral.IsExpanded = false;
+            if (current != DrawerModel) DrawerModel.IsExpanded = false;
+            if (current != DrawerDrafting) DrawerDrafting.IsExpanded = false;
+            if (current != DrawerDelivery) DrawerDelivery.IsExpanded = false;
+        }
+        finally
+        {
+            _isSwitchingDrawer = false;
+        }
+    }
+
     private void Nav_Changed(object sender, RoutedEventArgs e)
     {
         if (PanelPointMark == null || PanelSurveyCoord == null || PanelTagAvoid == null ||
             PanelSpotQuick == null || PanelVoidCut == null || PanelCreateParam == null ||
-            PanelModifyParam == null || PanelRenameFam == null || PanelMidp == null)
+            PanelModifyParam == null || PanelRenameFam == null || PanelMidp == null ||
+            PanelMepOpen == null || PanelVpAlign == null || PanelPublish == null || PanelQa == null)
             return;
 
         var isPm = NavPointMark.IsChecked == true;
@@ -311,6 +340,10 @@ public partial class MainWindow : Window
         var isMp = NavModifyParam.IsChecked == true;
         var isRf = NavRenameFam.IsChecked == true;
         var isMidp = NavMidp.IsChecked == true;
+        var isMo = NavMepOpen.IsChecked == true;
+        var isVa = NavVpAlign.IsChecked == true;
+        var isPub = NavPublish.IsChecked == true;
+        var isQa = NavQa.IsChecked == true;
 
         CardSharedSymbol.Visibility = (isPm || isSc || isTa) ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
         PanelPointMark.Visibility = isPm ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
@@ -322,6 +355,10 @@ public partial class MainWindow : Window
         PanelModifyParam.Visibility = isMp ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
         PanelRenameFam.Visibility = isRf ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
         PanelMidp.Visibility = isMidp ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        PanelMepOpen.Visibility = isMo ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        PanelVpAlign.Visibility = isVa ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        PanelPublish.Visibility = isPub ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        PanelQa.Visibility = isQa ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
     }
 
     private void CmbPmScope_Changed(object sender, SelectionChangedEventArgs e)
@@ -866,4 +903,102 @@ public partial class MainWindow : Window
             SetStatus("明细日志已复制到剪贴板。", isError: false);
         }
     }
+
+    private void BtnMoPreview_Click(object sender, RoutedEventArgs e) => RunMepOpening(previewOnly: true);
+    private void BtnMoRun_Click(object sender, RoutedEventArgs e) => RunMepOpening(previewOnly: false);
+
+    private void RunMepOpening(bool previewOnly)
+    {
+        if (!TryParseDouble(TxtMoMargin.Text, out var marginMm) || marginMm < 0)
+        {
+            SetStatus("预留余量必须为非负数字。", isError: true);
+            return;
+        }
+        if (!TryParseDouble(TxtMoMinSize.Text, out var minSizeMm) || minSizeMm < 20)
+        {
+            SetStatus("最小洞口尺寸必须 ≥ 20mm。", isError: true);
+            return;
+        }
+        var opt = new MepOpeningOptions
+        {
+            CutWalls = ChkMoWall.IsChecked == true,
+            CutFloors = ChkMoFloor.IsChecked == true,
+            IncludeLinks = ChkMoLinks.IsChecked == true,
+            MarginMm = marginMm,
+            MinOpeningMm = minSizeMm,
+            PreviewOnly = previewOnly
+        };
+        DispatchToRevit(uiDoc =>
+        {
+            var res = _mepOpenService.Execute(uiDoc, opt);
+            Dispatcher.Invoke(() => ApplyResult(res));
+        });
+    }
+
+    private void BtnVaRun_Click(object sender, RoutedEventArgs e)
+    {
+        if (CmbVaMasterSheet.SelectedItem is not SheetOption master || master.SheetId == ElementId.InvalidElementId)
+        {
+            SetStatus("请先选择一张基准母图。", isError: true);
+            return;
+        }
+        var opt = new ViewportAlignOptions
+        {
+            MasterSheetId = master.SheetId,
+            SheetNumberFilter = TxtVaFilter.Text ?? string.Empty,
+            AlignMainViewport = ChkVaMain.IsChecked == true,
+            AlignLegends = ChkVaLegends.IsChecked == true
+        };
+        DispatchToRevit(uiDoc =>
+        {
+            var res = _vpAlignService.Execute(uiDoc, opt);
+            Dispatcher.Invoke(() => ApplyResult(res));
+        });
+    }
+
+    private void BtnPubBrowse_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = "选择批量发图输出文件夹"
+        };
+        if (dlg.ShowDialog(this) == true)
+            TxtPubFolder.Text = dlg.FolderName;
+    }
+
+    private void BtnPubRun_Click(object sender, RoutedEventArgs e)
+    {
+        var opt = new BatchPublishOptions
+        {
+            OutputFolder = TxtPubFolder.Text ?? string.Empty,
+            SheetFilter = TxtPubFilter.Text ?? string.Empty,
+            ExportPdf = ChkPubPdf.IsChecked == true,
+            ExportDwg = ChkPubDwg.IsChecked == true,
+            AppendRevision = ChkPubRev.IsChecked == true,
+            GenerateTransmittal = ChkPubCsv.IsChecked == true
+        };
+        DispatchToRevit(uiDoc =>
+        {
+            var res = _publishService.Execute(uiDoc, opt);
+            Dispatcher.Invoke(() => ApplyResult(res));
+        });
+    }
+
+    private void BtnQaRun_Click(object sender, RoutedEventArgs e)
+    {
+        var opt = new DeliveryQaOptions
+        {
+            CheckTitleBlockEmpty = ChkQaTb.IsChecked == true,
+            RequiredParamsCsv = TxtQaParams.Text ?? string.Empty,
+            CheckImportedCad = ChkQaCad.IsChecked == true,
+            CheckUnloadedLinks = ChkQaLinks.IsChecked == true,
+            CheckViewportOverflow = ChkQaOverflow.IsChecked == true
+        };
+        DispatchToRevit(uiDoc =>
+        {
+            var res = _qaService.Execute(uiDoc, opt);
+            Dispatcher.Invoke(() => ApplyResult(res));
+        });
+    }
+
 }
