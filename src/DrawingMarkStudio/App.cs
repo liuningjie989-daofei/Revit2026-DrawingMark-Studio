@@ -10,9 +10,18 @@ public sealed class App : IExternalApplication
 {
     private const string TabName = "DeliverBIM";
 
+    internal static UI.DeliverBimDockPane? DockPaneInstance { get; private set; }
+
     public Result OnStartup(UIControlledApplication application)
     {
         try { application.CreateRibbonTab(TabName); } catch { /* Tab already exists */ }
+
+        try
+        {
+            DockPaneInstance = new UI.DeliverBimDockPane();
+            application.RegisterDockablePane(UI.DeliverBimDockPane.PaneId, "DeliverBIM 工作台", DockPaneInstance);
+        }
+        catch { /* Already registered */ }
 
         var asmPath = Assembly.GetExecutingAssembly().Location;
         var generalPanel = application.CreateRibbonPanel(TabName, "通用工具");
@@ -21,6 +30,10 @@ public sealed class App : IExternalApplication
         var deliveryPanel = application.CreateRibbonPanel(TabName, "项目交付");
 
         // 1. 通用工具
+        AddButton(generalPanel, "DeliverBIM_DockPane", "侧边\n工作台",
+            asmPath, "DrawingMarkStudio.Commands.ToggleDockPaneCommand",
+            "显示或隐藏 Revit 原生可停靠侧边工作台（支持左右停靠与副屏悬浮）。", "cube");
+
         AddButton(generalPanel, "DeliverBIM_GeneralParam", "参数与族\n批量工具",
             asmPath, "DrawingMarkStudio.Commands.GeneralParamCommand",
             "一键批量创建项目参数、批量修改参数、批量重命名族与类型。", "list");
@@ -78,9 +91,11 @@ public sealed class App : IExternalApplication
         using (var dc = dv.RenderOpen())
         {
             double s = size;
-            var brandBrush = new SolidColorBrush(Color.FromRgb(13, 148, 136));
-            brandBrush.Freeze();
-            var whitePen = new Pen(Brushes.White, Math.Max(1.2, s * 0.065))
+            var tileBrush = new SolidColorBrush(Color.FromRgb(255, 255, 255));
+            tileBrush.Freeze();
+            var borderPen = new Pen(new SolidColorBrush(Color.FromRgb(212, 212, 216)), Math.Max(1.0, s * 0.04));
+            borderPen.Freeze();
+            var whitePen = new Pen(new SolidColorBrush(Color.FromRgb(24, 24, 27)), Math.Max(1.25, s * 0.065))
             {
                 LineJoin = PenLineJoin.Round,
                 StartLineCap = PenLineCap.Round,
@@ -89,7 +104,7 @@ public sealed class App : IExternalApplication
             whitePen.Freeze();
 
             var r = s * 0.24;
-            dc.DrawRoundedRectangle(brandBrush, null, new Rect(s * 0.06, s * 0.06, s * 0.88, s * 0.88), r, r);
+            dc.DrawRoundedRectangle(tileBrush, borderPen, new Rect(s * 0.06, s * 0.06, s * 0.88, s * 0.88), r, r);
 
             if (kind == "search")
             {
@@ -107,12 +122,12 @@ public sealed class App : IExternalApplication
             {
                 dc.DrawLine(whitePen, new Point(s * 0.24, s * 0.72), new Point(s * 0.48, s * 0.34));
                 dc.DrawLine(whitePen, new Point(s * 0.48, s * 0.34), new Point(s * 0.76, s * 0.34));
-                dc.DrawEllipse(Brushes.White, null, new Point(s * 0.24, s * 0.72), s * 0.07, s * 0.07);
+                dc.DrawEllipse(new SolidColorBrush(Color.FromRgb(24, 24, 27)), null, new Point(s * 0.24, s * 0.72), s * 0.07, s * 0.07);
             }
             else if (kind == "cut")
             {
                 dc.DrawRectangle(null, whitePen, new Rect(s * 0.24, s * 0.28, s * 0.44, s * 0.46));
-                var dashedPen = new Pen(Brushes.White, Math.Max(1.1, s * 0.055)) { DashStyle = DashStyles.Dash };
+                var dashedPen = new Pen(new SolidColorBrush(Color.FromRgb(24, 24, 27)), Math.Max(1.1, s * 0.055)) { DashStyle = DashStyles.Dash };
                 dashedPen.Freeze();
                 dc.DrawRectangle(null, dashedPen, new Rect(s * 0.44, s * 0.20, s * 0.32, s * 0.32));
             }

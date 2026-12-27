@@ -66,6 +66,14 @@ public sealed class DeliverBimSettings
     // ID 定位浮窗
     public bool IdLocatorZoom { get; set; } = true;
     public bool IdLocator3DFocus { get; set; } = false;
+
+    // v4.0 AI 底座（OpenAI 兼容协议，默认 DeepSeek）
+    public string AiBaseUrl { get; set; } = "https://api.deepseek.com/v1";
+    public string AiApiKey { get; set; } = string.Empty;
+    public string AiModel { get; set; } = "deepseek-chat";
+
+    // v4.0 自定义云族库网址
+    public List<string> CustomCloudSites { get; set; } = new();
 }
 
 public static class UserSettingsService

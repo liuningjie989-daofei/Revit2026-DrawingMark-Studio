@@ -34,6 +34,11 @@ public partial class MainWindow : Window
     private readonly ViewportAlignService _vpAlignService = new();
     private readonly BatchPublishService _publishService = new();
     private readonly DeliveryQaService _qaService = new();
+    private readonly ClashViewBatchService _clashService = new();
+    private readonly ViewUtilsService _viewUtilsService = new();
+    private readonly CloudFamilyService _cloudService = new();
+    private readonly AiAssistantService _aiService = new();
+    private readonly PipelineService _pipelineService = new();
     private bool _isSwitchingDrawer;
     private DeliverBimSettings _settings = new();
     private bool _isBusy;
@@ -99,6 +104,9 @@ public partial class MainWindow : Window
 
             ChkMidpCreateView.IsChecked = _settings.MidpCreateView;
             ChkMidpUpdate.IsChecked = _settings.MidpUpdate;
+            TxtAiBaseUrl.Text = string.IsNullOrWhiteSpace(_settings.AiBaseUrl) ? "https://api.deepseek.com/v1" : _settings.AiBaseUrl;
+            TxtAiModel.Text = string.IsNullOrWhiteSpace(_settings.AiModel) ? "deepseek-chat" : _settings.AiModel;
+            TxtAiApiKey.Text = _settings.AiApiKey ?? string.Empty;
         }
         catch { }
     }
@@ -204,6 +212,13 @@ public partial class MainWindow : Window
             var realSheets = _refSheets.Where(r => r.SheetId != ElementId.InvalidElementId).ToList();
             CmbVaMasterSheet.ItemsSource = realSheets;
             if (CmbVaMasterSheet.SelectedItem == null) CmbVaMasterSheet.SelectedItem = realSheets.FirstOrDefault();
+            CmbPipeMasterSheet.ItemsSource = realSheets;
+            if (CmbPipeMasterSheet.SelectedItem == null) CmbPipeMasterSheet.SelectedItem = realSheets.FirstOrDefault();
+            var tpls3d = ClashViewBatchService.Get3DViewTemplates(doc);
+            CmbClashTpl.ItemsSource = tpls3d;
+            if (CmbClashTpl.SelectedItem == null) CmbClashTpl.SelectedItem = tpls3d.FirstOrDefault();
+            RefreshCloudSitesUi();
+            RefreshRecentRfasUi();
 
             if (string.IsNullOrWhiteSpace(TxtVcRftPath.Text))
             {
@@ -223,6 +238,12 @@ public partial class MainWindow : Window
             case 6: DrawerDrafting.IsExpanded = true; NavTagAvoid.IsChecked = true; break;
             case 7: DrawerDrafting.IsExpanded = true; NavSpotQuick.IsChecked = true; break;
             case 8: DrawerDelivery.IsExpanded = true; NavMidp.IsChecked = true; break;
+            case 12: DrawerDelivery.IsExpanded = true; NavQa.IsChecked = true; break;
+            case 13: DrawerGeneral.IsExpanded = true; NavClash3D.IsChecked = true; break;
+            case 14: DrawerGeneral.IsExpanded = true; NavViewRename.IsChecked = true; break;
+            case 15: DrawerGeneral.IsExpanded = true; NavViewSync.IsChecked = true; break;
+            case 16: DrawerModel.IsExpanded = true; NavCloudFamily.IsChecked = true; break;
+            case 17: DrawerDelivery.IsExpanded = true; NavPipeline.IsChecked = true; break;
             default: DrawerGeneral.IsExpanded = true; NavCreateParam.IsChecked = true; break;
         }
     }
@@ -328,7 +349,9 @@ public partial class MainWindow : Window
         if (PanelPointMark == null || PanelSurveyCoord == null || PanelTagAvoid == null ||
             PanelSpotQuick == null || PanelVoidCut == null || PanelCreateParam == null ||
             PanelModifyParam == null || PanelRenameFam == null || PanelMidp == null ||
-            PanelMepOpen == null || PanelVpAlign == null || PanelPublish == null || PanelQa == null)
+            PanelMepOpen == null || PanelVpAlign == null || PanelPublish == null || PanelQa == null ||
+            PanelClash3D == null || PanelViewRename == null || PanelViewSync == null ||
+            PanelCloudFamily == null || PanelPipeline == null)
             return;
 
         var isPm = NavPointMark.IsChecked == true;
@@ -359,6 +382,11 @@ public partial class MainWindow : Window
         PanelVpAlign.Visibility = isVa ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
         PanelPublish.Visibility = isPub ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
         PanelQa.Visibility = isQa ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        PanelClash3D.Visibility = NavClash3D.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        PanelViewRename.Visibility = NavViewRename.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        PanelViewSync.Visibility = NavViewSync.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        PanelCloudFamily.Visibility = NavCloudFamily.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        PanelPipeline.Visibility = NavPipeline.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
     }
 
     private void CmbPmScope_Changed(object sender, SelectionChangedEventArgs e)
@@ -873,7 +901,7 @@ public partial class MainWindow : Window
         TxtStatus.Text = summary;
         StatusDot.Fill = new SolidColorBrush(isError
             ? System.Windows.Media.Color.FromRgb(220, 38, 38)
-            : System.Windows.Media.Color.FromRgb(13, 148, 136));
+            : System.Windows.Media.Color.FromRgb(24, 24, 27));
     }
 
     private void ShowResult(ExecutionResult res)
@@ -997,6 +1025,321 @@ public partial class MainWindow : Window
         DispatchToRevit(uiDoc =>
         {
             var res = _qaService.Execute(uiDoc, opt);
+            Dispatcher.Invoke(() => ShowResult(res));
+        });
+    }
+
+
+    // === v4.0 响应式宽度适配 & Ctrl+K 快捷键 ===
+    private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (ColSidebar == null) return;
+        ColSidebar.Width = ActualWidth < 680 ? new GridLength(176) : new GridLength(222);
+    }
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.K && (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control)
+        {
+            TxtCmdPalette.Focus();
+            TxtCmdPalette.SelectAll();
+            e.Handled = true;
+        }
+    }
+
+    private void BtnQuickClash_Click(object sender, RoutedEventArgs e) { DrawerGeneral.IsExpanded = true; NavClash3D.IsChecked = true; }
+    private void BtnQuickVoid_Click(object sender, RoutedEventArgs e) { DrawerModel.IsExpanded = true; NavVoidCut.IsChecked = true; }
+    private void BtnQuickCloud_Click(object sender, RoutedEventArgs e) { DrawerModel.IsExpanded = true; NavCloudFamily.IsChecked = true; }
+
+    private void BtnToggleAiCfg_Click(object sender, RoutedEventArgs e)
+    {
+        PnlAiConfig.Visibility = PnlAiConfig.Visibility == System.Windows.Visibility.Visible
+            ? System.Windows.Visibility.Collapsed
+            : System.Windows.Visibility.Visible;
+    }
+
+    private void BtnSaveAiCfg_Click(object sender, RoutedEventArgs e)
+    {
+        var s = UserSettingsService.Load();
+        s.AiBaseUrl = TxtAiBaseUrl.Text?.Trim() ?? "https://api.deepseek.com/v1";
+        s.AiModel = TxtAiModel.Text?.Trim() ?? "deepseek-chat";
+        s.AiApiKey = TxtAiApiKey.Text?.Trim() ?? string.Empty;
+        UserSettingsService.Save(s);
+        PnlAiConfig.Visibility = System.Windows.Visibility.Collapsed;
+        SetStatus("AI 接口配置已保存到本地。", isError: false);
+    }
+
+    private void TxtCmdPalette_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) BtnCmdGo_Click(sender, e);
+    }
+
+    private async void BtnCmdGo_Click(object sender, RoutedEventArgs e)
+    {
+        var q = (TxtCmdPalette.Text ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(q)) return;
+
+        if (TryJumpLocalKeyword(q))
+        {
+            SetStatus($"已直达功能：{q}", isError: false);
+            return;
+        }
+
+        SetStatus("AI 正在理解指令...", isError: false);
+        var plan = await _aiService.InterpretAsync(TxtAiBaseUrl.Text ?? "", TxtAiApiKey.Text ?? "", TxtAiModel.Text ?? "", q);
+        if (!plan.Success)
+        {
+            SetStatus(plan.Explanation, isError: true);
+            return;
+        }
+        RouteAiAction(plan.ActionKey);
+        SetStatus($"AI 已定位：{plan.Explanation}", isError: false);
+    }
+
+    private bool TryJumpLocalKeyword(string q)
+    {
+        var k = q.ToLowerInvariant();
+        if (k.Contains("建参")) { DrawerGeneral.IsExpanded = true; NavCreateParam.IsChecked = true; return true; }
+        if (k.Contains("改参")) { DrawerGeneral.IsExpanded = true; NavModifyParam.IsChecked = true; return true; }
+        if (k.Contains("重命名族")) { DrawerGeneral.IsExpanded = true; NavRenameFam.IsChecked = true; return true; }
+        if (k.Contains("重命名视图") || k.Contains("重命名图")) { DrawerGeneral.IsExpanded = true; NavViewRename.IsChecked = true; return true; }
+        if (k.Contains("显隐") || k.Contains("过滤器")) { DrawerGeneral.IsExpanded = true; NavViewSync.IsChecked = true; return true; }
+        if (k.Contains("碰撞") || k.Contains("剖切") || k.Contains("3d")) { DrawerGeneral.IsExpanded = true; NavClash3D.IsChecked = true; return true; }
+        if (k.Contains("空心") || k.Contains("剪切")) { DrawerModel.IsExpanded = true; NavVoidCut.IsChecked = true; return true; }
+        if (k.Contains("开洞")) { DrawerModel.IsExpanded = true; NavMepOpen.IsChecked = true; return true; }
+        if (k.Contains("云族") || k.Contains("族库")) { DrawerModel.IsExpanded = true; NavCloudFamily.IsChecked = true; return true; }
+        if (k.Contains("放置") || k.Contains("编号")) { DrawerDrafting.IsExpanded = true; NavPointMark.IsChecked = true; return true; }
+        if (k.Contains("回写")) { DrawerDrafting.IsExpanded = true; NavSurveyCoord.IsChecked = true; return true; }
+        if (k.Contains("避让")) { DrawerDrafting.IsExpanded = true; NavTagAvoid.IsChecked = true; return true; }
+        if (k.Contains("快标")) { DrawerDrafting.IsExpanded = true; NavSpotQuick.IsChecked = true; return true; }
+        if (k.Contains("对齐")) { DrawerDrafting.IsExpanded = true; NavVpAlign.IsChecked = true; return true; }
+        if (k.Contains("midp")) { DrawerDelivery.IsExpanded = true; NavMidp.IsChecked = true; return true; }
+        if (k.Contains("发图")) { DrawerDelivery.IsExpanded = true; NavPublish.IsChecked = true; return true; }
+        if (k.Contains("体检") || k.Contains("qa")) { DrawerDelivery.IsExpanded = true; NavQa.IsChecked = true; return true; }
+        if (k.Contains("流水线")) { DrawerDelivery.IsExpanded = true; NavPipeline.IsChecked = true; return true; }
+        return false;
+    }
+
+    private void RouteAiAction(string actionKey)
+    {
+        switch (actionKey)
+        {
+            case "create_param": DrawerGeneral.IsExpanded = true; NavCreateParam.IsChecked = true; break;
+            case "modify_param": DrawerGeneral.IsExpanded = true; NavModifyParam.IsChecked = true; break;
+            case "rename_fam": DrawerGeneral.IsExpanded = true; NavRenameFam.IsChecked = true; break;
+            case "rename_view": DrawerGeneral.IsExpanded = true; NavViewRename.IsChecked = true; break;
+            case "view_sync": DrawerGeneral.IsExpanded = true; NavViewSync.IsChecked = true; break;
+            case "clash_3d": DrawerGeneral.IsExpanded = true; NavClash3D.IsChecked = true; break;
+            case "void_cut": DrawerModel.IsExpanded = true; NavVoidCut.IsChecked = true; break;
+            case "mep_open": DrawerModel.IsExpanded = true; NavMepOpen.IsChecked = true; break;
+            case "cloud_family": DrawerModel.IsExpanded = true; NavCloudFamily.IsChecked = true; break;
+            case "point_mark": DrawerDrafting.IsExpanded = true; NavPointMark.IsChecked = true; break;
+            case "survey_coord": DrawerDrafting.IsExpanded = true; NavSurveyCoord.IsChecked = true; break;
+            case "tag_avoid": DrawerDrafting.IsExpanded = true; NavTagAvoid.IsChecked = true; break;
+            case "spot_quick": DrawerDrafting.IsExpanded = true; NavSpotQuick.IsChecked = true; break;
+            case "vp_align": DrawerDrafting.IsExpanded = true; NavVpAlign.IsChecked = true; break;
+            case "midp": DrawerDelivery.IsExpanded = true; NavMidp.IsChecked = true; break;
+            case "publish": DrawerDelivery.IsExpanded = true; NavPublish.IsChecked = true; break;
+            case "qa": DrawerDelivery.IsExpanded = true; NavQa.IsChecked = true; break;
+            case "pipeline": DrawerDelivery.IsExpanded = true; NavPipeline.IsChecked = true; break;
+        }
+    }
+
+    private void TxtLog_DoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        var lineIdx = TxtLog.GetLineIndexFromCharacterIndex(TxtLog.CaretIndex);
+        if (lineIdx < 0) return;
+        var lineText = TxtLog.GetLineText(lineIdx);
+        var m = System.Text.RegularExpressions.Regex.Match(lineText, @"ID:(\d+)");
+        if (!m.Success || !long.TryParse(m.Groups[1].Value, out var rawId)) return;
+
+        DispatchToRevit(uiDoc =>
+        {
+            var eid = new ElementId(rawId);
+            if (uiDoc.Document.GetElement(eid) == null)
+            {
+                Dispatcher.Invoke(() => SetStatus($"当前文档未找到构件 ID:{rawId}。", isError: true));
+                return;
+            }
+            uiDoc.Selection.SetElementIds(new List<ElementId> { eid });
+            uiDoc.ShowElements(eid);
+            Dispatcher.Invoke(() => SetStatus($"已双击定位并选中构件 ID:{rawId}。", isError: false));
+        });
+    }
+
+    private void BtnClashImportHtml_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "选择 Navisworks HTML 碰撞报告或文本文件",
+            Filter = "碰撞报告 (*.html;*.htm;*.txt;*.csv)|*.html;*.htm;*.txt;*.csv|所有文件 (*.*)|*.*"
+        };
+        if (dlg.ShowDialog(this) == true)
+        {
+            var raw = System.IO.File.ReadAllText(dlg.FileName);
+            var ids = ClashViewBatchService.ExtractUniqueIds(raw);
+            TxtClashIds.Text = string.Join(Environment.NewLine, ids);
+            SetStatus($"已从报告提取并去重 {ids.Count} 个独立 ID。", isError: false);
+        }
+    }
+
+    private void BtnClashCreate_Click(object sender, RoutedEventArgs e)
+    {
+        if (!double.TryParse((TxtClashMargin.Text ?? "500").Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var marginMm))
+            marginMm = 500;
+        var opt = new ClashViewBatchOptions
+        {
+            RawInputText = TxtClashIds.Text ?? string.Empty,
+            ViewPrefix = TxtClashPrefix.Text ?? "Clash_",
+            MarginMm = marginMm,
+            ViewTemplateId = (CmbClashTpl.SelectedItem as SheetOption)?.SheetId ?? ElementId.InvalidElementId,
+            HideSectionBox = ChkClashHideBox.IsChecked == true
+        };
+        DispatchToRevit(uiDoc =>
+        {
+            var res = _clashService.CreateBatchViews(uiDoc, opt);
+            Dispatcher.Invoke(() => ShowResult(res));
+        });
+    }
+
+    private void BtnClashClean_Click(object sender, RoutedEventArgs e)
+    {
+        var prefix = TxtClashPrefix.Text ?? "Clash_";
+        DispatchToRevit(uiDoc =>
+        {
+            var res = _clashService.CleanupBatchViews(uiDoc, prefix);
+            Dispatcher.Invoke(() => ShowResult(res));
+        });
+    }
+
+    private void BtnVrPreview_Click(object sender, RoutedEventArgs e) => RunViewRename(true);
+    private void BtnVrRun_Click(object sender, RoutedEventArgs e) => RunViewRename(false);
+    private void RunViewRename(bool preview)
+    {
+        var opt = new ViewRenameOptions
+        {
+            RenameSheets = ChkVrSheets.IsChecked == true,
+            FilterKeyword = TxtVrFilter.Text ?? string.Empty,
+            Prefix = TxtVrPrefix.Text ?? string.Empty,
+            Suffix = TxtVrSuffix.Text ?? string.Empty,
+            FindText = TxtVrFind.Text ?? string.Empty,
+            ReplaceText = TxtVrReplace.Text ?? string.Empty,
+            ToUpperCase = ChkVrUpper.IsChecked == true,
+            PreviewOnly = preview
+        };
+        DispatchToRevit(uiDoc =>
+        {
+            var res = _viewUtilsService.BatchRenameViews(uiDoc, opt);
+            Dispatcher.Invoke(() => ShowResult(res));
+        });
+    }
+
+    private void BtnVsRun_Click(object sender, RoutedEventArgs e)
+    {
+        var opt = new ViewVisibilitySyncOptions
+        {
+            TargetViewFilter = TxtVsFilter.Text ?? string.Empty,
+            SyncFilters = ChkVsFilters.IsChecked == true,
+            SyncLinks = ChkVsLinks.IsChecked == true
+        };
+        DispatchToRevit(uiDoc =>
+        {
+            var res = _viewUtilsService.SyncViewVisibility(uiDoc, opt);
+            Dispatcher.Invoke(() => ShowResult(res));
+        });
+    }
+
+    private void RefreshCloudSitesUi()
+    {
+        if (WrapCloudSites == null) return;
+        WrapCloudSites.Children.Clear();
+        foreach (var site in CloudFamilyService.GetBuiltInSites())
+            AddCloudButton(site.Name, site.Url, site.Tag);
+        var saved = UserSettingsService.Load();
+        foreach (var customUrl in saved.CustomCloudSites)
+            AddCloudButton(customUrl.Replace("https://", "").Replace("http://", "").TrimEnd('/'), customUrl, "自定义收藏");
+    }
+
+    private void AddCloudButton(string label, string url, string tip)
+    {
+        var btn = new System.Windows.Controls.Button
+        {
+            Content = label + " ↗",
+            ToolTip = $"{tip}\n{url}",
+            Style = (Style)FindResource("SecondaryButton"),
+            Margin = new Thickness(0, 0, 8, 8),
+            Padding = new Thickness(12, 6, 12, 6)
+        };
+        btn.Click += (_, _) => CloudFamilyService.OpenUrl(url);
+        WrapCloudSites.Children.Add(btn);
+    }
+
+    private void BtnCloudAdd_Click(object sender, RoutedEventArgs e)
+    {
+        var url = (TxtCloudCustomUrl.Text ?? string.Empty).Trim();
+        if (string.IsNullOrEmpty(url)) return;
+        var s = UserSettingsService.Load();
+        if (!s.CustomCloudSites.Contains(url, StringComparer.OrdinalIgnoreCase))
+        {
+            s.CustomCloudSites.Add(url);
+            UserSettingsService.Save(s);
+        }
+        RefreshCloudSitesUi();
+        CloudFamilyService.OpenUrl(url);
+        TxtCloudCustomUrl.Text = string.Empty;
+    }
+
+    private void RefreshRecentRfasUi()
+    {
+        if (CmbRecentRfa == null) return;
+        var recent = CloudFamilyService.GetRecentDownloadedRfas(10);
+        CmbRecentRfa.ItemsSource = recent.Select(f => f.FullName).ToList();
+        if (recent.Count > 0) CmbRecentRfa.SelectedIndex = 0;
+    }
+
+    private void BtnCloudRefresh_Click(object sender, RoutedEventArgs e)
+    {
+        RefreshRecentRfasUi();
+        SetStatus("已刷新 Downloads 文件夹中的最新 .rfa 族列表。", isError: false);
+    }
+
+    private void BtnCloudLoadRfa_Click(object sender, RoutedEventArgs e)
+    {
+        var path = CmbRecentRfa.SelectedItem as string;
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            SetStatus("Downloads 文件夹中未检测到 .rfa 文件。", isError: true);
+            return;
+        }
+        DispatchToRevit(uiDoc =>
+        {
+            var res = _cloudService.LoadRfaIntoProject(uiDoc, path);
+            Dispatcher.Invoke(() => ShowResult(res));
+        });
+    }
+
+    private void BtnPipeBrowse_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "选择流水线发图输出目录" };
+        if (dlg.ShowDialog(this) == true) TxtPipeFolder.Text = dlg.FolderName;
+    }
+
+    private void BtnPipeRun_Click(object sender, RoutedEventArgs e)
+    {
+        var opt = new PipelineOptions
+        {
+            RunQaFirst = ChkPipeQa.IsChecked == true,
+            StopOnQaIssues = ChkPipeStopQa.IsChecked == true,
+            RunViewportAlign = ChkPipeAlign.IsChecked == true,
+            MasterSheetId = (CmbPipeMasterSheet.SelectedItem as SheetOption)?.SheetId ?? ElementId.InvalidElementId,
+            RunBatchPublish = ChkPipePublish.IsChecked == true,
+            OutputFolder = TxtPipeFolder.Text ?? string.Empty,
+            ExportPdf = true,
+            ExportDwg = false
+        };
+        DispatchToRevit(uiDoc =>
+        {
+            var res = _pipelineService.Execute(uiDoc, opt);
             Dispatcher.Invoke(() => ShowResult(res));
         });
     }

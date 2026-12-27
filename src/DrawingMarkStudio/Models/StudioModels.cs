@@ -220,3 +220,50 @@ public sealed class DeliveryQaOptions
     public bool CheckUnloadedLinks { get; set; } = true;
     public bool CheckViewportOverflow { get; set; } = true;
 }
+public sealed class ClashViewBatchOptions
+{
+    public string RawInputText { get; set; } = string.Empty;
+    public string ViewPrefix { get; set; } = "Clash_";
+    public double MarginMm { get; set; } = 500.0;
+    public ElementId ViewTemplateId { get; set; } = ElementId.InvalidElementId;
+    public bool HideSectionBox { get; set; } = true;
+}
+
+public sealed class ViewVisibilitySyncOptions
+{
+    public string TargetViewFilter { get; set; } = string.Empty;
+    public bool SyncFilters { get; set; } = true;
+    public bool SyncLinks { get; set; } = true;
+}
+
+public sealed class ViewRenameOptions
+{
+    public bool RenameSheets { get; set; } = false;
+    public string FilterKeyword { get; set; } = string.Empty;
+    public string Prefix { get; set; } = string.Empty;
+    public string Suffix { get; set; } = string.Empty;
+    public string FindText { get; set; } = string.Empty;
+    public string ReplaceText { get; set; } = string.Empty;
+    public bool ToUpperCase { get; set; } = false;
+    public bool PreviewOnly { get; set; } = false;
+}
+
+public sealed class CloudSiteItem
+{
+    public string Name { get; set; } = string.Empty;
+    public string Url { get; set; } = string.Empty;
+    public string Tag { get; set; } = string.Empty;
+}
+
+public sealed class PipelineOptions
+{
+    public bool RunQaFirst { get; set; } = true;
+    public bool StopOnQaIssues { get; set; } = true;
+    public bool RunViewportAlign { get; set; } = false;
+    public ElementId MasterSheetId { get; set; } = ElementId.InvalidElementId;
+    public bool RunBatchPublish { get; set; } = true;
+    public string OutputFolder { get; set; } = string.Empty;
+    public string SheetFilter { get; set; } = string.Empty;
+    public bool ExportPdf { get; set; } = true;
+    public bool ExportDwg { get; set; } = false;
+}

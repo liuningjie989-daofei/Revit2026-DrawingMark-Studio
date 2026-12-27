@@ -13,7 +13,12 @@ internal static class StudioLauncher
 
     public static Result Launch(ExternalCommandData commandData, int initialTabIndex)
     {
-        var uiApp = commandData.Application;
+        App.DockPaneInstance?.BindApplication(commandData.Application);
+        return LaunchFromApp(commandData.Application, initialTabIndex);
+    }
+
+    public static Result LaunchFromApp(UIApplication uiApp, int initialTabIndex)
+    {
         var uiDoc = uiApp.ActiveUIDocument;
         if (uiDoc == null || uiDoc.Document.IsFamilyDocument)
         {
@@ -124,4 +129,20 @@ public sealed class MidpDeliveryCommand : IExternalCommand
 {
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         => StudioLauncher.Launch(commandData, 8);
+}
+
+[Transaction(TransactionMode.Manual)]
+public sealed class ToggleDockPaneCommand : IExternalCommand
+{
+    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+    {
+        App.DockPaneInstance?.BindApplication(commandData.Application);
+        var pane = commandData.Application.GetDockablePane(UI.DeliverBimDockPane.PaneId);
+        if (pane != null)
+        {
+            if (pane.IsShown()) pane.Hide();
+            else pane.Show();
+        }
+        return Result.Succeeded;
+    }
 }
