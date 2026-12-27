@@ -23,3 +23,11 @@
 1. 前往本仓库 **Releases**（或最新成功构建的 **Actions → Artifacts**）下载 `DrawingMarkStudio-Revit2026.zip`。
 2. 关闭 Revit 2026，解压压缩包并双击运行 `Install_Revit2026.bat`。
 3. 重新打开 Revit 2026，在顶部功能区点击 **`DeliverBIM`** 标签页即可使用。
+
+
+## v2.3.0 更新亮点
+- **本地配置自动记忆**：自动读写 `%AppData%\DeliverBIM\settings.json`，记忆常用族类型、参数名、类别、偏移值与浮窗偏好。
+- **ID 定位浮窗 3D 剖面框聚焦**：新增「3D 剖面框聚焦」开关与「3D 剖切」一键按钮，自动创建/复用 `DeliverBIM_3D_Focus` 视图剖切聚焦碰撞点。
+- **可复用参数化空心母族**：规则面剪切自动创建并复用 `DeliverBIM_ParamVoid_Rect` / `DeliverBIM_ParamVoid_Cyl`，剪切完成后可在属性栏动态调整 `Void_Width` / `Void_Height` / `Void_Depth` / `Void_Diameter`。
+- **MIDP 执行前预检 & 基准母图视口对齐**：新增只读绿/黄/红三态预检（不修改模型）及基准母图视口锚点对齐。
+- **动态类别下拉框 + 吸管拾取**：置顶 8 个高频专业类别 + 全项目动态搜索输入 + 一键吸管点选构件类别。

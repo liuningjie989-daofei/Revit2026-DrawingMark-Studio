@@ -11,6 +11,8 @@ namespace DrawingMarkStudio.Services;
 public sealed class FamilyVoidCutService
 {
     private const double MmToFt = 1.0 / 304.8;
+    private const string MasterRectFamilyName = "DeliverBIM_ParamVoid_Rect";
+    private const string MasterCylFamilyName = "DeliverBIM_ParamVoid_Cyl";
 
     public static string? FindDefaultGenericModelRft(Autodesk.Revit.ApplicationServices.Application app, string? customPath)
     {
@@ -79,7 +81,6 @@ public sealed class FamilyVoidCutService
 
     public ExecutionResult ExecuteCut(UIDocument uiDoc, VoidCutOptions options)
     {
-        var doc = uiDoc.Document;
         var app = uiDoc.Application.Application;
         var rftPath = FindDefaultGenericModelRft(app, options.CustomRftPath);
         if (string.IsNullOrEmpty(rftPath))
@@ -154,6 +155,7 @@ public sealed class FamilyVoidCutService
         // 2. Pick reference face (host or linked)
         XYZ origin;
         XYZ faceNormal;
+        Reference? pickedHostFaceRef = null;
         try
         {
             if (options.PickLinkedReferenceFace)
@@ -171,6 +173,7 @@ public sealed class FamilyVoidCutService
                     "步骤 2/2：点击目标构件或参考构件上的平整表面（确定剪切位置与方向）");
                 if (!TryGetFacePointAndNormal(doc, r, out origin, out faceNormal))
                     return new ExecutionResult { Success = false, Summary = "未能读取所选面的几何法向，请选择平整表面。" };
+                pickedHostFaceRef = r;
             }
         }
         catch (Autodesk.Revit.Exceptions.OperationCanceledException)
@@ -185,7 +188,6 @@ public sealed class FamilyVoidCutService
         double widthFt, heightFt, depthFt, outExtFt;
         if (flushTrim)
         {
-            // Compute combined bounding box of targets projected onto the reference plane
             ComputeProjectedBounds(targets, origin, basisX, basisY, cutDir,
                 out var minU, out var maxU, out var minV, out var maxV, out var maxDepth);
 
@@ -196,7 +198,7 @@ public sealed class FamilyVoidCutService
             widthFt = Math.Max((maxU - minU) + 2.0 * pad, 500.0 * MmToFt);
             heightFt = Math.Max((maxV - minV) + 2.0 * pad, 500.0 * MmToFt);
             depthFt = Math.Max(maxDepth + pad, Math.Max(options.DepthMm, 300.0) * MmToFt);
-            outExtFt = 0.0; // Strictly flush with the picked reference plane!
+            outExtFt = 0.0;
             logs.Add($"齐平裁剪范围：{widthFt / MmToFt:F0} × {heightFt / MmToFt:F0} mm，切入深度 {depthFt / MmToFt:F0} mm");
         }
         else
@@ -205,6 +207,18 @@ public sealed class FamilyVoidCutService
             heightFt = Math.Max(options.HeightMm, 10.0) * MmToFt;
             depthFt = Math.Max(options.DepthMm, 10.0) * MmToFt;
             outExtFt = Math.Max(options.OutExtensionMm, 0.0) * MmToFt;
+        }
+
+        // v2.3: For host face regular cuts, reuse a single parametric master family
+        // so the project stays clean and Void_Width/Void_Height/Void_Depth can be edited anytime!
+        if (!flushTrim && pickedHostFaceRef != null)
+        {
+            var isCircle = options.Shape == VoidCutShape.Circle;
+            var paramRes = TryPlaceParametricMasterAndCut(
+                doc, app, rftPath, isCircle, pickedHostFaceRef, origin, basisX,
+                widthFt, heightFt, depthFt, outExtFt, options.FlipDirection, targets, skipped, logs);
+            if (paramRes != null)
+                return paramRes;
         }
 
         var localLoops = new List<List<Curve>>();
@@ -237,6 +251,339 @@ public sealed class FamilyVoidCutService
 
         var famPrefix = flushTrim ? "DeliverBIM_Void_Trim" : (options.Shape == VoidCutShape.Circle ? "DeliverBIM_Void_Cyl" : "DeliverBIM_Void_Rect");
         return CreateLoadAndCut(doc, app, rftPath, famPrefix, basisX, basisY, localLoops, origin, depthFt, outExtFt, targets, skipped, logs);
+    }
+
+    private static ExecutionResult? TryPlaceParametricMasterAndCut(
+        Document doc,
+        Autodesk.Revit.ApplicationServices.Application app,
+        string rftPath,
+        bool isCircle,
+        Reference hostFaceRef,
+        XYZ origin,
+        XYZ basisX,
+        double widthFt,
+        double heightFt,
+        double depthFt,
+        double outExtFt,
+        bool flipDirection,
+        List<Element> targets,
+        int skipped,
+        List<string> logs)
+    {
+        try
+        {
+            var masterName = isCircle ? MasterCylFamilyName : MasterRectFamilyName;
+            var reused = false;
+            var existingFam = new FilteredElementCollector(doc)
+                .OfClass(typeof(Family))
+                .Cast<Family>()
+                .FirstOrDefault(f => f.Name.Equals(masterName, StringComparison.OrdinalIgnoreCase));
+
+            string? tempMasterPath = null;
+            if (existingFam != null)
+            {
+                reused = true;
+            }
+            else
+            {
+                tempMasterPath = BuildParametricMasterRfa(app, rftPath, masterName, isCircle);
+                if (string.IsNullOrEmpty(tempMasterPath)) return null;
+            }
+
+            try
+            {
+                FamilyInstance? voidInst = null;
+                var cutCount = 0;
+
+                using (var tr = new Transaction(doc, "DeliverBIM | 参数化族空心剪切"))
+                {
+                    tr.Start();
+
+                    if (existingFam == null && !string.IsNullOrEmpty(tempMasterPath))
+                    {
+                        if (!doc.LoadFamily(tempMasterPath, new VoidFamilyLoadOptions(), out existingFam) || existingFam == null)
+                        {
+                            tr.RollBack();
+                            return null;
+                        }
+                    }
+
+                    var symId = existingFam!.GetFamilySymbolIds().FirstOrDefault();
+                    if (symId == null || doc.GetElement(symId) is not FamilySymbol sym)
+                    {
+                        tr.RollBack();
+                        return null;
+                    }
+
+                    if (!sym.IsActive)
+                    {
+                        sym.Activate();
+                        doc.Regenerate();
+                    }
+
+                    voidInst = doc.Create.NewFamilyInstance(hostFaceRef, origin, basisX, sym);
+                    if (voidInst == null)
+                    {
+                        tr.RollBack();
+                        return null;
+                    }
+
+                    if (isCircle)
+                    {
+                        voidInst.LookupParameter("Void_Diameter")?.Set(widthFt);
+                    }
+                    else
+                    {
+                        voidInst.LookupParameter("Void_Width")?.Set(widthFt);
+                        voidInst.LookupParameter("Void_Height")?.Set(heightFt);
+                    }
+
+                    // Normal placement: +Z points outward along host face normal.
+                    // Inward cut extrudes from -Void_Depth to +Void_OutExt.
+                    // FlipDirection reverses into outward cut (-Void_OutExt to +Void_Depth).
+                    if (flipDirection)
+                    {
+                        voidInst.LookupParameter("Void_Depth")?.Set(outExtFt);
+                        voidInst.LookupParameter("Void_OutExt")?.Set(depthFt);
+                    }
+                    else
+                    {
+                        voidInst.LookupParameter("Void_Depth")?.Set(depthFt);
+                        voidInst.LookupParameter("Void_OutExt")?.Set(outExtFt);
+                    }
+
+                    doc.Regenerate();
+
+                    foreach (var target in targets)
+                    {
+                        try
+                        {
+                            if (!InstanceVoidCutUtils.InstanceVoidCutExists(target, voidInst))
+                            {
+                                InstanceVoidCutUtils.AddInstanceVoidCut(doc, target, voidInst);
+                                cutCount++;
+                                logs.Add($"参数化剪切成功：{target.Name} (ID {target.Id.Value})");
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            logs.Add($"剪切未生效：{target.Name} (ID {target.Id.Value}) — {ex.Message}");
+                        }
+                    }
+
+                    tr.Commit();
+                }
+
+                var reuseNote = reused ? "复用已有母族" : "首次创建参数化母族";
+                var paramHint = isCircle
+                    ? "属性栏可直接改 Void_Diameter / Void_Depth"
+                    : "属性栏可直接改 Void_Width / Void_Height / Void_Depth";
+                var summary = $"参数化空心剪切完成（{reuseNote} {masterName}）：成功剪切 {cutCount} 个构件，跳过 {skipped} 个（空心实例 ID {voidInst?.Id.Value}，{paramHint}）。";
+                logs.Insert(0, summary);
+                return new ExecutionResult { Success = cutCount > 0, Summary = summary, Logs = logs };
+            }
+            finally
+            {
+                try { if (!string.IsNullOrEmpty(tempMasterPath) && File.Exists(tempMasterPath)) File.Delete(tempMasterPath); } catch { }
+            }
+        }
+        catch
+        {
+            // Fall back smoothly to one-off extrusion if host face refuses work-plane hosting
+            return null;
+        }
+    }
+
+    private static string? BuildParametricMasterRfa(
+        Autodesk.Revit.ApplicationServices.Application app,
+        string rftPath,
+        string masterName,
+        bool isCircle)
+    {
+        var tempPath = Path.Combine(Path.GetTempPath(), masterName + ".rfa");
+        Document? famDoc = null;
+        try
+        {
+            famDoc = app.NewFamilyDocument(rftPath);
+            using (var ftr = new Transaction(famDoc, "Build Parametric Master Void"))
+            {
+                ftr.Start();
+                famDoc.OwnerFamily.get_Parameter(BuiltInParameter.FAMILY_ALLOW_CUT_WITH_VOIDS)?.Set(1);
+                famDoc.OwnerFamily.get_Parameter(BuiltInParameter.FAMILY_WORK_PLANE_BASED)?.Set(1);
+                famDoc.OwnerFamily.get_Parameter(BuiltInParameter.FAMILY_ALWAYS_VERTICAL)?.Set(0);
+
+                var fm = famDoc.FamilyManager;
+                if (fm.CurrentType == null) fm.NewType("Standard");
+
+                var pDepth = fm.AddParameter("Void_Depth", GroupTypeId.Geometry, SpecTypeId.Length, true);
+                var pOutExt = fm.AddParameter("Void_OutExt", GroupTypeId.Geometry, SpecTypeId.Length, true);
+                var pStartNeg = fm.AddParameter("Void_StartNeg", GroupTypeId.Geometry, SpecTypeId.Length, true);
+                fm.Set(pDepth, 500.0 * MmToFt);
+                fm.Set(pOutExt, 50.0 * MmToFt);
+                fm.SetFormula(pStartNeg, "-Void_Depth");
+
+                var refView = new FilteredElementCollector(famDoc)
+                    .OfClass(typeof(ViewPlan))
+                    .Cast<ViewPlan>()
+                    .FirstOrDefault(v => !v.IsTemplate);
+
+                var sp = SketchPlane.Create(famDoc, Plane.CreateByNormalAndOrigin(XYZ.BasisZ, XYZ.Zero));
+
+                if (isCircle)
+                {
+                    var pDia = fm.AddParameter("Void_Diameter", GroupTypeId.Geometry, SpecTypeId.Length, true);
+                    var pRad = fm.AddParameter("Void_Radius", GroupTypeId.Geometry, SpecTypeId.Length, true);
+                    fm.Set(pDia, 300.0 * MmToFt);
+                    fm.SetFormula(pRad, "Void_Diameter / 2");
+
+                    var r = 150.0 * MmToFt;
+                    var pl = Plane.CreateByNormalAndOrigin(XYZ.BasisZ, XYZ.Zero);
+                    var ca = new CurveArray();
+                    ca.Append(Arc.Create(pl, r, 0.0, Math.PI));
+                    ca.Append(Arc.Create(pl, r, Math.PI, 2.0 * Math.PI));
+                    var profile = new CurveArrArray();
+                    profile.Append(ca);
+
+                    var ext = famDoc.FamilyCreate.NewExtrusion(false, profile, sp, 50.0 * MmToFt);
+                    ext.StartOffset = -500.0 * MmToFt;
+                    fm.AssociateElementParameterToFamilyParameter(ext.get_Parameter(BuiltInParameter.EXTRUSION_END_PARAM), pOutExt);
+                    fm.AssociateElementParameterToFamilyParameter(ext.get_Parameter(BuiltInParameter.EXTRUSION_START_PARAM), pStartNeg);
+
+                    if (refView != null)
+                    {
+                        try
+                        {
+                            var sketch = ext.Sketch;
+                            foreach (var eid in sketch.GetAllElements())
+                            {
+                                if (famDoc.GetElement(eid) is ModelArc ma)
+                                {
+                                    var rDim = famDoc.FamilyCreate.NewRadialDimension(refView, ma.GeometryCurve.Reference, new XYZ(r, 0, 0));
+                                    if (rDim != null) rDim.FamilyLabel = pRad;
+                                }
+                            }
+                        }
+                        catch { }
+                    }
+                }
+                else
+                {
+                    var pWidth = fm.AddParameter("Void_Width", GroupTypeId.Geometry, SpecTypeId.Length, true);
+                    var pHeight = fm.AddParameter("Void_Height", GroupTypeId.Geometry, SpecTypeId.Length, true);
+                    fm.Set(pWidth, 300.0 * MmToFt);
+                    fm.Set(pHeight, 300.0 * MmToFt);
+
+                    var hw = 150.0 * MmToFt;
+                    var hh = 150.0 * MmToFt;
+
+                    var p0 = new XYZ(-hw, -hh, 0);
+                    var p1 = new XYZ(hw, -hh, 0);
+                    var p2 = new XYZ(hw, hh, 0);
+                    var p3 = new XYZ(-hw, hh, 0);
+                    var ca = new CurveArray();
+                    ca.Append(Line.CreateBound(p0, p1));
+                    ca.Append(Line.CreateBound(p1, p2));
+                    ca.Append(Line.CreateBound(p2, p3));
+                    ca.Append(Line.CreateBound(p3, p0));
+                    var profile = new CurveArrArray();
+                    profile.Append(ca);
+
+                    var ext = famDoc.FamilyCreate.NewExtrusion(false, profile, sp, 50.0 * MmToFt);
+                    ext.StartOffset = -500.0 * MmToFt;
+                    fm.AssociateElementParameterToFamilyParameter(ext.get_Parameter(BuiltInParameter.EXTRUSION_END_PARAM), pOutExt);
+                    fm.AssociateElementParameterToFamilyParameter(ext.get_Parameter(BuiltInParameter.EXTRUSION_START_PARAM), pStartNeg);
+
+                    if (refView != null)
+                    {
+                        try
+                        {
+                            // Locate template center planes by geometry (locale-independent)
+                            var existingPlanes = new FilteredElementCollector(famDoc)
+                                .OfClass(typeof(ReferencePlane))
+                                .Cast<ReferencePlane>()
+                                .ToList();
+
+                            var centerX = existingPlanes.FirstOrDefault(rp =>
+                                Math.Abs(Math.Abs(rp.Normal.DotProduct(XYZ.BasisX)) - 1.0) < 1e-4 &&
+                                Math.Abs(rp.BubbleEnd.X) < 1e-4);
+                            var centerY = existingPlanes.FirstOrDefault(rp =>
+                                Math.Abs(Math.Abs(rp.Normal.DotProduct(XYZ.BasisY)) - 1.0) < 1e-4 &&
+                                Math.Abs(rp.BubbleEnd.Y) < 1e-4);
+
+                            var rpLeft = famDoc.FamilyCreate.NewReferencePlane(new XYZ(-hw, -2, 0), new XYZ(-hw, 2, 0), XYZ.BasisZ, refView);
+                            var rpRight = famDoc.FamilyCreate.NewReferencePlane(new XYZ(hw, -2, 0), new XYZ(hw, 2, 0), XYZ.BasisZ, refView);
+                            var rpBot = famDoc.FamilyCreate.NewReferencePlane(new XYZ(-2, -hh, 0), new XYZ(2, -hh, 0), XYZ.BasisZ, refView);
+                            var rpTop = famDoc.FamilyCreate.NewReferencePlane(new XYZ(-2, hh, 0), new XYZ(2, hh, 0), XYZ.BasisZ, refView);
+
+                            // Align extrusion sketch lines to the 4 reference planes
+                            var sketch = ext.Sketch;
+                            foreach (var eid in sketch.GetAllElements())
+                            {
+                                if (famDoc.GetElement(eid) is ModelLine ml && ml.GeometryCurve is Line ln)
+                                {
+                                    var mid = ln.Evaluate(0.5, true);
+                                    if (Math.Abs(mid.X - (-hw)) < 1e-4)
+                                        famDoc.FamilyCreate.NewAlignment(refView, rpLeft.GetReference(), ln.Reference);
+                                    else if (Math.Abs(mid.X - hw) < 1e-4)
+                                        famDoc.FamilyCreate.NewAlignment(refView, rpRight.GetReference(), ln.Reference);
+                                    else if (Math.Abs(mid.Y - (-hh)) < 1e-4)
+                                        famDoc.FamilyCreate.NewAlignment(refView, rpBot.GetReference(), ln.Reference);
+                                    else if (Math.Abs(mid.Y - hh) < 1e-4)
+                                        famDoc.FamilyCreate.NewAlignment(refView, rpTop.GetReference(), ln.Reference);
+                                }
+                            }
+
+                            // EQ constraints around center planes
+                            if (centerX != null)
+                            {
+                                var eqX = new ReferenceArray();
+                                eqX.Append(rpLeft.GetReference());
+                                eqX.Append(centerX.GetReference());
+                                eqX.Append(rpRight.GetReference());
+                                var dEqX = famDoc.FamilyCreate.NewDimension(refView, Line.CreateBound(new XYZ(-hw, hh + 0.5, 0), new XYZ(hw, hh + 0.5, 0)), eqX);
+                                if (dEqX != null) dEqX.AreSegmentsEqual = true;
+                            }
+                            if (centerY != null)
+                            {
+                                var eqY = new ReferenceArray();
+                                eqY.Append(rpBot.GetReference());
+                                eqY.Append(centerY.GetReference());
+                                eqY.Append(rpTop.GetReference());
+                                var dEqY = famDoc.FamilyCreate.NewDimension(refView, Line.CreateBound(new XYZ(hw + 0.5, -hh, 0), new XYZ(hw + 0.5, hh, 0)), eqY);
+                                if (dEqY != null) dEqY.AreSegmentsEqual = true;
+                            }
+
+                            // Width & Height labeled dimensions
+                            var arrW = new ReferenceArray();
+                            arrW.Append(rpLeft.GetReference());
+                            arrW.Append(rpRight.GetReference());
+                            var dimW = famDoc.FamilyCreate.NewDimension(refView, Line.CreateBound(new XYZ(-hw, hh + 1.0, 0), new XYZ(hw, hh + 1.0, 0)), arrW);
+                            if (dimW != null) dimW.FamilyLabel = pWidth;
+
+                            var arrH = new ReferenceArray();
+                            arrH.Append(rpBot.GetReference());
+                            arrH.Append(rpTop.GetReference());
+                            var dimH = famDoc.FamilyCreate.NewDimension(refView, Line.CreateBound(new XYZ(hw + 1.0, -hh, 0), new XYZ(hw + 1.0, hh, 0)), arrH);
+                            if (dimH != null) dimH.FamilyLabel = pHeight;
+                        }
+                        catch { }
+                    }
+                }
+
+                ftr.Commit();
+            }
+
+            famDoc.SaveAs(tempPath, new SaveAsOptions { OverwriteExistingFile = true });
+            famDoc.Close(false);
+            famDoc = null;
+            return tempPath;
+        }
+        catch
+        {
+            try { famDoc?.Close(false); } catch { }
+            try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { }
+            return null;
+        }
     }
 
     private ExecutionResult ExecuteCustomCurvesCut(UIDocument uiDoc, VoidCutOptions options, string rftPath)
@@ -316,11 +663,9 @@ public sealed class FamilyVoidCutService
 
         if (options.FlipDirection)
         {
-            // Flip extrusion normal by reversing basisY
             basisY = basisY.Negate();
         }
 
-        // Translate curves so loopOrigin maps to XYZ.Zero inside the family
         var toLocal = Transform.CreateTranslation(loopOrigin.Negate());
         var localCurves = orderedCurves.Select(c => c.CreateTransformed(toLocal)).ToList();
 
@@ -358,7 +703,6 @@ public sealed class FamilyVoidCutService
                 var el = doc.GetElement(r.ElementId);
                 if (el == null) continue;
 
-                // Case 1: Selected element is being cut by voids
                 var cuttingVoids = InstanceVoidCutUtils.GetCuttingVoidInstances(el);
                 if (cuttingVoids != null && cuttingVoids.Count > 0)
                 {
@@ -374,7 +718,6 @@ public sealed class FamilyVoidCutService
                     }
                 }
 
-                // Case 2: Selected element is itself a cutting void family
                 var cutTargets = InstanceVoidCutUtils.GetElementsBeingCut(el);
                 if (cutTargets != null && cutTargets.Count > 0)
                 {
@@ -604,7 +947,7 @@ public sealed class FamilyVoidCutService
         basisX = XYZ.BasisX;
         basisY = XYZ.BasisY;
 
-        const double tol = 0.005; // ~1.5mm tolerance
+        const double tol = 0.005;
         var remaining = new List<Curve>(curves);
         ordered.Add(remaining[0]);
         remaining.RemoveAt(0);
@@ -635,7 +978,6 @@ public sealed class FamilyVoidCutService
         if (ordered[0].GetEndPoint(0).DistanceTo(ordered[^1].GetEndPoint(1)) > tol)
             return false;
 
-        // Determine plane basis
         if (sketchPlane != null)
         {
             var pl = sketchPlane.GetPlane();
@@ -657,7 +999,6 @@ public sealed class FamilyVoidCutService
             BuildBasisFromNormal(normal, out basisX, out basisY);
         }
 
-        // Centroid of loop endpoints as origin
         var sum = XYZ.Zero;
         foreach (var c in ordered) sum += c.GetEndPoint(0);
         origin = sum / ordered.Count;

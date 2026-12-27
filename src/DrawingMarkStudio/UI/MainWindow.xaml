@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="DeliverBIM"
-        Width="860" Height="640" MinWidth="760" MinHeight="560"
+        Width="890" Height="660" MinWidth="780" MinHeight="580"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         AllowsTransparency="True"
@@ -34,11 +34,9 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- 专属 DeliverBIM 翡翠青几何标识 + 名称 -->
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
                         <Border Width="28" Height="28" CornerRadius="7" Background="{StaticResource BrandPrimary}" Margin="0,0,10,0">
                             <Canvas Width="20" Height="20">
-                                <!-- 等轴测立方体 + 精准十字准星 -->
                                 <Path Stroke="#FFFFFF" StrokeThickness="1.5" StrokeLineJoin="Round"
                                       Data="M 10,2.5 L 16.5,6.2 L 16.5,13.8 L 10,17.5 L 3.5,13.8 L 3.5,6.2 Z"/>
                                 <Path Stroke="#FFFFFF" StrokeThickness="1.2" Opacity="0.85"
@@ -54,9 +52,8 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- 当前视图胶囊徽章 -->
                     <Border Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center"
-                            Background="{StaticResource BgSubtle}" CornerRadius="12" Padding="12,4" MaxWidth="360">
+                            Background="{StaticResource BgSubtle}" CornerRadius="12" Padding="12,4" MaxWidth="370">
                         <StackPanel Orientation="Horizontal">
                             <Ellipse Width="6" Height="6" Fill="{StaticResource BrandPrimary}" Margin="0,0,7,0" VerticalAlignment="Center"/>
                             <TextBlock x:Name="TxtActiveView" Text="当前视图：加载中..." FontSize="11.5"
@@ -64,7 +61,6 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- 最小化 & 关闭按钮 -->
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button Style="{StaticResource TitleBarBtn}" Click="BtnMinimize_Click" ToolTip="最小化">
                             <Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -78,37 +74,40 @@
                 </Grid>
             </Border>
 
-            <!-- 中央双栏主体：左侧父子抽屉 + 右侧工作区 -->
+            <!-- 中央双栏主体 -->
             <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="216"/>
+                    <ColumnDefinition Width="222"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- 左侧父级抽屉导航 -->
+                <!-- 左侧 4 个父级抽屉（顺序：通用工具 -> 模型工具 -> 出图 -> 项目交付） -->
                 <Border Grid.Column="0" Background="{StaticResource BgSidebar}"
                         BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,1,0"
                         Padding="12,14">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
-                            <!-- 父级抽屉 1：出图标记 -->
-                            <Expander x:Name="DrawerDrafting" Style="{StaticResource DrawerExpander}" IsExpanded="True">
+                            <!-- 抽屉 1：通用工具 -->
+                            <Expander x:Name="DrawerGeneral" Style="{StaticResource DrawerExpander}" IsExpanded="True">
                                 <Expander.Header>
                                     <StackPanel Orientation="Horizontal">
                                         <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0"
                                               Stroke="{StaticResource BrandPrimary}" StrokeThickness="1.6"
-                                              Data="M 3,2 L 11,2 L 14,5 L 14,14 L 3,14 Z M 6,8 L 11,8 M 6,11 L 9,11"/>
-                                        <TextBlock Text="出图标记" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                                              Data="M 2,4 L 14,4 M 2,8 L 14,8 M 2,12 L 10,12"/>
+                                        <TextBlock Text="通用工具" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
                                     </StackPanel>
                                 </Expander.Header>
                                 <StackPanel>
-                                    <RadioButton x:Name="NavPointMark" Style="{StaticResource DrawerNavItem}" Content="1. 点位与编号" IsChecked="True" Checked="Nav_Changed"/>
-                                    <RadioButton x:Name="NavSurveyCoord" Style="{StaticResource DrawerNavItem}" Content="2. 共享坐标回写" Checked="Nav_Changed"/>
-                                    <RadioButton x:Name="NavTagAvoid" Style="{StaticResource DrawerNavItem}" Content="3. 标记引线避让" Checked="Nav_Changed"/>
+                                    <RadioButton x:Name="NavCreateParam" Style="{StaticResource DrawerNavItem}" Content="1. 批量创建项目参数" IsChecked="True" Checked="Nav_Changed"/>
+                                    <RadioButton x:Name="NavModifyParam" Style="{StaticResource DrawerNavItem}" Content="2. 批量修改参数" Checked="Nav_Changed"/>
+                                    <RadioButton x:Name="NavRenameFam" Style="{StaticResource DrawerNavItem}" Content="3. 批量重命名族/类型" Checked="Nav_Changed"/>
+                                    <Button Style="{StaticResource SecondaryButton}" Content="4. 打开 ID 定位浮窗 ↗"
+                                            Margin="2,6,2,2" Padding="10,6" FontSize="12"
+                                            HorizontalContentAlignment="Left" Click="BtnOpenIdLocator_Click"/>
                                 </StackPanel>
                             </Expander>
 
-                            <!-- 父级抽屉 2：模型工具 -->
+                            <!-- 抽屉 2：模型工具 -->
                             <Expander x:Name="DrawerModel" Style="{StaticResource DrawerExpander}" IsExpanded="True">
                                 <Expander.Header>
                                     <StackPanel Orientation="Horizontal">
@@ -123,35 +122,53 @@
                                 </StackPanel>
                             </Expander>
 
-                            <!-- 父级抽屉 3：项目交付（预留 MIDP 入口） -->
-                            <Expander x:Name="DrawerDelivery" Style="{StaticResource DrawerExpander}" IsExpanded="False">
+                            <!-- 抽屉 3：出图 (POINT MARK 专包) -->
+                            <Expander x:Name="DrawerDrafting" Style="{StaticResource DrawerExpander}" IsExpanded="True">
                                 <Expander.Header>
                                     <StackPanel Orientation="Horizontal">
                                         <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0"
-                                              Stroke="{StaticResource TextMuted}" StrokeThickness="1.6"
-                                              Data="M 2,3 L 14,3 L 14,13 L 2,13 Z M 2,6.5 L 14,6.5 M 6,6.5 L 6,13"/>
-                                        <TextBlock Text="项目交付" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}"/>
+                                              Stroke="{StaticResource BrandPrimary}" StrokeThickness="1.6"
+                                              Data="M 8,1 L 8,15 M 1,8 L 15,8 M 8,4 A 4,4 0 1 0 8,12 A 4,4 0 1 0 8,4"/>
+                                        <TextBlock Text="出图" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
                                     </StackPanel>
                                 </Expander.Header>
                                 <StackPanel>
-                                    <RadioButton x:Name="NavMidp" Style="{StaticResource DrawerNavItem}" Content="1. MIDP 建图（规划）" Checked="Nav_Changed"/>
+                                    <RadioButton x:Name="NavPointMark" Style="{StaticResource DrawerNavItem}" Content="1. 放置与编号" Checked="Nav_Changed"/>
+                                    <RadioButton x:Name="NavSurveyCoord" Style="{StaticResource DrawerNavItem}" Content="2. 共享坐标回写" Checked="Nav_Changed"/>
+                                    <RadioButton x:Name="NavTagAvoid" Style="{StaticResource DrawerNavItem}" Content="3. 标记引线避让" Checked="Nav_Changed"/>
+                                    <RadioButton x:Name="NavSpotQuick" Style="{StaticResource DrawerNavItem}" Content="4. 构件共享坐标快标" Checked="Nav_Changed"/>
+                                </StackPanel>
+                            </Expander>
+
+                            <!-- 抽屉 4：项目交付 -->
+                            <Expander x:Name="DrawerDelivery" Style="{StaticResource DrawerExpander}" IsExpanded="True">
+                                <Expander.Header>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0"
+                                              Stroke="{StaticResource BrandPrimary}" StrokeThickness="1.6"
+                                              Data="M 2,3 L 14,3 L 14,13 L 2,13 Z M 2,6.5 L 14,6.5 M 6,6.5 L 6,13"/>
+                                        <TextBlock Text="项目交付" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"/>
+                                    </StackPanel>
+                                </Expander.Header>
+                                <StackPanel>
+                                    <RadioButton x:Name="NavMidp" Style="{StaticResource DrawerNavItem}" Content="1. MIDP 建图与视图" Checked="Nav_Changed"/>
                                 </StackPanel>
                             </Expander>
                         </StackPanel>
                     </ScrollViewer>
                 </Border>
 
-                <!-- 右侧内容工作区 -->
+                <!-- 右侧工作区 -->
                 <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="20,18">
                     <StackPanel>
-                        <!-- 出图标记抽屉共用：目标详图族选择器 -->
+                        <!-- 坐标点出图前 3 项共用：目标详图族选择器 -->
                         <Border x:Name="CardSharedSymbol" Style="{StaticResource CardBorder}" Margin="0,0,0,14">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
-                                <TextBlock Style="{StaticResource FieldLabel}" Text="目标详图 / 注释族类型（出图标记模块共用）"/>
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="目标详图 / 注释族类型（POINT MARK 专包共用）"/>
                                 <Grid Grid.Row="1">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -164,12 +181,41 @@
                             </Grid>
                         </Border>
 
-                        <!-- 面板 1：点位与编号 -->
+                        <!-- 面板 1：放置与编号 -->
                         <Border x:Name="PanelPointMark" Style="{StaticResource CardBorder}" Visibility="Visible">
                             <StackPanel>
-                                <TextBlock Style="{StaticResource SectionHeading}" Text="点位放置与轴网自动编号"/>
-                                <TextBlock Text="识别当前视图或链接模型中的弯头/三通并放置详图点位，按字母轴×数字轴区间自动排布编号。"
+                                <TextBlock Style="{StaticResource SectionHeading}" Text="放置与编号（POINT MARK 专包）"/>
+                                <TextBlock Text="支持对管道弯头/三通、指定类别构件或自由框选的任意构件批量放置详图符号，并按轴网区间自动编号。"
                                            Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,14" TextWrapping="Wrap"/>
+
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="放置目标拾取模式"/>
+                                        <ComboBox x:Name="CmbPmScope" SelectedIndex="0" SelectionChanged="CmbPmScope_Changed">
+                                            <ComboBoxItem Content="管道弯头 / 三通（原专包模式）"/>
+                                            <ComboBoxItem Content="按构件类别批量筛选"/>
+                                            <ComboBoxItem Content="自由框选任意构件"/>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel x:Name="PnlPmCategory" Grid.Column="2" Visibility="Collapsed">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="筛选构件类别（常用 8 项 + 搜索 / 吸管拾取）"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <ComboBox x:Name="CmbPmCategory" IsEditable="True" DisplayMemberPath="DisplayName"/>
+                                            <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="吸管"
+                                                    Padding="10,6" Margin="6,0,0,0" Click="BtnPickPmCat_Click"
+                                                    ToolTip="点击 Revit 中任意构件自动填入其类别"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Grid>
 
                                 <Grid Margin="0,0,0,14">
                                     <Grid.ColumnDefinitions>
@@ -189,7 +235,7 @@
 
                                 <WrapPanel Margin="0,0,0,16">
                                     <CheckBox x:Name="ChkPmMerge" Style="{StaticResource ToggleSwitch}" Content="合并 1mm 内同位置重复点" IsChecked="False" Margin="0,0,22,8"/>
-                                    <CheckBox x:Name="ChkPmLink" Style="{StaticResource ToggleSwitch}" Content="从链接模型拾取管件" IsChecked="False" Margin="0,0,0,8"/>
+                                    <CheckBox x:Name="ChkPmLink" Style="{StaticResource ToggleSwitch}" Content="从链接模型拾取构件" IsChecked="False" Margin="0,0,0,8"/>
                                 </WrapPanel>
 
                                 <WrapPanel>
@@ -205,7 +251,7 @@
                         <Border x:Name="PanelSurveyCoord" Style="{StaticResource CardBorder}" Visibility="Collapsed">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource SectionHeading}" Text="Survey Point 共享坐标回写"/>
-                                <TextBlock Text="读取测量点共享坐标并按编号自然排序，自动适配文本/长度/数值参数写入 POINT E 与 POINT N。"
+                                <TextBlock Text="读取测量点共享坐标并按编号自然排序，自动适配文本/长度/数值参数写入 POINT E 与 POINT N，供明细表直接提取。"
                                            Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,14" TextWrapping="Wrap"/>
 
                                 <Grid Margin="0,0,0,14">
@@ -299,14 +345,46 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- 面板 4：模型工具 · 族空心剪切 (全新双模式) -->
+                        <!-- 面板 4：构件共享坐标快标 (NEW) -->
+                        <Border x:Name="PanelSpotQuick" Style="{StaticResource CardBorder}" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionHeading}" Text="构件共享坐标快标（含自动避让）"/>
+                                <TextBlock Text="框选基础、承台、柱、设备或常规模型等构件，批量创建 Revit 原生高程点坐标（Spot Coordinate）并自动错位避让。"
+                                           Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,14" TextWrapping="Wrap"/>
+
+                                <Grid Margin="0,0,0,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="引线外推距离 (mm 图纸尺寸)"/>
+                                        <TextBox x:Name="TxtSqOffset" Text="8.0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="水平肩线长度 (mm 图纸尺寸)"/>
+                                        <TextBox x:Name="TxtSqShoulder" Text="5.0"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <WrapPanel Margin="0,0,0,16">
+                                    <CheckBox x:Name="ChkSqLeader" Style="{StaticResource ToggleSwitch}" Content="启用引线" IsChecked="True" Margin="0,0,22,8"/>
+                                    <CheckBox x:Name="ChkSqAvoid" Style="{StaticResource ToggleSwitch}" Content="自动错位避让已有注释与坐标" IsChecked="True" Margin="0,0,0,8"/>
+                                </WrapPanel>
+
+                                <Button Style="{StaticResource PrimaryButton}" Content="框选构件并标注共享坐标"
+                                        HorizontalAlignment="Left" Click="BtnSqRun_Click"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 面板 5：模型工具 · 族空心剪切 -->
                         <Border x:Name="PanelVoidCut" Style="{StaticResource CardBorder}" Visibility="Collapsed">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource SectionHeading}" Text="项目内族空心剪切"/>
-                                <TextBlock Text="针对结构承台、基础、硬质异形构件等，在不改动原族定义的前提下，在项目中直接按规则洞口、参考面齐平或自绘闭合轮廓线完成精准空心剪切。"
+                                <TextBlock Text="在不改动原族定义的前提下，在项目中对结构承台、基础、硬质造型等直接进行规则面洞口、参考面切齐或自绘异形空心剪切。"
                                            Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,14" TextWrapping="Wrap"/>
 
-                                <!-- 三模式切换胶囊 -->
                                 <Border Background="{StaticResource BgSubtle}" CornerRadius="9" Padding="3" Margin="0,0,0,14">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -323,7 +401,6 @@
                                     </Grid>
                                 </Border>
 
-                                <!-- 模式提示条 -->
                                 <Border Background="{StaticResource BrandSoftBg}" BorderBrush="{StaticResource BrandSoftBorder}"
                                         BorderThickness="1" CornerRadius="8" Padding="11,8" Margin="0,0,0,14">
                                     <TextBlock x:Name="TxtVcHint"
@@ -331,7 +408,6 @@
                                                Foreground="{StaticResource BrandHover}" FontSize="11.5" TextWrapping="Wrap"/>
                                 </Border>
 
-                                <!-- 规则洞口尺寸参数区 -->
                                 <Grid x:Name="GridVcRegularDims" Margin="0,0,0,12">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="110"/>
@@ -357,7 +433,6 @@
                                     </StackPanel>
                                 </Grid>
 
-                                <!-- 通用剪切深度与余量 -->
                                 <Grid Margin="0,0,0,14">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
@@ -379,7 +454,6 @@
                                     <CheckBox x:Name="ChkVcLinkFace" Style="{StaticResource ToggleSwitch}" Content="从链接模型拾取参考面（如链接幕墙）" IsChecked="False" Margin="0,0,0,8"/>
                                 </WrapPanel>
 
-                                <!-- 族样板路径（自动识别 + 手动浏览） -->
                                 <Grid Margin="0,0,0,16">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto"/>
@@ -406,12 +480,269 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- 面板 5：项目交付 · MIDP 预留入口 -->
+                        <!-- 面板 6：通用工具 · 批量创建项目参数 (NEW) -->
+                        <Border x:Name="PanelCreateParam" Style="{StaticResource CardBorder}" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionHeading}" Text="一键批量创建项目参数"/>
+                                <TextBlock Text="仅在当前项目内绑定项目参数，全程使用隔离临时定义并自动恢复原路径，绝不修改 BIM Manager 管控的共享参数文件。"
+                                           Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,12" TextWrapping="Wrap"/>
+
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="参数清单（每行一个：参数名, 类型[文本/长度/数值/整数/是否], 实例或类型）"/>
+                                <TextBox x:Name="TxtCpLines" Height="110" AcceptsReturn="True" VerticalContentAlignment="Top"
+                                         VerticalScrollBarVisibility="Auto" FontFamily="Consolas, Microsoft YaHei UI"
+                                         Text="ASSET_CODE, 文本, 实例&#x0a;MANUFACTURER, 文本, 类型&#x0a;INSTALL_DATE, 文本, 实例" Margin="0,0,0,12"/>
+
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="160"/>
+                                        <ColumnDefinition Width="16"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="参数分组"/>
+                                        <ComboBox x:Name="CmbCpGroup" SelectedIndex="0">
+                                            <ComboBoxItem Content="数据 (Data)" Tag="Data"/>
+                                            <ComboBoxItem Content="标识数据 (Identity Data)" Tag="IdentityData"/>
+                                            <ComboBoxItem Content="文字 (Text)" Tag="Text"/>
+                                            <ComboBoxItem Content="常规 (General)" Tag="General"/>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" VerticalAlignment="Bottom">
+                                        <CheckBox x:Name="ChkCpInstance" Style="{StaticResource ToggleSwitch}" Content="默认创建为实例参数（行内未指定时生效）" IsChecked="True" Margin="0,0,0,6"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="绑定目标构件类别（可多选）"/>
+                                <WrapPanel Margin="0,0,0,16">
+                                    <CheckBox x:Name="ChkCatFound" Style="{StaticResource ToggleSwitch}" Content="结构基础" IsChecked="True" Margin="0,0,16,8"/>
+                                    <CheckBox x:Name="ChkCatGeneric" Style="{StaticResource ToggleSwitch}" Content="常规模型" IsChecked="True" Margin="0,0,16,8"/>
+                                    <CheckBox x:Name="ChkCatStructCol" Style="{StaticResource ToggleSwitch}" Content="结构柱" IsChecked="False" Margin="0,0,16,8"/>
+                                    <CheckBox x:Name="ChkCatStructFram" Style="{StaticResource ToggleSwitch}" Content="结构框架" IsChecked="False" Margin="0,0,16,8"/>
+                                    <CheckBox x:Name="ChkCatMech" Style="{StaticResource ToggleSwitch}" Content="机械设备" IsChecked="False" Margin="0,0,16,8"/>
+                                    <CheckBox x:Name="ChkCatPipeFit" Style="{StaticResource ToggleSwitch}" Content="管件" IsChecked="False" Margin="0,0,16,8"/>
+                                    <CheckBox x:Name="ChkCatPipeAcc" Style="{StaticResource ToggleSwitch}" Content="管道附件" IsChecked="False" Margin="0,0,16,8"/>
+                                    <CheckBox x:Name="ChkCatDetail" Style="{StaticResource ToggleSwitch}" Content="详图项目" IsChecked="False" Margin="0,0,16,8"/>
+                                </WrapPanel>
+
+                                <Button Style="{StaticResource PrimaryButton}" Content="一键创建项目参数"
+                                        HorizontalAlignment="Left" Click="BtnCpRun_Click"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 面板 7：通用工具 · 批量修改参数 (NEW) -->
+                        <Border x:Name="PanelModifyParam" Style="{StaticResource CardBorder}" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionHeading}" Text="批量修改构件参数"/>
+                                <TextBlock Text="支持自由框选或按类别筛选构件，一键完成统一赋值、加前后缀、查找替换或自动递增编号。"
+                                           Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,14" TextWrapping="Wrap"/>
+
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="目标参数名"/>
+                                        <TextBox x:Name="TxtMpParamName" Text="Comments"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="修改方式"/>
+                                        <ComboBox x:Name="CmbMpMode" SelectedIndex="0" SelectionChanged="CmbMpMode_Changed">
+                                            <ComboBoxItem Content="统一赋值"/>
+                                            <ComboBoxItem Content="添加前缀 / 后缀"/>
+                                            <ComboBoxItem Content="查找并替换"/>
+                                            <ComboBoxItem Content="自动递增编号"/>
+                                        </ComboBox>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock x:Name="LblMpValA" Style="{StaticResource FieldLabel}" Text="写入值"/>
+                                        <TextBox x:Name="TxtMpValA" Text=""/>
+                                    </StackPanel>
+                                    <StackPanel x:Name="PnlMpValB" Grid.Column="2" Visibility="Collapsed">
+                                        <TextBlock x:Name="LblMpValB" Style="{StaticResource FieldLabel}" Text="后缀 / 替换为"/>
+                                        <TextBox x:Name="TxtMpValB" Text=""/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid x:Name="GridMpSeq" Margin="0,0,0,12" Visibility="Collapsed">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="120"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="120"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="起始序号"/>
+                                        <TextBox x:Name="TxtMpStart" Text="1"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="序号位数"/>
+                                        <TextBox x:Name="TxtMpDigits" Text="2"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid Margin="0,0,0,16">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="16"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox x:Name="ChkMpFreePick" Style="{StaticResource ToggleSwitch}" Content="自由框选构件（关闭则按右侧类别）" IsChecked="True" VerticalAlignment="Center"/>
+                                    <Grid Grid.Column="2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox x:Name="CmbMpCategory" IsEditable="True" DisplayMemberPath="DisplayName"/>
+                                        <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="吸管"
+                                                Padding="10,6" Margin="6,0,0,0" Click="BtnPickMpCat_Click"
+                                                ToolTip="点击 Revit 中任意构件自动填入其类别"/>
+                                    </Grid>
+                                </Grid>
+
+                                <Button Style="{StaticResource PrimaryButton}" Content="执行批量改参"
+                                        HorizontalAlignment="Left" Click="BtnMpRun_Click"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 面板：通用工具 · 批量重命名族与类型 (NEW) -->
+                        <Border x:Name="PanelRenameFam" Style="{StaticResource CardBorder}" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionHeading}" Text="批量重命名族与类型"/>
+                                <TextBlock Text="对项目中的可载入族或族类型批量添加前缀/后缀，或将指定字符统一替换为新名称，支持先预览再写入。"
+                                           Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,14" TextWrapping="Wrap"/>
+
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="重命名范围"/>
+                                        <ComboBox x:Name="CmbRfScope" SelectedIndex="1" SelectionChanged="CmbRfScope_Changed">
+                                            <ComboBoxItem Content="项目中全部可载入族"/>
+                                            <ComboBoxItem Content="按构件类别筛选"/>
+                                            <ComboBoxItem Content="自由框选构件所在的族"/>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel x:Name="PnlRfCategory" Grid.Column="2">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="目标类别（支持输入搜索或吸管拾取）"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <ComboBox x:Name="CmbRfCategory" IsEditable="True" DisplayMemberPath="DisplayName"/>
+                                            <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="吸管"
+                                                    Padding="10,6" Margin="6,0,0,0" Click="BtnPickRfCat_Click"
+                                                    ToolTip="点击 Revit 中任意构件自动填入其类别"/>
+                                        </Grid>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="修改对象"/>
+                                        <ComboBox x:Name="CmbRfTarget" SelectedIndex="0">
+                                            <ComboBoxItem Content="仅修改族名称 (Family Name)"/>
+                                            <ComboBoxItem Content="仅修改类型名称 (Type Name)"/>
+                                            <ComboBoxItem Content="同时修改族名与类型名"/>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="重命名规则"/>
+                                        <ComboBox x:Name="CmbRfRule" SelectedIndex="0" SelectionChanged="CmbRfRule_Changed">
+                                            <ComboBoxItem Content="添加前缀 / 后缀"/>
+                                            <ComboBoxItem Content="查找并替换"/>
+                                        </ComboBox>
+                                    </StackPanel>
+                                </Grid>
+
+                                <Grid Margin="0,0,0,14">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock x:Name="LblRfValA" Style="{StaticResource FieldLabel}" Text="添加前缀"/>
+                                        <TextBox x:Name="TxtRfValA" Text=""/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock x:Name="LblRfValB" Style="{StaticResource FieldLabel}" Text="添加后缀"/>
+                                        <TextBox x:Name="TxtRfValB" Text=""/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <CheckBox x:Name="ChkRfIgnoreCase" Style="{StaticResource ToggleSwitch}"
+                                          Content="查找替换时忽略大小写" IsChecked="True" Margin="0,0,0,16"/>
+
+                                <WrapPanel>
+                                    <Button Style="{StaticResource SecondaryButton}" Content="预览重命名（不修改模型）"
+                                            Margin="0,0,10,0" Click="BtnRfPreview_Click"/>
+                                    <Button Style="{StaticResource PrimaryButton}" Content="执行批量重命名"
+                                            Click="BtnRfRun_Click"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- 面板 8：项目交付 · MIDP 建图与视图 (已接入可用) -->
                         <Border x:Name="PanelMidp" Style="{StaticResource CardBorder}" Visibility="Collapsed">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource SectionHeading}" Text="MIDP 驱动一键建图框与视图"/>
-                                <TextBlock Text="该模块已预留独立抽屉入口。后续接入 Excel/CSV MIDP 映射后，可一键完成标高视图生成、Scope Box 分区、图框创建与 ISO 19650 标题栏参数批量回填。"
-                                           Foreground="{StaticResource TextMuted}" FontSize="12.5" Margin="0,6,0,0" TextWrapping="Wrap"/>
+                                <TextBlock Text="直接从 Excel 复制粘贴 MIDP 表格（或导入 CSV），支持自动识别「图号 / 图名 / 标高 / 视图样板 / ScopeBox」列，其余列自动匹配回填至图纸参数。"
+                                           Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,12" TextWrapping="Wrap"/>
+
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="默认图框族 (Title Block)"/>
+                                        <ComboBox x:Name="CmbMidpTitleBlock" DisplayMemberPath="DisplayName"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="基准母图视口对齐（可选）"/>
+                                        <ComboBox x:Name="CmbMidpRefSheet" DisplayMemberPath="DisplayName"/>
+                                    </StackPanel>
+                                    <Button Grid.Column="3" Style="{StaticResource SecondaryButton}" Content="导入 CSV..."
+                                            VerticalAlignment="Bottom" Margin="10,0,0,0" Click="BtnMidpImport_Click"/>
+                                </Grid>
+
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="MIDP 表格内容（首行为表头，支持 Tab 或逗号分隔）"/>
+                                <TextBox x:Name="TxtMidpTable" Height="130" AcceptsReturn="True" AcceptsTab="True"
+                                         VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                                         FontFamily="Consolas, Microsoft YaHei UI" FontSize="11.5" Margin="0,0,0,12"
+                                         Text="图号&#x09;图名&#x09;标高&#x09;视图样板&#x09;ScopeBox&#x0a;SW-1001&#x09;GROUND FLOOR DRAINAGE PART 01&#x09;Level 1&#x09;&#x09;"/>
+
+                                <WrapPanel Margin="0,0,0,16">
+                                    <CheckBox x:Name="ChkMidpCreateView" Style="{StaticResource ToggleSwitch}" Content="按标高自动生成平面视图并落图" IsChecked="True" Margin="0,0,22,8"/>
+                                    <CheckBox x:Name="ChkMidpUpdate" Style="{StaticResource ToggleSwitch}" Content="若图号已存在则增量更新图名与参数" IsChecked="True" Margin="0,0,0,8"/>
+                                </WrapPanel>
+
+                                <WrapPanel>
+                                    <Button Style="{StaticResource SecondaryButton}" Content="执行前预检（不修改模型）"
+                                            Margin="0,0,10,0" Click="BtnMidpPreCheck_Click"/>
+                                    <Button Style="{StaticResource PrimaryButton}" Content="一键执行 MIDP 建图与视图"
+                                            Click="BtnMidpRun_Click"/>
+                                </WrapPanel>
                             </StackPanel>
                         </Border>
                     </StackPanel>

@@ -43,10 +43,12 @@ public sealed class PointPlacementAndMarkService
         {
             if (options.Mode == PointMarkMode.PlaceOnly)
             {
-                var (accepted, ignored, source) = CollectFittings(uiDoc, view, selected, options.ReadFromLink);
-                logs.Add($"{source}：符合条件（弯头/三通）{accepted.Count} 个，排除 {ignored.Count} 个。");
+                var (accepted, ignored, source) = options.TargetScope == PlacementTargetScope.PipeFittingsOnly
+                    ? CollectFittings(uiDoc, view, selected, options.ReadFromLink)
+                    : CollectGenericTargets(uiDoc, view, selected, options);
+                logs.Add($"{source}：符合条件 {accepted.Count} 个，排除 {ignored.Count} 个。");
                 if (accepted.Count == 0)
-                    return new ExecutionResult { Success = false, Summary = "未选中可用的管道弯头或三通。", Logs = logs };
+                    return new ExecutionResult { Success = false, Summary = "未找到或未选中可用的目标构件。", Logs = logs };
 
                 var placeLogs = PlacePoints(doc, view, sym, accepted, options.MergeSamePosition);
                 logs.AddRange(placeLogs);

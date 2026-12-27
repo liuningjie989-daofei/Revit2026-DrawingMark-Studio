@@ -9,6 +9,7 @@ namespace DrawingMarkStudio.Commands;
 internal static class StudioLauncher
 {
     private static MainWindow? _window;
+    private static IdLocatorWindow? _idWindow;
 
     public static Result Launch(ExternalCommandData commandData, int initialTabIndex)
     {
@@ -39,27 +40,48 @@ internal static class StudioLauncher
         _window.Show();
         return Result.Succeeded;
     }
+
+    public static Result LaunchIdLocator(UIApplication uiApp)
+    {
+        var uiDoc = uiApp.ActiveUIDocument;
+        if (uiDoc == null || uiDoc.Document.IsFamilyDocument)
+        {
+            TaskDialog.Show("DeliverBIM · ID 定位器", "请先打开一个 Revit 项目视图。");
+            return Result.Cancelled;
+        }
+
+        if (_idWindow != null && _idWindow.IsLoaded)
+        {
+            if (_idWindow.WindowState == System.Windows.WindowState.Minimized)
+                _idWindow.WindowState = System.Windows.WindowState.Normal;
+            _idWindow.Show();
+            _idWindow.Activate();
+            return Result.Succeeded;
+        }
+
+        var handler = new StudioExternalEventHandler();
+        var externalEvent = ExternalEvent.Create(handler);
+
+        _idWindow = new IdLocatorWindow(handler, externalEvent);
+        new WindowInteropHelper(_idWindow).Owner = uiApp.MainWindowHandle;
+        _idWindow.Closed += (_, _) => _idWindow = null;
+        _idWindow.Show();
+        return Result.Succeeded;
+    }
 }
 
 [Transaction(TransactionMode.Manual)]
-public sealed class PointMarkCommand : IExternalCommand
+public sealed class GeneralParamCommand : IExternalCommand
 {
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         => StudioLauncher.Launch(commandData, 0);
 }
 
 [Transaction(TransactionMode.Manual)]
-public sealed class SurveyCoordCommand : IExternalCommand
+public sealed class IdLocatorCommand : IExternalCommand
 {
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
-        => StudioLauncher.Launch(commandData, 1);
-}
-
-[Transaction(TransactionMode.Manual)]
-public sealed class TagAvoidanceCommand : IExternalCommand
-{
-    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
-        => StudioLauncher.Launch(commandData, 2);
+        => StudioLauncher.LaunchIdLocator(commandData.Application);
 }
 
 [Transaction(TransactionMode.Manual)]
@@ -67,4 +89,39 @@ public sealed class FamilyVoidCutCommand : IExternalCommand
 {
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
         => StudioLauncher.Launch(commandData, 3);
+}
+
+[Transaction(TransactionMode.Manual)]
+public sealed class PointMarkCommand : IExternalCommand
+{
+    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        => StudioLauncher.Launch(commandData, 4);
+}
+
+[Transaction(TransactionMode.Manual)]
+public sealed class SurveyCoordCommand : IExternalCommand
+{
+    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        => StudioLauncher.Launch(commandData, 5);
+}
+
+[Transaction(TransactionMode.Manual)]
+public sealed class TagAvoidanceCommand : IExternalCommand
+{
+    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        => StudioLauncher.Launch(commandData, 6);
+}
+
+[Transaction(TransactionMode.Manual)]
+public sealed class SpotQuickCommand : IExternalCommand
+{
+    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        => StudioLauncher.Launch(commandData, 7);
+}
+
+[Transaction(TransactionMode.Manual)]
+public sealed class MidpDeliveryCommand : IExternalCommand
+{
+    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        => StudioLauncher.Launch(commandData, 8);
 }

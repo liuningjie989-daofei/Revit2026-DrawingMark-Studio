@@ -1,4 +1,4 @@
-name: Build Revit 2026 Add-in
+name: Build DeliverBIM (Revit 2026)
 
 on:
   push:
@@ -26,17 +26,17 @@ jobs:
       - name: Build Release
         run: dotnet build src/DrawingMarkStudio/DrawingMarkStudio.csproj -c Release --no-restore
 
-      - name: Package Revit 2026 Add-in
+      - name: Package DeliverBIM Revit 2026 Add-in
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist/DrawingMarkStudio | Out-Null
           Copy-Item "src/DrawingMarkStudio/bin/Release/net8.0-windows/DrawingMarkStudio.dll" "dist/DrawingMarkStudio/"
-          Copy-Item "installer/DrawingMarkStudio.addin" "dist/"
+          Copy-Item "installer/DeliverBIM.addin" "dist/"
           Copy-Item "installer/Install_Revit2026.bat" "dist/"
-          Compress-Archive -Path "dist/*" -DestinationPath "DrawingMarkStudio-Revit2026.zip" -Force
+          Compress-Archive -Path "dist/*" -DestinationPath "DeliverBIM-Revit2026.zip" -Force
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: DrawingMarkStudio-Revit2026
-          path: DrawingMarkStudio-Revit2026.zip
+          name: DeliverBIM-Revit2026
+          path: DeliverBIM-Revit2026.zip

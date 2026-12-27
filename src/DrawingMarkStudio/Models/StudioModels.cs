@@ -8,23 +8,45 @@ public sealed class SymbolOption
     public string FamilyName { get; init; } = string.Empty;
     public string TypeName { get; init; } = string.Empty;
     public string CategoryName { get; init; } = string.Empty;
-
     public string DisplayName => $"{FamilyName} : {TypeName}";
+}
+
+public sealed class SheetOption
+{
+    public ElementId SheetId { get; init; } = ElementId.InvalidElementId;
+    public string DisplayName { get; init; } = string.Empty;
+}
+
+public sealed class CategoryOption
+{
+    public BuiltInCategory BuiltInCat { get; init; } = BuiltInCategory.INVALID;
+    public string DisplayName { get; init; } = string.Empty;
+    public string SearchKey { get; init; } = string.Empty;
+    public bool IsPinned { get; init; }
     public override string ToString() => DisplayName;
 }
 
 public enum PointMarkMode
 {
-    Inspect = 0,
-    PlaceOnly = 1,
-    PreviewNumber = 2,
-    WriteNumber = 3
+    Inspect,
+    PlaceOnly,
+    PreviewNumber,
+    WriteNumber
+}
+
+public enum PlacementTargetScope
+{
+    PipeFittingsOnly,
+    ByCategory,
+    FreePickAny
 }
 
 public sealed class PointMarkOptions
 {
     public ElementId SymbolId { get; set; } = ElementId.InvalidElementId;
     public PointMarkMode Mode { get; set; } = PointMarkMode.Inspect;
+    public PlacementTargetScope TargetScope { get; set; } = PlacementTargetScope.PipeFittingsOnly;
+    public BuiltInCategory FilterCategory { get; set; } = BuiltInCategory.OST_PipeFitting;
     public bool MergeSamePosition { get; set; } = false;
     public bool ReadFromLink { get; set; } = false;
     public string MarkParameterName { get; set; } = "POINT MARK";
@@ -38,7 +60,7 @@ public sealed class SurveyCoordOptions
     public string MarkParameterName { get; set; } = "POINT MARK";
     public string EastParameterName { get; set; } = "POINT E";
     public string NorthParameterName { get; set; } = "POINT N";
-    public bool ActiveViewOnly { get; set; } = false;
+    public bool ActiveViewOnly { get; set; } = true;
     public int Decimals { get; set; } = 3;
 }
 
@@ -53,11 +75,12 @@ public sealed class TagAvoidanceOptions
     public bool AutoCreateMissingTags { get; set; } = false;
 }
 
-public sealed class ExecutionResult
+public sealed class SpotCoordQuickOptions
 {
-    public bool Success { get; init; } = true;
-    public string Summary { get; init; } = string.Empty;
-    public List<string> Logs { get; init; } = new();
+    public double OffsetMm { get; set; } = 8.0;
+    public double ShoulderMm { get; set; } = 5.0;
+    public bool HasLeader { get; set; } = true;
+    public bool AutoAvoidOverlap { get; set; } = true;
 }
 
 public enum VoidCutMode
@@ -79,9 +102,85 @@ public sealed class VoidCutOptions
     public VoidCutShape Shape { get; set; } = VoidCutShape.Rectangle;
     public double WidthMm { get; set; } = 300.0;
     public double HeightMm { get; set; } = 300.0;
-    public double DepthMm { get; set; } = 400.0;
+    public double DepthMm { get; set; } = 500.0;
     public double OutExtensionMm { get; set; } = 50.0;
     public bool FlipDirection { get; set; } = false;
     public bool PickLinkedReferenceFace { get; set; } = false;
     public string? CustomRftPath { get; set; }
+}
+
+public sealed class BatchCreateParamOptions
+{
+    public string DefinitionsText { get; set; } = string.Empty;
+    public List<BuiltInCategory> TargetCategories { get; set; } = new();
+    public string GroupKey { get; set; } = "Data";
+    public bool IsInstance { get; set; } = true;
+}
+
+public enum BatchModifyMode
+{
+    SetValue,
+    AddPrefixSuffix,
+    FindReplace,
+    SequentialNumber
+}
+
+public sealed class BatchModifyParamOptions
+{
+    public bool UseFreePick { get; set; } = true;
+    public BuiltInCategory FilterCategory { get; set; } = BuiltInCategory.OST_StructuralFoundation;
+    public string ParameterName { get; set; } = string.Empty;
+    public BatchModifyMode Mode { get; set; } = BatchModifyMode.SetValue;
+    public string ValueA { get; set; } = string.Empty;
+    public string ValueB { get; set; } = string.Empty;
+    public int StartNumber { get; set; } = 1;
+    public int PadDigits { get; set; } = 2;
+}
+
+public sealed class MidpDeliveryOptions
+{
+    public string TableText { get; set; } = string.Empty;
+    public ElementId TitleBlockId { get; set; } = ElementId.InvalidElementId;
+    public ElementId ReferenceSheetId { get; set; } = ElementId.InvalidElementId;
+    public bool CreateViewsIfMissing { get; set; } = true;
+    public bool UpdateExistingSheets { get; set; } = true;
+}
+
+public sealed class ExecutionResult
+{
+    public bool Success { get; set; } = true;
+    public string Summary { get; set; } = string.Empty;
+    public List<string> Logs { get; set; } = new();
+}
+
+public enum FamilyRenameScope
+{
+    AllLoadableFamilies,
+    ByCategory,
+    FreePickElements
+}
+
+public enum FamilyRenameTarget
+{
+    FamilyNameOnly,
+    TypeNameOnly,
+    BothFamilyAndType
+}
+
+public enum FamilyRenameRule
+{
+    AddPrefixSuffix,
+    FindReplace
+}
+
+public sealed class FamilyRenameOptions
+{
+    public FamilyRenameScope Scope { get; set; } = FamilyRenameScope.ByCategory;
+    public BuiltInCategory FilterCategory { get; set; } = BuiltInCategory.OST_GenericModel;
+    public FamilyRenameTarget Target { get; set; } = FamilyRenameTarget.FamilyNameOnly;
+    public FamilyRenameRule Rule { get; set; } = FamilyRenameRule.AddPrefixSuffix;
+    public string ValueA { get; set; } = string.Empty;
+    public string ValueB { get; set; } = string.Empty;
+    public bool IgnoreCase { get; set; } = true;
+    public bool PreviewOnly { get; set; } = false;
 }
