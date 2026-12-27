@@ -753,8 +753,8 @@
                         <!-- 面板 10：机电穿墙/板自动开洞 -->
                         <Border x:Name="PanelMepOpen" Style="{StaticResource CardBorder}" Visibility="Collapsed">
                             <StackPanel>
-                                <TextBlock Style="{StaticResource SectionTitle}" Text="机电穿墙 / 穿板自动开洞"/>
-                                <TextBlock Style="{StaticResource SectionDesc}" Text="自动检测本模型或链接模型中的管道、风管、桥架与墙/板的交点，按余量批量开洞。"/>
+                                <TextBlock Style="{StaticResource SectionHeading}" Text="机电穿墙 / 穿板自动开洞"/>
+                                <TextBlock Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,14" TextWrapping="Wrap" Text="自动检测本模型或链接模型中的管道、风管、桥架与墙/板的交点，按余量批量开洞。"/>
 
                                 <Grid Margin="0,0,0,12">
                                     <Grid.ColumnDefinitions>
@@ -788,8 +788,8 @@
                         <!-- 面板 11：视口与图例对齐 (ISO 5457) -->
                         <Border x:Name="PanelVpAlign" Style="{StaticResource CardBorder}" Visibility="Collapsed">
                             <StackPanel>
-                                <TextBlock Style="{StaticResource SectionTitle}" Text="视口与图例一键对齐（ISO 5457）"/>
-                                <TextBlock Style="{StaticResource SectionDesc}" Text="以选定的一张基准母图为锚点，批量对齐其余图纸的主视口与图例位置，确保翻页零跳动。"/>
+                                <TextBlock Style="{StaticResource SectionHeading}" Text="视口与图例一键对齐（ISO 5457）"/>
+                                <TextBlock Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,14" TextWrapping="Wrap" Text="以选定的一张基准母图为锚点，批量对齐其余图纸的主视口与图例位置，确保翻页零跳动。"/>
 
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="基准母图（已排好版的标准图纸）"/>
                                 <ComboBox x:Name="CmbVaMasterSheet" DisplayMemberPath="DisplayName" Margin="0,0,0,12"/>
@@ -809,8 +809,8 @@
                         <!-- 面板 12：按 MIDP 批量发图 -->
                         <Border x:Name="PanelPublish" Style="{StaticResource CardBorder}" Visibility="Collapsed">
                             <StackPanel>
-                                <TextBlock Style="{StaticResource SectionTitle}" Text="按 MIDP 批量发图（PDF / DWG + 清单）"/>
-                                <TextBlock Style="{StaticResource SectionDesc}" Text="直接按图纸已核验的图号与版次批量导出 PDF / DWG，并同步生成 UTF-8 Transmittal 发图清单。"/>
+                                <TextBlock Style="{StaticResource SectionHeading}" Text="按 MIDP 批量发图（PDF / DWG + 清单）"/>
+                                <TextBlock Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,14" TextWrapping="Wrap" Text="直接按图纸已核验的图号与版次批量导出 PDF / DWG，并同步生成 UTF-8 Transmittal 发图清单。"/>
 
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="输出文件夹"/>
                                 <Grid Margin="0,0,0,12">
@@ -840,8 +840,8 @@
                         <!-- 面板 13：发图前只读体检 -->
                         <Border x:Name="PanelQa" Style="{StaticResource CardBorder}" Visibility="Collapsed">
                             <StackPanel>
-                                <TextBlock Style="{StaticResource SectionTitle}" Text="发图前只读体检（QA / QC）"/>
-                                <TextBlock Style="{StaticResource SectionDesc}" Text="只读扫描客观硬伤，不修改模型。结果列出元素 ID，可直接复制到 ID 定位浮窗排查。"/>
+                                <TextBlock Style="{StaticResource SectionHeading}" Text="发图前只读体检（QA / QC）"/>
+                                <TextBlock Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,14" TextWrapping="Wrap" Text="只读扫描客观硬伤，不修改模型。结果列出元素 ID，可直接复制到 ID 定位浮窗排查。"/>
 
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="标题栏必填参数名（逗号分隔）"/>
                                 <TextBox x:Name="TxtQaParams" Text="Sheet Name, Drawn By, Checked By, Current Revision" Margin="0,0,0,12"/>
