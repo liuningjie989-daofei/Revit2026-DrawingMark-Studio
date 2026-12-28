@@ -48,6 +48,7 @@ public sealed class PointMarkOptions
     public PlacementTargetScope TargetScope { get; set; } = PlacementTargetScope.PipeFittingsOnly;
     public BuiltInCategory FilterCategory { get; set; } = BuiltInCategory.OST_PipeFitting;
     public bool MergeSamePosition { get; set; } = false;
+    public double MergeToleranceMm { get; set; } = 1.0;
     public bool ReadFromLink { get; set; } = false;
     public string MarkParameterName { get; set; } = "POINT MARK";
     public string MarkPrefix { get; set; } = "P";

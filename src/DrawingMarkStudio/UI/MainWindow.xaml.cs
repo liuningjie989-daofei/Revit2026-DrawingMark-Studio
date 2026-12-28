@@ -64,6 +64,7 @@ public partial class MainWindow : Window
             TxtPmParamName.Text = _settings.PmParamName;
             TxtPmPrefix.Text = _settings.PmPrefix;
             ChkPmMerge.IsChecked = _settings.PmMerge;
+            TxtPmMergeTol.Text = string.IsNullOrWhiteSpace(_settings.PmMergeTolMm) ? "1" : _settings.PmMergeTolMm;
             ChkPmLink.IsChecked = _settings.PmLink;
 
             CmbScUnit.SelectedIndex = Math.Clamp(_settings.ScUnitIndex, 0, 2);
@@ -125,6 +126,7 @@ public partial class MainWindow : Window
             cfg.PmParamName = TxtPmParamName.Text.Trim();
             cfg.PmPrefix = TxtPmPrefix.Text.Trim();
             cfg.PmMerge = ChkPmMerge.IsChecked == true;
+            cfg.PmMergeTolMm = string.IsNullOrWhiteSpace(TxtPmMergeTol.Text) ? "1" : TxtPmMergeTol.Text.Trim();
             cfg.PmLink = ChkPmLink.IsChecked == true;
 
             cfg.ScUnitIndex = CmbScUnit.SelectedIndex;
@@ -252,6 +254,8 @@ public partial class MainWindow : Window
             case 15: DrawerGeneral.IsExpanded = true; NavViewSync.IsChecked = true; break;
             case 16: DrawerModel.IsExpanded = true; NavCloudFamily.IsChecked = true; break;
             case 17: DrawerDelivery.IsExpanded = true; NavPipeline.IsChecked = true; break;
+            case 18: DrawerDrafting.IsExpanded = true; NavPipeElev.IsChecked = true; break;
+            case 19: DrawerDrafting.IsExpanded = true; NavQuickDim.IsChecked = true; break;
             default: DrawerGeneral.IsExpanded = true; NavCreateParam.IsChecked = true; break;
         }
     }
@@ -614,6 +618,7 @@ public partial class MainWindow : Window
             TargetScope = scope,
             FilterCategory = ResolveCategoryFromCombo(CmbPmCategory, BuiltInCategory.OST_StructuralFoundation),
             MergeSamePosition = ChkPmMerge.IsChecked == true,
+            MergeToleranceMm = Math.Max(0.0, ParseD(TxtPmMergeTol.Text, 1.0)),
             ReadFromLink = ChkPmLink.IsChecked == true,
             MarkParameterName = TxtPmParamName.Text.Trim(),
             MarkPrefix = TxtPmPrefix.Text.Trim()
@@ -897,10 +902,7 @@ public partial class MainWindow : Window
 
     private void BtnOpenIdLocator_Click(object sender, RoutedEventArgs e)
     {
-        DispatchToRevit(uiDoc =>
-        {
-            Dispatcher.Invoke(() => StudioLauncher.LaunchIdLocator(uiDoc.Application));
-        });
+        DispatchToRevit(uiDoc => StudioLauncher.LaunchIdLocator(uiDoc.Application));
     }
 
     private static double ParseD(string text, double fallback) =>

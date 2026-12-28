@@ -13,6 +13,7 @@ public sealed class DeliverBimSettings
     public string PmParamName { get; set; } = "POINT MARK";
     public string PmPrefix { get; set; } = "P";
     public bool PmMerge { get; set; } = false;
+    public string PmMergeTolMm { get; set; } = "1";
     public bool PmLink { get; set; } = false;
 
     // 出图 - 共享坐标回写

@@ -14,7 +14,7 @@ public sealed class PointPlacementAndMarkService
 {
     private const double MmToFt = 1.0 / 304.8;
     private const double EdgeTol = 0.1 * MmToFt;
-    private const double MergeTol = 1.0 * MmToFt;
+    private const double DefaultMergeTolMm = 1.0;
     private static readonly Guid SourceSchemaGuid = new("fe89db9e-c4ff-4545-8aa7-70becbfe7b77");
     private const string SchemaName = "ASRDetailPointSourceV3";
     private const string FieldName = "FittingKey";
@@ -50,7 +50,8 @@ public sealed class PointPlacementAndMarkService
                 if (accepted.Count == 0)
                     return new ExecutionResult { Success = false, Summary = "未找到或未选中可用的目标构件。", Logs = logs };
 
-                var placeLogs = PlacePoints(doc, view, sym, accepted, options.MergeSamePosition);
+                var mergeTolMm = options.MergeToleranceMm >= 0 ? options.MergeToleranceMm : DefaultMergeTolMm;
+                var placeLogs = PlacePoints(doc, view, sym, accepted, options.MergeSamePosition, mergeTolMm);
                 logs.AddRange(placeLogs);
                 return new ExecutionResult { Success = true, Summary = placeLogs.FirstOrDefault() ?? "放置完成", Logs = logs };
             }
@@ -94,8 +95,17 @@ public sealed class PointPlacementAndMarkService
 
     private sealed class PlanIndex
     {
+        private readonly double _tolFt;
+        private readonly double _cellSizeFt;
         private readonly Dictionary<(long, long), List<(double X, double Y)>> _cells = new();
-        private static (long, long) Cell(double x, double y) => ((long)Math.Floor(x / MergeTol), (long)Math.Floor(y / MergeTol));
+
+        public PlanIndex(double tolFt)
+        {
+            _tolFt = Math.Max(tolFt, 0.0);
+            _cellSizeFt = Math.Max(_tolFt, 1e-4);
+        }
+
+        private (long, long) Cell(double x, double y) => ((long)Math.Floor(x / _cellSizeFt), (long)Math.Floor(y / _cellSizeFt));
 
         public void Add(double x, double y)
         {
@@ -111,6 +121,7 @@ public sealed class PointPlacementAndMarkService
         public bool Has(double x, double y)
         {
             var (ix, iy) = Cell(x, y);
+            var tolSq = _tolFt * _tolFt;
             for (var i = ix - 1; i <= ix + 1; i++)
             {
                 for (var j = iy - 1; j <= iy + 1; j++)
@@ -120,7 +131,7 @@ public sealed class PointPlacementAndMarkService
                     {
                         var dx = x - a;
                         var dy = y - b;
-                        if (dx * dx + dy * dy <= MergeTol * MergeTol)
+                        if (dx * dx + dy * dy <= tolSq)
                             return true;
                     }
                 }
@@ -611,11 +622,11 @@ public sealed class PointPlacementAndMarkService
 
     private static List<string> PlacePoints(
         Document doc, ViewPlan view, FamilySymbol sym,
-        List<(string Key, string Tag, XYZ Pt)> records, bool merge)
+        List<(string Key, string Tag, XYZ Pt)> records, bool merge, double mergeTolMm)
     {
         var schema = GetSourceSchema(false);
         var previous = new HashSet<string>();
-        var index = new PlanIndex();
+        var index = new PlanIndex(mergeTolMm * MmToFt);
 
         foreach (var item in GetOwnedSymbols(doc, view, sym))
         {
@@ -640,7 +651,7 @@ public sealed class PointPlacementAndMarkService
             {
                 if (merge)
                 {
-                    skipped.Add($"按设置合并同位置管件 {tag}");
+                    skipped.Add($"按设置合并 {mergeTolMm:0.##}mm 内重复点 {tag}");
                     continue;
                 }
                 coincident.Add(tag);
@@ -676,7 +687,7 @@ public sealed class PointPlacementAndMarkService
 
         var report = new List<string> { $"已放置 {createdLogs.Count} 个，跳过 {skipped.Count} 个（未写入编号）。" };
         if (coincident.Count > 0)
-            report.Add($"同平面位置仍单独放置 {coincident.Count} 个，注意重叠：{string.Join(", ", coincident)}");
+            report.Add($"{mergeTolMm:0.##}mm 内同平面位置仍单独放置 {coincident.Count} 个，注意重叠：{string.Join(", ", coincident)}");
         report.AddRange(createdLogs);
         report.AddRange(skipped);
         return report;

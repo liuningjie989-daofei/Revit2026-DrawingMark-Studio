@@ -12,66 +12,79 @@ internal static class StudioLauncher
     private static IdLocatorWindow? _idWindow;
 
     public static Result Launch(ExternalCommandData commandData, int initialTabIndex)
-    {
-        App.DockPaneInstance?.BindApplication(commandData.Application);
-        return LaunchFromApp(commandData.Application, initialTabIndex);
-    }
+        => LaunchFromApp(commandData.Application, initialTabIndex);
 
     public static Result LaunchFromApp(UIApplication uiApp, int initialTabIndex)
     {
-        var uiDoc = uiApp.ActiveUIDocument;
-        if (uiDoc == null || uiDoc.Document.IsFamilyDocument)
+        try
         {
-            TaskDialog.Show("DeliverBIM", "请先打开一个 Revit 项目视图。");
-            return Result.Cancelled;
-        }
+            var uiDoc = uiApp.ActiveUIDocument;
+            if (uiDoc == null || uiDoc.Document.IsFamilyDocument)
+            {
+                TaskDialog.Show("DeliverBIM", "请先打开一个 Revit 项目视图。");
+                return Result.Cancelled;
+            }
 
-        if (_window != null && _window.IsLoaded)
-        {
-            _window.RefreshContext(uiApp, initialTabIndex);
-            if (_window.WindowState == System.Windows.WindowState.Minimized)
-                _window.WindowState = System.Windows.WindowState.Normal;
+            if (_window != null && _window.IsLoaded)
+            {
+                _window.RefreshContext(uiApp, initialTabIndex);
+                if (_window.WindowState == System.Windows.WindowState.Minimized)
+                    _window.WindowState = System.Windows.WindowState.Normal;
+                _window.Show();
+                _window.Activate();
+                return Result.Succeeded;
+            }
+
+            var handler = App.MainHandler ?? new StudioExternalEventHandler();
+            var externalEvent = App.MainExternalEvent ?? ExternalEvent.Create(handler);
+
+            _window = new MainWindow(uiApp, handler, externalEvent, initialTabIndex);
+            new WindowInteropHelper(_window).Owner = uiApp.MainWindowHandle;
+            _window.Closed += (_, _) => _window = null;
             _window.Show();
-            _window.Activate();
             return Result.Succeeded;
         }
-
-        var handler = new StudioExternalEventHandler();
-        var externalEvent = ExternalEvent.Create(handler);
-
-        _window = new MainWindow(uiApp, handler, externalEvent, initialTabIndex);
-        new WindowInteropHelper(_window).Owner = uiApp.MainWindowHandle;
-        _window.Closed += (_, _) => _window = null;
-        _window.Show();
-        return Result.Succeeded;
+        catch (Exception ex)
+        {
+            TaskDialog.Show("DeliverBIM", $"打开工作台失败（已安全拦截）：\n{ex.Message}");
+            return Result.Failed;
+        }
     }
 
     public static Result LaunchIdLocator(UIApplication uiApp)
     {
-        var uiDoc = uiApp.ActiveUIDocument;
-        if (uiDoc == null || uiDoc.Document.IsFamilyDocument)
+        try
         {
-            TaskDialog.Show("DeliverBIM · ID 定位器", "请先打开一个 Revit 项目视图。");
-            return Result.Cancelled;
-        }
+            var uiDoc = uiApp.ActiveUIDocument;
+            if (uiDoc == null || uiDoc.Document.IsFamilyDocument)
+            {
+                TaskDialog.Show("DeliverBIM · ID 定位器", "请先打开一个 Revit 项目视图。");
+                return Result.Cancelled;
+            }
 
-        if (_idWindow != null && _idWindow.IsLoaded)
-        {
-            if (_idWindow.WindowState == System.Windows.WindowState.Minimized)
-                _idWindow.WindowState = System.Windows.WindowState.Normal;
+            if (_idWindow != null && _idWindow.IsLoaded)
+            {
+                if (_idWindow.WindowState == System.Windows.WindowState.Minimized)
+                    _idWindow.WindowState = System.Windows.WindowState.Normal;
+                _idWindow.Show();
+                _idWindow.Activate();
+                return Result.Succeeded;
+            }
+
+            var handler = App.IdHandler ?? new StudioExternalEventHandler();
+            var externalEvent = App.IdExternalEvent ?? ExternalEvent.Create(handler);
+
+            _idWindow = new IdLocatorWindow(handler, externalEvent);
+            new WindowInteropHelper(_idWindow).Owner = uiApp.MainWindowHandle;
+            _idWindow.Closed += (_, _) => _idWindow = null;
             _idWindow.Show();
-            _idWindow.Activate();
             return Result.Succeeded;
         }
-
-        var handler = new StudioExternalEventHandler();
-        var externalEvent = ExternalEvent.Create(handler);
-
-        _idWindow = new IdLocatorWindow(handler, externalEvent);
-        new WindowInteropHelper(_idWindow).Owner = uiApp.MainWindowHandle;
-        _idWindow.Closed += (_, _) => _idWindow = null;
-        _idWindow.Show();
-        return Result.Succeeded;
+        catch (Exception ex)
+        {
+            TaskDialog.Show("DeliverBIM · ID 定位器", $"打开浮窗失败（已安全拦截）：\n{ex.Message}");
+            return Result.Failed;
+        }
     }
 }
 
@@ -136,7 +149,6 @@ public sealed class ToggleDockPaneCommand : IExternalCommand
 {
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {
-        App.DockPaneInstance?.BindApplication(commandData.Application);
         var pane = commandData.Application.GetDockablePane(UI.DeliverBimDockPane.PaneId);
         if (pane != null)
         {

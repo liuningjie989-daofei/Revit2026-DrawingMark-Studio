@@ -4,7 +4,7 @@ namespace DrawingMarkStudio.Commands;
 
 /// <summary>
 /// 统一通过 Revit 官方 ExternalEvent 在合法 API 上下文中执行所有读写、拾取与事务操作，
-/// 彻底避免模态窗口 Hide/Show 导致脱离 API 上下文引发的 Revit 致命闪退。
+/// 彻底避免非模态窗口或停靠面板脱离 API 上下文引发的 Revit 致命闪退。
 /// </summary>
 public sealed class StudioExternalEventHandler : IExternalEventHandler
 {
@@ -29,7 +29,25 @@ public sealed class StudioExternalEventHandler : IExternalEventHandler
         }
 
         if (action == null) return;
-        action(app);
+        try
+        {
+            action(app);
+        }
+        catch (Autodesk.Revit.Exceptions.OperationCanceledException)
+        {
+            // 用户主动按 Esc 取消拾取，静默忽略
+        }
+        catch (Exception ex)
+        {
+            try
+            {
+                TaskDialog.Show("DeliverBIM", $"执行时捕获到异常（已拦截防止 Revit 崩溃）：\n{ex.Message}");
+            }
+            catch
+            {
+                // Ignore secondary dialog errors
+            }
+        }
     }
 
     public string GetName() => "DrawingMarkStudio.ExternalEventHandler";
