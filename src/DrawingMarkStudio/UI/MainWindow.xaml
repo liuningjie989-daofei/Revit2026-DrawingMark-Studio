@@ -50,7 +50,7 @@
                                    Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                         <Border Background="{StaticResource BrandSoftBg}" BorderBrush="{StaticResource BrandSoftBorder}"
                                 BorderThickness="1" CornerRadius="10" Padding="7,1.5" Margin="8,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="v4.3.3 · Revit 2026" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource BrandHover}"/>
+                            <TextBlock Text="v4.3.4 · Revit 2026" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource BrandHover}"/>
                         </Border>
                     </StackPanel>
 
@@ -673,12 +673,24 @@
                                     <CheckBox x:Name="ChkVcLinkFace" Style="{StaticResource ToggleSwitch}" Content="从链接模型拾取参考面（如链接幕墙）" IsChecked="False" Margin="0,0,0,8"/>
                                 </WrapPanel>
 
+                                <StackPanel Margin="0,0,0,12">
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="开洞空心族类别（默认自动跟随所拾取构件类别）"/>
+                                    <ComboBox x:Name="CmbVcCategory" SelectedIndex="0">
+                                        <ComboBoxItem Tag="AUTO" Content="自动跟随拾取构件类别（推荐）"/>
+                                        <ComboBoxItem Tag="OST_StructConnections" Content="指定类别：结构连接 (Structural Connections)"/>
+                                        <ComboBoxItem Tag="OST_StructuralFoundation" Content="指定类别：结构基础 (Structural Foundations)"/>
+                                        <ComboBoxItem Tag="OST_SpecialityEquipment" Content="指定类别：专用设备 (Specialty Equipment)"/>
+                                        <ComboBoxItem Tag="OST_MechanicalEquipment" Content="指定类别：机械设备 (Mechanical Equipment)"/>
+                                        <ComboBoxItem Tag="OST_GenericModel" Content="指定类别：常规模型 (Generic Models)"/>
+                                    </ComboBox>
+                                </StackPanel>
+
                                 <Grid Margin="0,0,0,16">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto"/>
                                         <RowDefinition Height="Auto"/>
                                     </Grid.RowDefinitions>
-                                    <TextBlock Style="{StaticResource FieldLabel}" Text="常规模型族样板 (.rft) — 留空将自动定位本机 Revit 2026 样板"/>
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="空白族样板基底 (.rft，创建时自动切换为上方族类别)"/>
                                     <Grid Grid.Row="1">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>

@@ -47,6 +47,7 @@ public sealed class DeliverBimSettings
     public bool VcFlip { get; set; } = false;
     public bool VcLinkFace { get; set; } = false;
     public string VcRftPath { get; set; } = string.Empty;
+    public int VcCategoryIndex { get; set; } = 0;
 
     // 通用工具 - 批量改参 & 族重命名
     public string MpParamName { get; set; } = string.Empty;

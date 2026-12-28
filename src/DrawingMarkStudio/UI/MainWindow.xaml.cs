@@ -93,6 +93,7 @@ public partial class MainWindow : Window
             TxtVcOutExt.Text = _settings.VcOutExt;
             ChkVcFlip.IsChecked = _settings.VcFlip;
             ChkVcLinkFace.IsChecked = _settings.VcLinkFace;
+            CmbVcCategory.SelectedIndex = Math.Clamp(_settings.VcCategoryIndex, 0, 5);
             if (!string.IsNullOrWhiteSpace(_settings.VcRftPath))
                 TxtVcRftPath.Text = _settings.VcRftPath;
 
@@ -156,6 +157,7 @@ public partial class MainWindow : Window
             cfg.VcFlip = ChkVcFlip.IsChecked == true;
             cfg.VcLinkFace = ChkVcLinkFace.IsChecked == true;
             cfg.VcRftPath = TxtVcRftPath.Text.Trim();
+            cfg.VcCategoryIndex = CmbVcCategory.SelectedIndex;
 
             cfg.MpParamName = TxtMpParamName.Text.Trim();
             cfg.MpModeIndex = CmbMpMode.SelectedIndex;
@@ -719,7 +721,8 @@ public partial class MainWindow : Window
             OutExtensionMm = ParseD(TxtVcOutExt.Text, 50.0),
             FlipDirection = ChkVcFlip.IsChecked == true,
             PickLinkedReferenceFace = ChkVcLinkFace.IsChecked == true,
-            CustomRftPath = TxtVcRftPath.Text.Trim()
+            CustomRftPath = TxtVcRftPath.Text.Trim(),
+            CategoryMode = (CmbVcCategory.SelectedItem as ComboBoxItem)?.Tag as string ?? "AUTO"
         };
 
         DispatchToRevit(uiDoc =>

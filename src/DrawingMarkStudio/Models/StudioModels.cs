@@ -108,6 +108,7 @@ public sealed class VoidCutOptions
     public bool FlipDirection { get; set; } = false;
     public bool PickLinkedReferenceFace { get; set; } = false;
     public string? CustomRftPath { get; set; }
+    public string CategoryMode { get; set; } = "AUTO";
 }
 
 public sealed class BatchCreateParamOptions
