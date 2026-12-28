@@ -1,6 +1,6 @@
-; DeliverBIM v4.3.0 Graphical Installer (Inno Setup 6)
+; DeliverBIM v4.3.1 Graphical Installer (Inno Setup 6)
 #define MyAppName "DeliverBIM"
-#define MyAppVersion "4.3.0"
+#define MyAppVersion "4.3.1"
 #define MyAppPublisher "DeliverBIM Studio"
 #define MyAppURL "https://github.com/liuningjie989-daofei/Revit2026-DrawingMark-Studio"
 
@@ -16,7 +16,7 @@ DirExistsWarning=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\dist_installer
-OutputBaseFilename=DeliverBIM_Setup_v4.3.0
+OutputBaseFilename=DeliverBIM_Setup_v4.3.1
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -102,7 +102,7 @@ begin
 end;
 
 [Messages]
-WelcomeLabel1=欢迎安装 DeliverBIM v4.3.0
+WelcomeLabel1=欢迎安装 DeliverBIM v4.3.1
 WelcomeLabel2=本向导将为您安装 Autodesk Revit 2026 复合型工程交付插件 DeliverBIM。%n%n若检测到旧版本，向导将自动静默卸载旧程序（保留您的个人参数与 AI 配置），再安装至您指定的目录并自动注册到 Revit 2026。%n%n安装前请确保已关闭 Revit 2026。
-FinishedHeadingLabel=DeliverBIM v4.3.0 安装完成
+FinishedHeadingLabel=DeliverBIM v4.3.1 安装完成
 FinishedLabel=插件已安装至您指定的目录，并已完成 Revit 2026 自动注册。现在可以启动 Revit 2026，在顶部功能区点击 DeliverBIM 开始使用。

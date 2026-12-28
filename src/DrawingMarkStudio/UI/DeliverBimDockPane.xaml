@@ -23,7 +23,7 @@
                             </Canvas>
                         </Border>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="DeliverBIM v4.3.0" FontSize="13.5" FontWeight="Bold" Foreground="#111827"/>
+                            <TextBlock Text="DeliverBIM v4.3.1" FontSize="13.5" FontWeight="Bold" Foreground="#111827"/>
                             <TextBlock Text="建筑美学 · 可停靠侧边工作台" FontSize="11" Foreground="#6B7280" TextWrapping="Wrap"/>
                         </StackPanel>
                     </DockPanel>

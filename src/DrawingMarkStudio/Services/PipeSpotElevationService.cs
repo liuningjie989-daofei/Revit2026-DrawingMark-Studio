@@ -259,7 +259,7 @@ public sealed class PipeSpotElevationService
                     continue;
                 }
 
-                if (options.SkipDuplicateNear && existingSpotOrigins.Any(p => Math.Hypot(p.X - origin.X, p.Y - origin.Y) < dupTolFt))
+                if (options.SkipDuplicateNear && existingSpotOrigins.Any(p => double.Hypot(p.X - origin.X, p.Y - origin.Y) < dupTolFt))
                 {
                     skippedDup++;
                     continue;
@@ -432,8 +432,8 @@ public sealed class PipeSpotElevationService
         var dx = bx - ax;
         var dy = by - ay;
         var lenSq = dx * dx + dy * dy;
-        if (lenSq < 1e-9) return Math.Hypot(px - ax, py - ay);
+        if (lenSq < 1e-9) return double.Hypot(px - ax, py - ay);
         var t = Math.Clamp(((px - ax) * dx + (py - ay) * dy) / lenSq, 0.0, 1.0);
-        return Math.Hypot(px - (ax + t * dx), py - (ay + t * dy));
+        return double.Hypot(px - (ax + t * dx), py - (ay + t * dy));
     }
 }
