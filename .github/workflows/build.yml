@@ -1,4 +1,4 @@
-name: Build DeliverBIM v4.4.0 (Revit 2026)
+name: Build DeliverBIM v4.4.1 (Revit 2026)
 
 on:
   push:
@@ -40,5 +40,5 @@ jobs:
       - name: Upload Graphical Installer (.exe)
         uses: actions/upload-artifact@v4
         with:
-          name: DeliverBIM_Setup_v4.4.0
-          path: dist_installer/DeliverBIM_Setup_v4.4.0.exe
+          name: DeliverBIM_Setup_v4.4.1
+          path: dist_installer/DeliverBIM_Setup_v4.4.1.exe

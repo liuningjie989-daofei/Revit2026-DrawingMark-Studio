@@ -942,7 +942,7 @@ public sealed class FamilyVoidCutService
                         {
                             try
                             {
-                                TrySetIntParam(ma, BuiltInParameter.ARC_CENTER_MARK_VISIBLE, 1);
+                                TrySetIntParam(ma, BuiltInParameter.ARC_CURVE_CNTR_MRK_VISIBLE, 1);
                                 var mid = arc.Evaluate(0.5, true);
                                 var rDim = famDoc.FamilyCreate.NewRadialDimension(refView, arc.Reference, mid);
                                 if (rDim != null) rDim.FamilyLabel = pRad;
