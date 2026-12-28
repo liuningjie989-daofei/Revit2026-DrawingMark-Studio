@@ -48,6 +48,7 @@ public sealed class PointMarkOptions
     public PlacementTargetScope TargetScope { get; set; } = PlacementTargetScope.PipeFittingsOnly;
     public BuiltInCategory FilterCategory { get; set; } = BuiltInCategory.OST_PipeFitting;
     public bool MergeSamePosition { get; set; } = false;
+    public double MergeToleranceMm { get; set; } = 1.0;
     public bool ReadFromLink { get; set; } = false;
     public string MarkParameterName { get; set; } = "POINT MARK";
     public string MarkPrefix { get; set; } = "P";
@@ -107,6 +108,7 @@ public sealed class VoidCutOptions
     public bool FlipDirection { get; set; } = false;
     public bool PickLinkedReferenceFace { get; set; } = false;
     public string? CustomRftPath { get; set; }
+    public string CategoryMode { get; set; } = "AUTO";
 }
 
 public sealed class BatchCreateParamOptions
@@ -295,4 +297,25 @@ public sealed class QuickDimOptions
     public double OffsetMm { get; set; } = 8.0;
     public double LayerStepMm { get; set; } = 6.0;
     public bool AddTotalChain { get; set; } = false;
+}
+public sealed class LinkTypeCandidate
+{
+    public bool IsChecked { get; set; }
+    public ElementId HostCategoryId { get; set; } = ElementId.InvalidElementId;
+    public string CategoryName { get; set; } = string.Empty;
+    public string FamilyName { get; set; } = string.Empty;
+    public string TypeName { get; set; } = string.Empty;
+    public int InstanceCount { get; set; }
+    public string DisplayText => string.IsNullOrWhiteSpace(FamilyName)
+        ? $"[{CategoryName}] {TypeName}  ({InstanceCount} 个)"
+        : $"[{CategoryName}] {FamilyName} : {TypeName}  ({InstanceCount} 个)";
+}
+
+public sealed class HiddenLinkFilterItem
+{
+    public bool IsChecked { get; set; }
+    public ElementId FilterId { get; set; } = ElementId.InvalidElementId;
+    public string FilterName { get; set; } = string.Empty;
+    public string DisplayText { get; set; } = string.Empty;
+    public bool FromTemplate { get; set; }
 }

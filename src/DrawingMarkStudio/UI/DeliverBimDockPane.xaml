@@ -8,48 +8,51 @@
         <ResourceDictionary Source="OpenAiTheme.xaml"/>
     </Page.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="12">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="10">
         <StackPanel>
             <!-- 顶栏标识 -->
-            <Border Style="{StaticResource CardBorder}" Padding="12" Margin="0,0,0,10">
+            <Border Style="{StaticResource CardBorder}" Padding="11" Margin="0,0,0,10">
                 <StackPanel>
                     <DockPanel LastChildFill="True">
-                        <Border DockPanel.Dock="Left" Style="{StaticResource IconBadge3D}" Width="28" Height="28" CornerRadius="8">
-                            <Canvas Width="18" Height="18">
-                                <Path Stroke="#18181B" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                      Data="M 9,2 L 15,5.5 L 15,12.5 L 9,16 L 3,12.5 L 3,5.5 Z"/>
-                                <Path Stroke="#18181B" StrokeThickness="1.2"
-                                      Data="M 3,5.5 L 9,9 L 15,5.5 M 9,9 L 9,16"/>
+                        <Border DockPanel.Dock="Left" Style="{StaticResource IconBadge3D}" Width="26" Height="26" CornerRadius="7" VerticalAlignment="Top" Margin="0,1,8,0">
+                            <Canvas Width="16" Height="16">
+                                <Path Stroke="#18181B" StrokeThickness="1.4" StrokeLineJoin="Round"
+                                      Data="M 8,1.5 L 13.5,4.8 L 13.5,11.2 L 8,14.5 L 2.5,11.2 L 2.5,4.8 Z"/>
+                                <Path Stroke="#18181B" StrokeThickness="1.15"
+                                      Data="M 2.5,4.8 L 8,8 L 13.5,4.8 M 8,8 L 8,14.5"/>
                             </Canvas>
                         </Border>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="DeliverBIM v4.3.1" FontSize="13.5" FontWeight="Bold" Foreground="#111827"/>
-                            <TextBlock Text="建筑美学 · 可停靠侧边工作台" FontSize="11" Foreground="#6B7280" TextWrapping="Wrap"/>
+                            <TextBlock Text="DeliverBIM v4.4.0" FontSize="12.5" FontWeight="Bold" Foreground="#111827" TextWrapping="Wrap"/>
+                            <TextBlock Text="建筑美学 · 可停靠侧边工作台" FontSize="10.5" Foreground="#6B7280" TextWrapping="Wrap" Margin="0,2,0,0"/>
                         </StackPanel>
                     </DockPanel>
-                    <Button Style="{StaticResource PrimaryButton}" Content="弹出完整独立工作台 ↗"
+                    <Button Style="{StaticResource PrimaryButton}" Content="弹出完整工作台 ↗" Padding="10,7"
                             Margin="0,10,0,0" Click="BtnPopout_Click"/>
                 </StackPanel>
             </Border>
 
             <!-- 我的常用（自适应流式按钮） -->
-            <Border Style="{StaticResource CardBorder}" Padding="12" Margin="0,0,0,10">
+            <Border Style="{StaticResource CardBorder}" Padding="11" Margin="0,0,0,10">
                 <StackPanel>
                     <TextBlock Text="我的常用" FontSize="12" FontWeight="SemiBold" Foreground="#111827" Margin="0,0,0,8"/>
                     <WrapPanel>
-                        <Button Style="{StaticResource SecondaryButton}" Content="ID 定位浮窗" Margin="0,0,6,6" Padding="10,6" Click="BtnFavId_Click"/>
-                        <Button Style="{StaticResource SecondaryButton}" Content="碰撞 3D 视图" Margin="0,0,6,6" Padding="10,6" Click="BtnFavClash_Click"/>
-                        <Button Style="{StaticResource SecondaryButton}" Content="族空心剪切" Margin="0,0,6,6" Padding="10,6" Click="BtnFavVoid_Click"/>
-                        <Button Style="{StaticResource SecondaryButton}" Content="云族库" Margin="0,0,6,6" Padding="10,6" Click="BtnFavCloud_Click"/>
-                        <Button Style="{StaticResource SecondaryButton}" Content="发图体检" Margin="0,0,6,6" Padding="10,6" Click="BtnFavQa_Click"/>
-                        <Button Style="{StaticResource SecondaryButton}" Content="一键流水线" Margin="0,0,6,6" Padding="10,6" Click="BtnFavPipe_Click"/>
+                        <Button Style="{StaticResource SecondaryButton}" Content="ID 定位浮窗" Margin="0,0,6,6" Padding="9,5" FontSize="12" Click="BtnFavId_Click"/>
+                        <Button Style="{StaticResource SecondaryButton}" Content="碰撞 3D 视图" Margin="0,0,6,6" Padding="9,5" FontSize="12" Click="BtnFavClash_Click"/>
+                        <Button Style="{StaticResource SecondaryButton}" Content="链接按类型隐藏" Margin="0,0,6,6" Padding="9,5" FontSize="12" Click="BtnFavLinkHide_Click"/>
+                        <Button Style="{StaticResource SecondaryButton}" Content="机电标高快标" Margin="0,0,6,6" Padding="9,5" FontSize="12" Click="BtnFavPipeElev_Click"/>
+                        <Button Style="{StaticResource SecondaryButton}" Content="快速尺寸定位" Margin="0,0,6,6" Padding="9,5" FontSize="12" Click="BtnFavQuickDim_Click"/>
+                        <Button Style="{StaticResource SecondaryButton}" Content="族空心剪切" Margin="0,0,6,6" Padding="9,5" FontSize="12" Click="BtnFavVoid_Click"/>
+                        <Button Style="{StaticResource SecondaryButton}" Content="云族库" Margin="0,0,6,6" Padding="9,5" FontSize="12" Click="BtnFavCloud_Click"/>
+                        <Button Style="{StaticResource SecondaryButton}" Content="发图体检" Margin="0,0,6,6" Padding="9,5" FontSize="12" Click="BtnFavQa_Click"/>
+                        <Button Style="{StaticResource SecondaryButton}" Content="一键流水线" Margin="0,0,6,6" Padding="9,5" FontSize="12" Click="BtnFavPipe_Click"/>
                     </WrapPanel>
                 </StackPanel>
             </Border>
 
             <!-- 提示 -->
             <Border Background="#FFFFFF" BorderBrush="#E5E7EB" BorderThickness="1" CornerRadius="10" Padding="10">
-                <TextBlock Text="提示：可拖动本面板边缘自由调整宽度，或拖出至副屏悬浮；在完整工作台中按 Ctrl+K 可秒搜功能或使用 AI 指令。"
+                <TextBlock Text="提示：打开项目后即可直接点击上方功能（无需先点顶部功能区）；拖动边缘可调宽或拖出副屏悬浮。"
                            FontSize="11" Foreground="#6B7280" TextWrapping="Wrap"/>
             </Border>
         </StackPanel>

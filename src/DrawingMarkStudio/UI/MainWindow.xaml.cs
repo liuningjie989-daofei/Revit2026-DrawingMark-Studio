@@ -41,6 +41,8 @@ public partial class MainWindow : Window
     private readonly PipelineService _pipelineService = new();
     private readonly PipeSpotElevationService _pipeElevService = new();
     private readonly QuickDimensionService _quickDimService = new();
+    private readonly LinkTypeHideService _linkHideService = new();
+    private List<LinkTypeCandidate> _allScannedLinkTypes = new();
     private bool _isSwitchingDrawer;
     private DeliverBimSettings _settings = new();
     private bool _isBusy;
@@ -64,6 +66,7 @@ public partial class MainWindow : Window
             TxtPmParamName.Text = _settings.PmParamName;
             TxtPmPrefix.Text = _settings.PmPrefix;
             ChkPmMerge.IsChecked = _settings.PmMerge;
+            TxtPmMergeTol.Text = string.IsNullOrWhiteSpace(_settings.PmMergeTolMm) ? "1" : _settings.PmMergeTolMm;
             ChkPmLink.IsChecked = _settings.PmLink;
 
             CmbScUnit.SelectedIndex = Math.Clamp(_settings.ScUnitIndex, 0, 2);
@@ -92,6 +95,7 @@ public partial class MainWindow : Window
             TxtVcOutExt.Text = _settings.VcOutExt;
             ChkVcFlip.IsChecked = _settings.VcFlip;
             ChkVcLinkFace.IsChecked = _settings.VcLinkFace;
+            CmbVcCategory.SelectedIndex = Math.Clamp(_settings.VcCategoryIndex, 0, 5);
             if (!string.IsNullOrWhiteSpace(_settings.VcRftPath))
                 TxtVcRftPath.Text = _settings.VcRftPath;
 
@@ -125,6 +129,7 @@ public partial class MainWindow : Window
             cfg.PmParamName = TxtPmParamName.Text.Trim();
             cfg.PmPrefix = TxtPmPrefix.Text.Trim();
             cfg.PmMerge = ChkPmMerge.IsChecked == true;
+            cfg.PmMergeTolMm = string.IsNullOrWhiteSpace(TxtPmMergeTol.Text) ? "1" : TxtPmMergeTol.Text.Trim();
             cfg.PmLink = ChkPmLink.IsChecked == true;
 
             cfg.ScUnitIndex = CmbScUnit.SelectedIndex;
@@ -154,6 +159,7 @@ public partial class MainWindow : Window
             cfg.VcFlip = ChkVcFlip.IsChecked == true;
             cfg.VcLinkFace = ChkVcLinkFace.IsChecked == true;
             cfg.VcRftPath = TxtVcRftPath.Text.Trim();
+            cfg.VcCategoryIndex = CmbVcCategory.SelectedIndex;
 
             cfg.MpParamName = TxtMpParamName.Text.Trim();
             cfg.MpModeIndex = CmbMpMode.SelectedIndex;
@@ -225,6 +231,10 @@ public partial class MainWindow : Window
             var dimTypes = QuickDimensionService.GetLinearDimensionTypes(doc);
             CmbQdType.ItemsSource = dimTypes;
             if (CmbQdType.SelectedItem == null) CmbQdType.SelectedItem = dimTypes.FirstOrDefault();
+            var loadedLinks = LinkTypeHideService.GetLoadedLinks(doc);
+            CmbLhLink.ItemsSource = loadedLinks;
+            if (CmbLhLink.SelectedItem == null) CmbLhLink.SelectedItem = loadedLinks.FirstOrDefault();
+            LstLhHidden.ItemsSource = _linkHideService.GetHiddenLinkFilters(uiDoc);
             RefreshCloudSitesUi();
             RefreshRecentRfasUi();
 
@@ -252,6 +262,9 @@ public partial class MainWindow : Window
             case 15: DrawerGeneral.IsExpanded = true; NavViewSync.IsChecked = true; break;
             case 16: DrawerModel.IsExpanded = true; NavCloudFamily.IsChecked = true; break;
             case 17: DrawerDelivery.IsExpanded = true; NavPipeline.IsChecked = true; break;
+            case 18: DrawerDrafting.IsExpanded = true; NavPipeElev.IsChecked = true; break;
+            case 19: DrawerDrafting.IsExpanded = true; NavQuickDim.IsChecked = true; break;
+            case 20: DrawerGeneral.IsExpanded = true; NavLinkHide.IsChecked = true; break;
             default: DrawerGeneral.IsExpanded = true; NavCreateParam.IsChecked = true; break;
         }
     }
@@ -359,7 +372,7 @@ public partial class MainWindow : Window
             PanelModifyParam == null || PanelRenameFam == null || PanelMidp == null ||
             PanelMepOpen == null || PanelVpAlign == null || PanelPublish == null || PanelQa == null ||
             PanelClash3D == null || PanelViewRename == null || PanelViewSync == null ||
-            PanelCloudFamily == null || PanelPipeline == null || PanelPipeElev == null || PanelQuickDim == null)
+            PanelCloudFamily == null || PanelPipeline == null || PanelPipeElev == null || PanelQuickDim == null || PanelLinkHide == null)
             return;
 
         var isPm = NavPointMark.IsChecked == true;
@@ -397,6 +410,7 @@ public partial class MainWindow : Window
         PanelPipeline.Visibility = NavPipeline.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
         PanelPipeElev.Visibility = NavPipeElev.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
         PanelQuickDim.Visibility = NavQuickDim.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        PanelLinkHide.Visibility = NavLinkHide.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
     }
 
     private void CmbPmScope_Changed(object sender, SelectionChangedEventArgs e)
@@ -614,6 +628,7 @@ public partial class MainWindow : Window
             TargetScope = scope,
             FilterCategory = ResolveCategoryFromCombo(CmbPmCategory, BuiltInCategory.OST_StructuralFoundation),
             MergeSamePosition = ChkPmMerge.IsChecked == true,
+            MergeToleranceMm = Math.Max(0.0, ParseD(TxtPmMergeTol.Text, 1.0)),
             ReadFromLink = ChkPmLink.IsChecked == true,
             MarkParameterName = TxtPmParamName.Text.Trim(),
             MarkPrefix = TxtPmPrefix.Text.Trim()
@@ -714,7 +729,8 @@ public partial class MainWindow : Window
             OutExtensionMm = ParseD(TxtVcOutExt.Text, 50.0),
             FlipDirection = ChkVcFlip.IsChecked == true,
             PickLinkedReferenceFace = ChkVcLinkFace.IsChecked == true,
-            CustomRftPath = TxtVcRftPath.Text.Trim()
+            CustomRftPath = TxtVcRftPath.Text.Trim(),
+            CategoryMode = (CmbVcCategory.SelectedItem as ComboBoxItem)?.Tag as string ?? "AUTO"
         };
 
         DispatchToRevit(uiDoc =>
@@ -897,10 +913,7 @@ public partial class MainWindow : Window
 
     private void BtnOpenIdLocator_Click(object sender, RoutedEventArgs e)
     {
-        DispatchToRevit(uiDoc =>
-        {
-            Dispatcher.Invoke(() => StudioLauncher.LaunchIdLocator(uiDoc.Application));
-        });
+        DispatchToRevit(uiDoc => StudioLauncher.LaunchIdLocator(uiDoc.Application));
     }
 
     private static double ParseD(string text, double fallback) =>
@@ -1113,6 +1126,7 @@ public partial class MainWindow : Window
         if (k.Contains("改参")) { DrawerGeneral.IsExpanded = true; NavModifyParam.IsChecked = true; return true; }
         if (k.Contains("重命名族")) { DrawerGeneral.IsExpanded = true; NavRenameFam.IsChecked = true; return true; }
         if (k.Contains("重命名视图") || k.Contains("重命名图")) { DrawerGeneral.IsExpanded = true; NavViewRename.IsChecked = true; return true; }
+        if (k.Contains("隐藏") || k.Contains("eh") || (k.Contains("链接") && k.Contains("类型"))) { DrawerGeneral.IsExpanded = true; NavLinkHide.IsChecked = true; return true; }
         if (k.Contains("显隐") || k.Contains("过滤器")) { DrawerGeneral.IsExpanded = true; NavViewSync.IsChecked = true; return true; }
         if (k.Contains("碰撞") || k.Contains("剖切") || k.Contains("3d")) { DrawerGeneral.IsExpanded = true; NavClash3D.IsChecked = true; return true; }
         if (k.Contains("空心") || k.Contains("剪切")) { DrawerModel.IsExpanded = true; NavVoidCut.IsChecked = true; return true; }
@@ -1141,6 +1155,7 @@ public partial class MainWindow : Window
             case "rename_fam": DrawerGeneral.IsExpanded = true; NavRenameFam.IsChecked = true; break;
             case "rename_view": DrawerGeneral.IsExpanded = true; NavViewRename.IsChecked = true; break;
             case "view_sync": DrawerGeneral.IsExpanded = true; NavViewSync.IsChecked = true; break;
+            case "link_hide": DrawerGeneral.IsExpanded = true; NavLinkHide.IsChecked = true; break;
             case "clash_3d": DrawerGeneral.IsExpanded = true; NavClash3D.IsChecked = true; break;
             case "void_cut": DrawerModel.IsExpanded = true; NavVoidCut.IsChecked = true; break;
             case "mep_open": DrawerModel.IsExpanded = true; NavMepOpen.IsChecked = true; break;
@@ -1406,6 +1421,165 @@ public partial class MainWindow : Window
         {
             var res = _quickDimService.Execute(uiDoc, opt);
             Dispatcher.Invoke(() => ShowResult(res));
+        });
+    }
+
+
+    // === 链接模型按类型隐藏 ===
+    private void ApplyLinkTypeFilterUi()
+    {
+        if (LstLhTypes == null) return;
+        var selectedCat = CmbLhCategory?.SelectedItem as string;
+        var keyword = (TxtLhSearch?.Text ?? string.Empty).Trim();
+
+        IEnumerable<LinkTypeCandidate> q = _allScannedLinkTypes;
+        if (!string.IsNullOrWhiteSpace(selectedCat) && selectedCat != "全部类别")
+            q = q.Where(x => string.Equals(x.CategoryName, selectedCat, StringComparison.OrdinalIgnoreCase));
+        if (!string.IsNullOrWhiteSpace(keyword))
+            q = q.Where(x => x.DisplayText.Contains(keyword, StringComparison.OrdinalIgnoreCase));
+
+        LstLhTypes.ItemsSource = q.ToList();
+    }
+
+    private void CmbLhCategory_Changed(object sender, SelectionChangedEventArgs e) => ApplyLinkTypeFilterUi();
+    private void TxtLhSearch_TextChanged(object sender, TextChangedEventArgs e) => ApplyLinkTypeFilterUi();
+
+    private void BtnLhScan_Click(object sender, RoutedEventArgs e)
+    {
+        var linkId = (CmbLhLink.SelectedItem as SheetOption)?.SheetId ?? ElementId.InvalidElementId;
+        DispatchToRevit(uiDoc =>
+        {
+            var links = LinkTypeHideService.GetLoadedLinks(uiDoc.Document);
+            var scanned = _linkHideService.ScanLinkTypes(uiDoc.Document, linkId);
+            var hidden = _linkHideService.GetHiddenLinkFilters(uiDoc);
+            var cats = new List<string> { "全部类别" };
+            cats.AddRange(scanned.Select(x => x.CategoryName).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase));
+
+            Dispatcher.Invoke(() =>
+            {
+                var prevLinkId = linkId;
+                CmbLhLink.ItemsSource = links;
+                CmbLhLink.SelectedItem = links.FirstOrDefault(l => l.SheetId == prevLinkId) ?? links.FirstOrDefault();
+
+                _allScannedLinkTypes = scanned;
+                CmbLhCategory.ItemsSource = cats;
+                CmbLhCategory.SelectedIndex = 0;
+                ApplyLinkTypeFilterUi();
+                LstLhHidden.ItemsSource = hidden;
+                SetStatus($"已扫描到 {scanned.Count} 个可隐藏链接类型（当前视图已隐藏 {hidden.Count} 项）。", isError: false);
+            });
+        });
+    }
+
+    private void BtnLhCheckAll_Click(object sender, RoutedEventArgs e)
+    {
+        if (LstLhTypes.ItemsSource is IEnumerable<LinkTypeCandidate> list)
+        {
+            var arr = list.ToList();
+            foreach (var item in arr) item.IsChecked = true;
+            LstLhTypes.ItemsSource = null;
+            LstLhTypes.ItemsSource = arr;
+        }
+    }
+
+    private void BtnLhUncheckAll_Click(object sender, RoutedEventArgs e)
+    {
+        if (LstLhTypes.ItemsSource is IEnumerable<LinkTypeCandidate> list)
+        {
+            var arr = list.ToList();
+            foreach (var item in arr) item.IsChecked = false;
+            LstLhTypes.ItemsSource = null;
+            LstLhTypes.ItemsSource = arr;
+        }
+    }
+
+    private void BtnLhPickHide_Click(object sender, RoutedEventArgs e)
+    {
+        var writeTpl = ChkLhWriteTemplate.IsChecked == true;
+        DispatchToRevit(uiDoc =>
+        {
+            var res = _linkHideService.PickAndHideSingleLinkedElement(uiDoc, writeTpl);
+            var hidden = _linkHideService.GetHiddenLinkFilters(uiDoc);
+            Dispatcher.Invoke(() =>
+            {
+                LstLhHidden.ItemsSource = hidden;
+                ShowResult(res);
+            });
+        });
+    }
+
+    private void BtnLhHideSelected_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = _allScannedLinkTypes.Where(x => x.IsChecked).ToList();
+        if (selected.Count == 0)
+        {
+            SetStatus("请先扫描并在列表中勾选至少一个要隐藏的链接类型。", isError: true);
+            return;
+        }
+        var writeTpl = ChkLhWriteTemplate.IsChecked == true;
+        DispatchToRevit(uiDoc =>
+        {
+            var res = _linkHideService.HideLinkTypes(uiDoc, selected, writeTpl);
+            var hidden = _linkHideService.GetHiddenLinkFilters(uiDoc);
+            Dispatcher.Invoke(() =>
+            {
+                LstLhHidden.ItemsSource = hidden;
+                ShowResult(res);
+            });
+        });
+    }
+
+    private void BtnLhRefreshHidden_Click(object sender, RoutedEventArgs e)
+    {
+        DispatchToRevit(uiDoc =>
+        {
+            var hidden = _linkHideService.GetHiddenLinkFilters(uiDoc);
+            Dispatcher.Invoke(() =>
+            {
+                LstLhHidden.ItemsSource = hidden;
+                SetStatus($"当前视图共有 {hidden.Count} 个由 DeliverBIM 隐藏的链接类型。", isError: false);
+            });
+        });
+    }
+
+    private void BtnLhRestoreSelected_Click(object sender, RoutedEventArgs e)
+    {
+        var checkedIds = (LstLhHidden.ItemsSource as IEnumerable<HiddenLinkFilterItem>)?
+            .Where(x => x.IsChecked)
+            .Select(x => x.FilterId)
+            .ToList() ?? new List<ElementId>();
+
+        if (checkedIds.Count == 0)
+        {
+            SetStatus("请先在下方「已隐藏列表」中勾选要恢复显示的项目。", isError: true);
+            return;
+        }
+
+        var writeTpl = ChkLhWriteTemplate.IsChecked == true;
+        DispatchToRevit(uiDoc =>
+        {
+            var res = _linkHideService.RestoreHiddenFilters(uiDoc, checkedIds, writeTpl);
+            var hidden = _linkHideService.GetHiddenLinkFilters(uiDoc);
+            Dispatcher.Invoke(() =>
+            {
+                LstLhHidden.ItemsSource = hidden;
+                ShowResult(res);
+            });
+        });
+    }
+
+    private void BtnLhRestoreAll_Click(object sender, RoutedEventArgs e)
+    {
+        var writeTpl = ChkLhWriteTemplate.IsChecked == true;
+        DispatchToRevit(uiDoc =>
+        {
+            var res = _linkHideService.RestoreAllHiddenFilters(uiDoc, writeTpl);
+            var hidden = _linkHideService.GetHiddenLinkFilters(uiDoc);
+            Dispatcher.Invoke(() =>
+            {
+                LstLhHidden.ItemsSource = hidden;
+                ShowResult(res);
+            });
         });
     }
 

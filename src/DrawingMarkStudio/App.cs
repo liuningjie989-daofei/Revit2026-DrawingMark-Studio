@@ -11,6 +11,12 @@ public sealed class App : IExternalApplication
     private const string TabName = "DeliverBIM";
 
     internal static UI.DeliverBimDockPane? DockPaneInstance { get; private set; }
+    internal static Commands.StudioExternalEventHandler? DockHandler { get; private set; }
+    internal static ExternalEvent? DockExternalEvent { get; private set; }
+    internal static Commands.StudioExternalEventHandler? MainHandler { get; private set; }
+    internal static ExternalEvent? MainExternalEvent { get; private set; }
+    internal static Commands.StudioExternalEventHandler? IdHandler { get; private set; }
+    internal static ExternalEvent? IdExternalEvent { get; private set; }
 
     public Result OnStartup(UIControlledApplication application)
     {
@@ -18,7 +24,16 @@ public sealed class App : IExternalApplication
 
         try
         {
+            // 在 OnStartup 合法 API 上下文中预先注册 ExternalEvent，供停靠侧边栏与独立窗口全生命周期复用
+            DockHandler = new Commands.StudioExternalEventHandler();
+            DockExternalEvent = ExternalEvent.Create(DockHandler);
+            MainHandler = new Commands.StudioExternalEventHandler();
+            MainExternalEvent = ExternalEvent.Create(MainHandler);
+            IdHandler = new Commands.StudioExternalEventHandler();
+            IdExternalEvent = ExternalEvent.Create(IdHandler);
+
             DockPaneInstance = new UI.DeliverBimDockPane();
+            DockPaneInstance.BindExternalEvent(DockHandler, DockExternalEvent);
             application.RegisterDockablePane(UI.DeliverBimDockPane.PaneId, "DeliverBIM 工作台", DockPaneInstance);
         }
         catch { /* Already registered */ }
@@ -72,7 +87,13 @@ public sealed class App : IExternalApplication
         return Result.Succeeded;
     }
 
-    public Result OnShutdown(UIControlledApplication application) => Result.Succeeded;
+    public Result OnShutdown(UIControlledApplication application)
+    {
+        try { DockExternalEvent?.Dispose(); } catch { }
+        try { MainExternalEvent?.Dispose(); } catch { }
+        try { IdExternalEvent?.Dispose(); } catch { }
+        return Result.Succeeded;
+    }
 
     private static void AddButton(RibbonPanel panel, string name, string text, string asmPath, string className, string tooltip, string iconKind)
     {

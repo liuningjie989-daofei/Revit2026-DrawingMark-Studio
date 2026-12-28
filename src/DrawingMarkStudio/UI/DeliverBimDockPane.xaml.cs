@@ -8,14 +8,19 @@ namespace DrawingMarkStudio.UI;
 public partial class DeliverBimDockPane : Page, IDockablePaneProvider
 {
     public static readonly DockablePaneId PaneId = new(new Guid("9A7B5C31-4E82-4F19-B6A2-2D8C7E1F4000"));
-    private UIApplication? _uiApp;
+    private StudioExternalEventHandler? _handler;
+    private ExternalEvent? _externalEvent;
 
     public DeliverBimDockPane()
     {
         InitializeComponent();
     }
 
-    public void BindApplication(UIApplication uiApp) => _uiApp = uiApp;
+    public void BindExternalEvent(StudioExternalEventHandler handler, ExternalEvent externalEvent)
+    {
+        _handler = handler;
+        _externalEvent = externalEvent;
+    }
 
     public void SetupDockablePane(DockablePaneProviderData data)
     {
@@ -26,24 +31,41 @@ public partial class DeliverBimDockPane : Page, IDockablePaneProvider
         };
     }
 
+    private void RaiseInRevitContext(Action<UIApplication> action)
+    {
+        try
+        {
+            if (_handler == null || _externalEvent == null)
+            {
+                MessageBox.Show("侧边工作台事件通道尚未就绪，请重启 Revit 后重试。", "DeliverBIM", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            _handler.SetAction(action);
+            var req = _externalEvent.Raise();
+            if (req == ExternalEventRequest.Denied)
+            {
+                MessageBox.Show("Revit 当前正处于模态对话框或命令状态，请先完成当前操作后再点击。", "DeliverBIM", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show($"启动功能时捕获到异常：{ex.Message}", "DeliverBIM", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private void OpenTab(int tabIndex)
     {
-        if (_uiApp == null)
-        {
-            TaskDialog.Show("DeliverBIM", "请先点击顶部功能区 DeliverBIM 按钮激活上下文。");
-            return;
-        }
-        StudioLauncher.LaunchFromApp(_uiApp, tabIndex);
+        RaiseInRevitContext(uiApp => StudioLauncher.LaunchFromApp(uiApp, tabIndex));
     }
 
     private void BtnPopout_Click(object sender, RoutedEventArgs e) => OpenTab(0);
-    private void BtnFavId_Click(object sender, RoutedEventArgs e)
-    {
-        if (_uiApp != null) StudioLauncher.LaunchIdLocator(_uiApp);
-    }
+    private void BtnFavId_Click(object sender, RoutedEventArgs e) => RaiseInRevitContext(uiApp => StudioLauncher.LaunchIdLocator(uiApp));
     private void BtnFavClash_Click(object sender, RoutedEventArgs e) => OpenTab(13);
+    private void BtnFavLinkHide_Click(object sender, RoutedEventArgs e) => OpenTab(20);
     private void BtnFavVoid_Click(object sender, RoutedEventArgs e) => OpenTab(3);
     private void BtnFavCloud_Click(object sender, RoutedEventArgs e) => OpenTab(16);
+    private void BtnFavPipeElev_Click(object sender, RoutedEventArgs e) => OpenTab(18);
+    private void BtnFavQuickDim_Click(object sender, RoutedEventArgs e) => OpenTab(19);
     private void BtnFavQa_Click(object sender, RoutedEventArgs e) => OpenTab(12);
     private void BtnFavPipe_Click(object sender, RoutedEventArgs e) => OpenTab(17);
 }
