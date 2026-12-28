@@ -2,13 +2,14 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="DeliverBIM V1.0"
-        Width="890" Height="660" MinWidth="780" MinHeight="580"
+        Width="1040" Height="752" MinWidth="780" MinHeight="580"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
         ResizeMode="CanResizeWithGrip"
-        FontFamily="Microsoft YaHei UI, Segoe UI"
+        TextOptions.TextFormattingMode="Display" UseLayoutRounding="True" SnapsToDevicePixels="True"
+        FontFamily="Segoe UI, Microsoft YaHei UI"
         PreviewKeyDown="Window_PreviewKeyDown"
         SizeChanged="Window_SizeChanged">
     <Window.Resources>
@@ -20,13 +21,13 @@
             CornerRadius="14" Effect="{StaticResource WindowShadow}">
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="52"/>
+                <RowDefinition Height="58"/>
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
 
             <!-- 自定义一体化极简顶栏 -->
-            <Border Grid.Row="0" Background="#FFFFFF" BorderBrush="{StaticResource BorderHairline}"
+            <Border Grid.Row="0" Background="{StaticResource Porcelain}" BorderBrush="{StaticResource BorderHairline}"
                     BorderThickness="0,0,0,1" CornerRadius="14,14,0,0"
                     MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
                 <Grid Margin="16,0,12,0">
@@ -37,16 +38,10 @@
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Border Width="28" Height="28" CornerRadius="7" Background="{StaticResource BrandPrimary}" Margin="0,0,10,0">
-                            <Canvas Width="20" Height="20">
-                                <Path Stroke="#FFFFFF" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                      Data="M 10,2.5 L 16.5,6.2 L 16.5,13.8 L 10,17.5 L 3.5,13.8 L 3.5,6.2 Z"/>
-                                <Path Stroke="#FFFFFF" StrokeThickness="1.2" Opacity="0.85"
-                                      Data="M 3.5,6.2 L 10,10 L 16.5,6.2 M 10,10 L 10,17.5"/>
-                                <Ellipse Width="3" Height="3" Fill="#E4E4E7" Canvas.Left="8.5" Canvas.Top="8.5"/>
-                            </Canvas>
+                        <Border Style="{StaticResource Mark}" Width="31" Height="31" CornerRadius="8" Margin="0,0,10,0">
+                            <Rectangle Width="18" Height="18" Fill="{StaticResource StudioMark}"/>
                         </Border>
-                        <TextBlock Text="DeliverBIM" FontSize="15.5" FontWeight="Bold"
+                        <TextBlock Text="DeliverBIM" FontSize="16" FontWeight="SemiBold"
                                    Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                         <Border Background="{StaticResource BrandSoftBg}" BorderBrush="{StaticResource BrandSoftBorder}"
                                 BorderThickness="1" CornerRadius="10" Padding="7,1.5" Margin="8,0,0,0" VerticalAlignment="Center">
@@ -64,6 +59,7 @@
                     </Border>
 
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="StudioSettings" AutomationProperties.AutomationId="glyph.settings" Style="{StaticResource SettingsButton}" Content="设置" ToolTip="设置" VerticalAlignment="Center" Margin="0,0,14,0"/>
                         <Button Style="{StaticResource TitleBarBtn}" Click="BtnMinimize_Click" ToolTip="最小化">
                             <Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                   StrokeThickness="1.5" Data="M 0,5 L 10,5" Width="10" Height="10"/>
@@ -79,26 +75,26 @@
             <!-- 中央双栏主体 -->
             <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition x:Name="ColSidebar" Width="222"/>
+                    <ColumnDefinition x:Name="ColSidebar" Width="248"/>
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
                 <!-- 创建、协调、交付功能导航 -->
-                <Border Grid.Column="0" Background="{StaticResource BgSidebar}"
+                <Border Grid.Column="0" Background="{StaticResource Metal}"
                         BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,1,0"
                         Padding="12,14">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
                             <!-- 我的常用（星标快捷区） -->
-                            <TextBlock Text="快捷操作" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="6,0,0,6"/>
-                            <WrapPanel Margin="2,0,2,10">
-                                <Button Style="{StaticResource SecondaryButton}" Content="ID 浮窗" Padding="8,4" FontSize="11" Margin="0,0,5,5" Click="BtnOpenIdLocator_Click"/>
-                                <Button Style="{StaticResource SecondaryButton}" Content="碰撞3D" Padding="8,4" FontSize="11" Margin="0,0,5,5" Click="BtnQuickClash_Click"/>
-                                <Button Style="{StaticResource SecondaryButton}" Content="空心切" Padding="8,4" FontSize="11" Margin="0,0,5,5" Click="BtnQuickVoid_Click"/>
-                                <Button Style="{StaticResource SecondaryButton}" Content="云族库" Padding="8,4" FontSize="11" Margin="0,0,5,5" Click="BtnQuickCloud_Click"/>
-                                <Button Style="{StaticResource SecondaryButton}" Content="MIDP 核对" Padding="8,4" FontSize="11" Margin="0,0,5,5" Click="BtnVerify_Click"/>
-                                <Button Style="{StaticResource SecondaryButton}" Content="自由选图" Padding="8,4" FontSize="11" Margin="0,0,5,5" Click="BtnFreeExport_Click"/>
-                            </WrapPanel>
+                            <TextBlock Text="快捷操作" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="6,0,0,6"/>
+                            <UniformGrid Columns="2" Margin="3,0,0,12">
+                                <Button AutomationProperties.AutomationId="glyph.id" Style="{StaticResource SecondaryButton}" Content="ID 浮窗" Padding="5,7" FontSize="12" Margin="0,0,5,5" Click="BtnOpenIdLocator_Click"/>
+                                <Button AutomationProperties.AutomationId="glyph.clash" Style="{StaticResource SecondaryButton}" Content="碰撞 3D" Padding="5,7" FontSize="12" Margin="0,0,5,5" Click="BtnQuickClash_Click"/>
+                                <Button AutomationProperties.AutomationId="glyph.void" Style="{StaticResource SecondaryButton}" Content="空心剪切" Padding="5,7" FontSize="12" Margin="0,0,5,5" Click="BtnQuickVoid_Click"/>
+                                <Button AutomationProperties.AutomationId="glyph.cloud" Style="{StaticResource SecondaryButton}" Content="云族库" Padding="5,7" FontSize="12" Margin="0,0,5,5" Click="BtnQuickCloud_Click"/>
+                                <Button AutomationProperties.AutomationId="glyph.verify" Style="{StaticResource SecondaryButton}" Content="MIDP 核对" Padding="5,7" FontSize="12" Margin="0,0,5,5" Click="BtnVerify_Click"/>
+                                <Button AutomationProperties.AutomationId="glyph.publish" Style="{StaticResource SecondaryButton}" Content="自由选图" Padding="5,7" FontSize="12" Margin="0,0,5,5" Click="BtnFreeExport_Click"/>
+                            </UniformGrid>
 
                             <!-- 抽屉 1：创建 · 参数与视图 -->
                             <Expander x:Name="DrawerGeneral" Style="{StaticResource DrawerExpander}" IsExpanded="True" Expanded="Drawer_Expanded">
@@ -114,41 +110,41 @@
                                 <StackPanel>
                                     <RadioButton x:Name="NavCreateParam" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" IsChecked="True" Checked="Nav_Changed">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 8,2 L 8,14 M 2,8 L 14,8"/>
+                                            <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Data="M3,3H10V10H3Z M3,14H9 M3,17H8 M14,9V17 M10,13H18"/>
                                             <TextBlock Text="批量建参" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="NavModifyParam" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 2,5 L 14,5 M 6,3 L 6,7 M 2,11 L 14,11 M 10,9 L 10,13"/>
+                                            <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Data="M3,4H11 M3,9H8 M3,14H6 M9,16L10,12 16,6 19,9 13,15Z M14,8L17,11"/>
                                             <TextBlock Text="批量改参" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="NavRenameFam" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 3,12 L 11,4 L 13,6 L 5,14 L 2,14 Z"/>
+                                            <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Data="M2,6L8,3 14,6 8,9Z M2,6V13L8,16V9 M11,17L12,14 17,9 19,11 14,16Z"/>
                                             <TextBlock Text="重命名族/类型" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="NavViewRename" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 2,3 L 14,3 L 14,13 L 2,13 Z M 5,7 L 11,7 M 5,10 L 9,10"/>
+                                            <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Data="M3,2H12L16,6V9 M3,2V17H8 M6,7H11 M6,10H9 M10,17L11,14 17,8 19,10 13,16Z"/>
                                             <TextBlock Text="重命名视图/图纸" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="NavViewSync" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 2,12 L 6,8 L 12,2 L 14,4 L 8,10 L 4,14 Z"/>
+                                            <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Data="M3,8A7,7 0 0 1 16,6L17,8 M17,4V8H13 M17,12A7,7 0 0 1 4,14L3,12 M3,16V12H7"/>
                                             <TextBlock Text="视图显隐一键刷" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
@@ -169,25 +165,25 @@
                                 <StackPanel>
                                     <RadioButton x:Name="NavVoidCut" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 2,5 L 10,5 L 10,13 L 2,13 Z M 6,2 L 14,2 L 14,10 L 6,10 Z"/>
+                                            <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Data="M2,2H14V7H8V14H2Z M8,8H18V18H8Z M9,12L12,9 M9,16L16,9 M13,17L17,13"/>
                                             <TextBlock Text="族空心剪切" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="NavMepOpen" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 2,2 L 14,2 L 14,14 L 2,14 Z M 5,5 L 11,5 L 11,11 L 5,11 Z"/>
+                                            <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Data="M2,3H6V8H2Z M2,12H6V17H2Z M14,3H18V8H14Z M14,12H18V17H14Z M4,10H16 M11,7L14,10 11,13"/>
                                             <TextBlock Text="机电穿墙/板开洞" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="NavCloudFamily" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 4,12 L 12,12 A 3,3 0 0 0 12,6 A 4,4 0 0 0 4.5,5 A 3,3 0 0 0 4,12 Z"/>
+                                            <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Data="M6,16H5A4,4 0 0 1 5,8A6,6 0 0 1 16,8A4,4 0 0 1 15,16H14 M10,9V18 M7,15L10,18 13,15"/>
                                             <TextBlock Text="云族库" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
@@ -208,57 +204,57 @@
                                 <StackPanel>
                                     <RadioButton x:Name="NavPointMark" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 8,2 L 8,14 M 2,8 L 14,8 M 8,5 A 3,3 0 1 0 8,11 A 3,3 0 1 0 8,5"/>
+                                            <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Data="M2,17L8,11 M5,7A6,6 0 1 0 17,7A6,6 0 1 0 5,7 M10,5L12,4V10 M10,10H14"/>
                                             <TextBlock Text="放置与编号" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="NavSurveyCoord" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 8,2 L 13,12 L 8,9.5 L 3,12 Z"/>
+                                            <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Data="M2,3V17H17 M5,14L13,6 M8,6H13V11 M6,3H8 M17,12V14"/>
                                             <TextBlock Text="共享坐标回写" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="NavTagAvoid" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 2,12 L 7,4 L 14,4"/>
+                                            <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Data="M2,16H7L13,6H18 M2,13V18 M11,16H18 M15,13L18,16 15,19"/>
                                             <TextBlock Text="标记引线避让" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="NavSpotQuick" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 3,13 L 3,3 M 3,13 L 13,13 M 6,9 L 11,4"/>
+                                            <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Data="M10,1V6 M10,14V19 M1,10H6 M14,10H19 M4,10A6,6 0 1 0 16,10A6,6 0 1 0 4,10 M9,10H11"/>
                                             <TextBlock Text="构件坐标快标" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="NavPipeElev" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 2,11 L 14,11 M 8,11 L 5,6 L 11,6 Z M 8,2 L 8,6"/>
+                                            <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Data="M1,13H19 M3,6L9,13 15,6Z M13,16H18 M4,16H9"/>
                                             <TextBlock Text="机电标高快标" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="NavQuickDim" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 2,8 L 14,8 M 2,4 L 2,12 M 14,4 L 14,12 M 5,6 L 2,8 L 5,10 M 11,6 L 14,8 L 11,10"/>
+                                            <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Data="M2,3V17 M18,3V17 M2,10H18 M6,6L2,10 6,14 M14,6L18,10 14,14"/>
                                             <TextBlock Text="快速尺寸定位" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="NavVpAlign" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 2,2 L 2,14 M 5,4 L 14,4 L 14,7 L 5,7 Z M 5,9 L 11,9 L 11,12 L 5,12 Z"/>
+                                            <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Data="M2,2V18 M6,3H18V8H6Z M6,12H14V17H6Z"/>
                                             <TextBlock Text="视口与图例对齐" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
@@ -266,25 +262,34 @@
                             </Expander>
 
                             <!-- 抽屉 4：项目交付 -->
-                            <Expander x:Name="DrawerCoord" Header="协调 · Coordinate" Style="{StaticResource DrawerExpander}" Expanded="Drawer_Expanded">
+                            <Expander x:Name="DrawerCoord" Style="{StaticResource DrawerExpander}" Expanded="Drawer_Expanded">
+                                <Expander.Header>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border Style="{StaticResource IconBadge3D}">
+                                            <Path Width="14" Height="14" Stretch="Uniform" Stroke="{StaticResource BrandPrimary}" StrokeThickness="1.4"
+                                                  Data="M 1,1 H 10 V 10 H 1 Z M 6,6 H 15 V 15 H 6 Z"/>
+                                        </Border>
+                                        <TextBlock Text="协调 · Coordinate" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Expander.Header>
                         <StackPanel>
                                     <RadioButton x:Name="NavLinkHide" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 1.5,8 C 3.5,4.2 6,3 8,3 C 10,3 12.5,4.2 14.5,8 C 12.5,11.8 10,13 8,13 C 6,13 3.5,11.8 1.5,8 Z M 2.5,2.5 L 13.5,13.5"/>
+                                            <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Data="M2,2L18,18 M4,6Q2,8 1,10Q6,17 13,15 M7,5Q14,3 19,10L16,13 M8,8A3,3 0 0 0 12,12"/>
                                             <TextBlock Text="链接按类型隐藏" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="NavClash3D" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 8,1.5 L 14,5 L 14,11 L 8,14.5 L 2,11 L 2,5 Z M 2,5 L 8,8.5 L 14,5"/>
+                                            <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Data="M2,3H11V12H2Z M9,8H18V17H9Z M4,16L16,4"/>
                                             <TextBlock Text="碰撞 3D 剖切视图" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
-                                    <Button Style="{StaticResource SecondaryButton}" Margin="2,6,2,2" Padding="10,6" FontSize="12"
+                                    <Button AutomationProperties.AutomationId="glyph.id" Style="{StaticResource SecondaryButton}" Margin="2,6,2,2" Padding="10,6" FontSize="12"
                                             HorizontalContentAlignment="Left" Click="BtnOpenIdLocator_Click">
                                         <StackPanel Orientation="Horizontal">
                                             <Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
@@ -308,33 +313,33 @@
                                 <StackPanel>
                                     <RadioButton x:Name="NavMidp" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 2,3 L 14,3 L 14,13 L 2,13 Z M 2,7 L 14,7 M 7,7 L 7,13"/>
+                                            <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Data="M3,2H14L17,5V10 M3,2V18H9 M6,6H12 M6,10H9 M14,11V19 M10,15H18"/>
                                             <TextBlock Text="MIDP 建图与视图" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="NavPublish" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 8,11 L 8,2 M 4,6 L 8,2 L 12,6 M 2,13 L 14,13"/>
+                                            <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Data="M3,11V17H17V11 M10,2V13 M6,6L10,2 14,6"/>
                                             <TextBlock Text="PDF / DWG 自由选图" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="NavQa" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 8,1.5 L 13.5,4 L 13.5,8.5 C 13.5,11.5 11,13.5 8,14.5 C 5,13.5 2.5,11.5 2.5,8.5 L 2.5,4 Z"/>
+                                            <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Data="M10,2L17,5V10Q16,15 10,18Q4,15 3,10V5Z M6,10L9,13 14,7"/>
                                             <TextBlock Text="发图前只读体检" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="NavPipeline" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
                                         <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 9,1.5 L 3,9 L 8,9 L 7,14.5 L 13,7 L 8,7 Z"/>
+                                            <Path Width="16" Height="16" Stretch="Uniform" Margin="0,0,10,0" VerticalAlignment="Center"
+                                                      Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                                      Data="M2,3H15V8 M2,3V16H8 M2,7H15 M7,7V16 M10,13A4,4 0 1 0 18,13A4,4 0 1 0 10,13 M13,13L14,14 16,12"/>
                                             <TextBlock Text="MIDP 核对与发图" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
@@ -345,11 +350,11 @@
                 </Border>
 
                 <!-- 右侧工作区 -->
-                <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="20,18">
+                <ScrollViewer x:Name="ToolsScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" Padding="20,18">
                     <StackPanel>
 
                         <!-- Ctrl+K 超级指令栏 & AI 底座 -->
-                        <Border Style="{StaticResource CardBorder}" Padding="10,8" Margin="0,0,0,12">
+                        <Border Style="{StaticResource CardBorder}" Padding="12,10" Margin="0,0,0,16">
                             <StackPanel>
                                 <Grid>
                                     <Grid.ColumnDefinitions>
@@ -357,10 +362,27 @@
                                         <ColumnDefinition Width="Auto"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" IsHitTestVisible="False" Panel.ZIndex="1" FontSize="12" VerticalAlignment="Center" Margin="12,0,0,0"
+                                                Foreground="{StaticResource TextMuted}" Text="搜索工具或输入指令     Ctrl + K" TextTrimming="CharacterEllipsis">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                <Style.Triggers>
+                                                    <MultiDataTrigger>
+                                                        <MultiDataTrigger.Conditions>
+                                                            <Condition Binding="{Binding Text, ElementName=TxtCmdPalette}" Value=""/>
+                                                            <Condition Binding="{Binding IsKeyboardFocused, ElementName=TxtCmdPalette}" Value="False"/>
+                                                        </MultiDataTrigger.Conditions>
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                    </MultiDataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
                                     <TextBox x:Name="TxtCmdPalette" Grid.Column="0" KeyDown="TxtCmdPalette_KeyDown"
                                              ToolTip="按 Ctrl+K 快速聚焦：输入关键词直达功能，或输入自然语言点击 AI 解析"/>
-                                    <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" Content="AI / 直达" Padding="12,6" Margin="8,0,0,0" Click="BtnCmdGo_Click"/>
-                                    <Button Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="AI 设置" Padding="10,6" Margin="6,0,0,0" Click="BtnToggleAiCfg_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.right" Grid.Column="1" Style="{StaticResource PrimaryButton}" Content="直达" Padding="12,6" Margin="8,0,0,0" Click="BtnCmdGo_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.ai" Grid.Column="2" Style="{StaticResource SecondaryButton}" Content="AI 设置" Padding="10,6" Margin="6,0,0,0" Click="BtnToggleAiCfg_Click"/>
                                 </Grid>
 
                                 <!-- 折叠的 OpenAI 兼容协议设置 -->
@@ -382,7 +404,7 @@
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
                                             <PasswordBox Padding="6" x:Name="TxtAiApiKey" Grid.Column="0" ToolTip="密钥仅供本次窗口使用，不写入配置"/>
-                                            <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="保存地址与模型" Padding="10,4" Margin="8,0,0,0" Click="BtnSaveAiCfg_Click"/>
+                                            <Button AutomationProperties.AutomationId="glyph.save" Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="保存地址与模型" Padding="10,4" Margin="8,0,0,0" Click="BtnSaveAiCfg_Click"/>
                                         </Grid>
                                     </StackPanel>
                                 </Border>
@@ -390,7 +412,7 @@
                         </Border>
 
                         <!-- 坐标点出图前 3 项共用：目标详图族选择器 -->
-                        <Border x:Name="CardSharedSymbol" Style="{StaticResource CardBorder}" Margin="0,0,0,14">
+                        <Border x:Name="CardSharedSymbol" Visibility="Collapsed" Style="{StaticResource CardBorder}" Margin="0,0,0,14">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
@@ -403,14 +425,14 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <ComboBox x:Name="CmbSymbol" DisplayMemberPath="DisplayName"/>
-                                    <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="视图点选拾取"
+                                    <Button AutomationProperties.AutomationId="glyph.pick" Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="视图点选拾取"
                                             Margin="10,0,0,0" Click="BtnPickSymbol_Click"/>
                                 </Grid>
                             </Grid>
                         </Border>
 
                         <!-- 面板 1：放置与编号 -->
-                        <Border x:Name="PanelPointMark" Style="{StaticResource CardBorder}" Visibility="Visible">
+                        <Border x:Name="PanelPointMark" Style="{StaticResource CardBorder}" Visibility="Collapsed">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource SectionHeading}" Text="放置与编号（POINT MARK 专包）"/>
                                 <TextBlock Text="支持对管道弯头/三通、指定类别构件或自由框选的任意构件批量放置详图符号，并按轴网区间自动编号。"
@@ -438,7 +460,7 @@
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
                                             <ComboBox x:Name="CmbPmCategory" IsEditable="True" DisplayMemberPath="DisplayName"/>
-                                            <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="吸管"
+                                            <Button AutomationProperties.AutomationId="glyph.pick" Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="吸管"
                                                     Padding="10,6" Margin="6,0,0,0" Click="BtnPickPmCat_Click"
                                                     ToolTip="点击 Revit 中任意构件自动填入其类别"/>
                                         </Grid>
@@ -472,10 +494,10 @@
                                 </WrapPanel>
 
                                 <WrapPanel>
-                                    <Button Style="{StaticResource SecondaryButton}" Content="只读检查" Margin="0,0,8,8" Click="BtnPmInspect_Click"/>
-                                    <Button Style="{StaticResource SecondaryButton}" Content="放置不编号" Margin="0,0,8,8" Click="BtnPmPlace_Click"/>
-                                    <Button Style="{StaticResource SecondaryButton}" Content="编号预览" Margin="0,0,8,8" Click="BtnPmPreview_Click"/>
-                                    <Button Style="{StaticResource PrimaryButton}" Content="写入轴网编号" Margin="0,0,0,8" Click="BtnPmWrite_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.preview" Style="{StaticResource SecondaryButton}" Content="只读检查" Margin="0,0,8,8" Click="BtnPmInspect_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.points" Style="{StaticResource SecondaryButton}" Content="放置不编号" Margin="0,0,8,8" Click="BtnPmPlace_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.preview" Style="{StaticResource SecondaryButton}" Content="编号预览" Margin="0,0,8,8" Click="BtnPmPreview_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.check" Style="{StaticResource PrimaryButton}" Content="写入轴网编号" Margin="0,0,0,8" Click="BtnPmWrite_Click"/>
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
@@ -534,7 +556,7 @@
                                     </StackPanel>
                                 </Grid>
 
-                                <Button Style="{StaticResource PrimaryButton}" Content="读取并写入 Survey Point 坐标"
+                                <Button AutomationProperties.AutomationId="glyph.survey" Style="{StaticResource PrimaryButton}" Content="读取并写入 Survey Point 坐标"
                                         HorizontalAlignment="Left" Click="BtnScRun_Click"/>
                             </StackPanel>
                         </Border>
@@ -573,7 +595,7 @@
                                     <CheckBox x:Name="ChkTaAutoTag" Style="{StaticResource ToggleSwitch}" Content="为未标记的点位自动补建标记" IsChecked="False" Margin="0,0,0,8"/>
                                 </WrapPanel>
 
-                                <Button Style="{StaticResource PrimaryButton}" Content="自动排布当前视图标记引线"
+                                <Button AutomationProperties.AutomationId="glyph.leader" Style="{StaticResource PrimaryButton}" Content="自动排布当前视图标记引线"
                                         HorizontalAlignment="Left" Click="BtnTaRun_Click"/>
                             </StackPanel>
                         </Border>
@@ -606,7 +628,7 @@
                                     <CheckBox x:Name="ChkSqAvoid" Style="{StaticResource ToggleSwitch}" Content="自动错位避让已有注释与坐标" IsChecked="True" Margin="0,0,0,8"/>
                                 </WrapPanel>
 
-                                <Button Style="{StaticResource PrimaryButton}" Content="框选构件并标注共享坐标"
+                                <Button AutomationProperties.AutomationId="glyph.spot" Style="{StaticResource PrimaryButton}" Content="框选构件并标注共享坐标"
                                         HorizontalAlignment="Left" Click="BtnSqRun_Click"/>
                             </StackPanel>
                         </Border>
@@ -711,28 +733,34 @@
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBox x:Name="TxtVcRftPath" Text=""/>
-                                        <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="浏览..."
+                                        <Button AutomationProperties.AutomationId="glyph.open" Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="浏览..."
                                                 Margin="8,0,0,0" Click="BtnBrowseRft_Click"/>
                                     </Grid>
                                 </Grid>
 
                                 <WrapPanel>
-                                    <Button Style="{StaticResource PrimaryButton}" Content="开始执行空心剪切"
+                                    <Button AutomationProperties.AutomationId="glyph.void" Style="{StaticResource PrimaryButton}" Content="开始执行空心剪切"
                                             Margin="0,0,10,0" Click="BtnVcRun_Click"/>
-                                    <Button Style="{StaticResource SecondaryButton}" Content="取消选定空心剪切"
+                                    <Button AutomationProperties.AutomationId="glyph.undo" Style="{StaticResource SecondaryButton}" Content="取消选定空心剪切"
                                             Click="BtnVcRemove_Click"/>
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
 
                         <!-- 面板 6：创建 · 参数与视图 · 批量创建项目参数 (NEW) -->
-                        <Border x:Name="PanelCreateParam" Style="{StaticResource CardBorder}" Visibility="Collapsed">
+                        <Border x:Name="PanelCreateParam" Style="{StaticResource CardBorder}" Visibility="Visible">
                             <StackPanel>
-                                <TextBlock Style="{StaticResource SectionHeading}" Text="一键批量创建项目参数"/>
-                                <TextBlock Text="仅在当前项目内绑定项目参数，全程使用隔离临时定义并自动恢复原路径，绝不修改 BIM Manager 管控的共享参数文件。"
-                                           Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,12" TextWrapping="Wrap"/>
+                                <DockPanel Margin="0,0,0,12">
+                                    <Rectangle DockPanel.Dock="Right" Width="148" Height="34" VerticalAlignment="Center"
+                                               Margin="16,0,0,0" Fill="{StaticResource Elevation}"/>
+                                    <StackPanel>
+                                        <TextBlock Style="{StaticResource SectionHeading}" Text="批量创建项目参数"/>
+                                        <TextBlock Text="仅绑定当前项目，完成后恢复共享参数文件路径。"
+                                                   Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </DockPanel>
 
-                                <TextBlock Style="{StaticResource FieldLabel}" Text="参数清单（每行一个：参数名, 类型[文本/长度/数值/整数/是否], 实例或类型）"/>
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="参数清单  ·  每行填写参数名、数据类型和实例或类型，用逗号分隔" ToolTip="支持文本、长度、数值、整数和是否" TextWrapping="Wrap"/>
                                 <TextBox x:Name="TxtCpLines" Height="110" AcceptsReturn="True" VerticalContentAlignment="Top"
                                          VerticalScrollBarVisibility="Auto" FontFamily="Consolas, Microsoft YaHei UI"
                                          Text="ASSET_CODE, 文本, 实例&#x0a;MANUFACTURER, 文本, 类型&#x0a;INSTALL_DATE, 文本, 实例" Margin="0,0,0,12"/>
@@ -769,7 +797,7 @@
                                     <CheckBox x:Name="ChkCatDetail" Style="{StaticResource ToggleSwitch}" Content="详图项目" IsChecked="False" Margin="0,0,16,8"/>
                                 </WrapPanel>
 
-                                <Button Style="{StaticResource PrimaryButton}" Content="一键创建项目参数"
+                                <Button AutomationProperties.AutomationId="glyph.parameters" Style="{StaticResource PrimaryButton}" Content="创建项目参数"
                                         HorizontalAlignment="Left" Click="BtnCpRun_Click"/>
                             </StackPanel>
                         </Border>
@@ -847,13 +875,13 @@
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
                                         <ComboBox x:Name="CmbMpCategory" IsEditable="True" DisplayMemberPath="DisplayName"/>
-                                        <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="吸管"
+                                        <Button AutomationProperties.AutomationId="glyph.pick" Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="吸管"
                                                 Padding="10,6" Margin="6,0,0,0" Click="BtnPickMpCat_Click"
                                                 ToolTip="点击 Revit 中任意构件自动填入其类别"/>
                                     </Grid>
                                 </Grid>
 
-                                <Button Style="{StaticResource PrimaryButton}" Content="执行批量改参"
+                                <Button AutomationProperties.AutomationId="glyph.edit" Style="{StaticResource PrimaryButton}" Content="执行批量改参"
                                         HorizontalAlignment="Left" Click="BtnMpRun_Click"/>
                             </StackPanel>
                         </Border>
@@ -887,7 +915,7 @@
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
                                             <ComboBox x:Name="CmbRfCategory" IsEditable="True" DisplayMemberPath="DisplayName"/>
-                                            <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="吸管"
+                                            <Button AutomationProperties.AutomationId="glyph.pick" Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="吸管"
                                                     Padding="10,6" Margin="6,0,0,0" Click="BtnPickRfCat_Click"
                                                     ToolTip="点击 Revit 中任意构件自动填入其类别"/>
                                         </Grid>
@@ -937,9 +965,9 @@
                                           Content="查找替换时忽略大小写" IsChecked="True" Margin="0,0,0,16"/>
 
                                 <WrapPanel>
-                                    <Button Style="{StaticResource SecondaryButton}" Content="预览重命名（不修改模型）"
+                                    <Button AutomationProperties.AutomationId="glyph.preview" Style="{StaticResource SecondaryButton}" Content="预览重命名（不修改模型）"
                                             Margin="0,0,10,0" Click="BtnRfPreview_Click"/>
-                                    <Button Style="{StaticResource PrimaryButton}" Content="执行批量重命名"
+                                    <Button AutomationProperties.AutomationId="glyph.family" Style="{StaticResource PrimaryButton}" Content="执行批量重命名"
                                             Click="BtnRfRun_Click"/>
                                 </WrapPanel>
                             </StackPanel>
@@ -967,7 +995,7 @@
                                         <TextBlock Style="{StaticResource FieldLabel}" Text="基准母图视口对齐（可选）"/>
                                         <ComboBox x:Name="CmbMidpRefSheet" DisplayMemberPath="DisplayName" SelectionChanged="MidpCombo_Changed"/>
                                     </StackPanel>
-                                    <Button Grid.Column="3" Style="{StaticResource SecondaryButton}" Content="导入表格…"
+                                    <Button AutomationProperties.AutomationId="glyph.import" Grid.Column="3" Style="{StaticResource SecondaryButton}" Content="导入表格…"
                                             VerticalAlignment="Bottom" Margin="10,0,0,0" Click="BtnMidpImport_Click"/>
                                 </Grid>
 
@@ -986,9 +1014,9 @@
 
                                 <!-- 第一步按钮：只读生成计划 -->
                                 <WrapPanel Margin="0,0,0,12">
-                                    <Button Style="{StaticResource SecondaryButton}" Content="① 生成执行计划（只读预览）"
+                                    <Button AutomationProperties.AutomationId="glyph.preview" Style="{StaticResource SecondaryButton}" Content="① 生成执行计划（只读预览）"
                                             Margin="0,0,10,6" Click="BtnMidpPreCheck_Click"/>
-                                    <Button x:Name="BtnMidpRun" Style="{StaticResource PrimaryButton}" Content="② 确认审批并执行（单事务）"
+                                    <Button AutomationProperties.AutomationId="glyph.check" x:Name="BtnMidpRun" Style="{StaticResource PrimaryButton}" Content="② 确认审批并执行（单事务）"
                                             IsEnabled="False" Margin="0,0,0,6" Click="BtnMidpRun_Click"/>
                                 </WrapPanel>
 
@@ -1003,9 +1031,9 @@
                                                        FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"
                                                        VerticalAlignment="Center"/>
                                             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
-                                                <Button Style="{StaticResource SecondaryButton}" Content="仅选新建" Padding="9,4" FontSize="11.5" Margin="0,0,6,0" Click="BtnMidpSelectAll_Click"/>
-                                                <Button Style="{StaticResource SecondaryButton}" Content="仅选就绪" Padding="9,4" FontSize="11.5" Margin="0,0,6,0" Click="BtnMidpSelectReady_Click"/>
-                                                <Button Style="{StaticResource SecondaryButton}" Content="取消全选" Padding="9,4" FontSize="11.5" Click="BtnMidpUnselectAll_Click"/>
+                                                <Button AutomationProperties.AutomationId="glyph.new" Style="{StaticResource SecondaryButton}" Content="仅选新建" Padding="9,4" FontSize="11.5" Margin="0,0,6,0" Click="BtnMidpSelectAll_Click"/>
+                                                <Button AutomationProperties.AutomationId="glyph.all" Style="{StaticResource SecondaryButton}" Content="仅选就绪" Padding="9,4" FontSize="11.5" Margin="0,0,6,0" Click="BtnMidpSelectReady_Click"/>
+                                                <Button AutomationProperties.AutomationId="glyph.clear" Style="{StaticResource SecondaryButton}" Content="取消全选" Padding="9,4" FontSize="11.5" Click="BtnMidpUnselectAll_Click"/>
                                             </StackPanel>
                                         </DockPanel>
 
@@ -1016,18 +1044,18 @@
                                                       HeadersVisibility="Column" GridLinesVisibility="Horizontal"
                                                       HorizontalGridLinesBrush="{StaticResource BorderHairline}"
                                                       Background="Transparent" BorderThickness="0"
-                                                      RowBackground="#FFFFFF" AlternatingRowBackground="#F9FAFB"
+                                                      RowBackground="#FFFFFF" AlternatingRowBackground="#EEEEF0"
                                                       Foreground="{StaticResource TextPrimary}" FontSize="11.5"
                                                       SelectionMode="Single" SelectionUnit="FullRow"
                                                       HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
                                                 <DataGrid.ColumnHeaderStyle>
                                                     <Style TargetType="DataGridColumnHeader">
-                                                        <Setter Property="Background" Value="#F3F4F6"/>
-                                                        <Setter Property="Foreground" Value="#4B5563"/>
+                                                        <Setter Property="Background" Value="#F0F0F2"/>
+                                                        <Setter Property="Foreground" Value="#515156"/>
                                                         <Setter Property="FontWeight" Value="SemiBold"/>
                                                         <Setter Property="FontSize" Value="11.5"/>
                                                         <Setter Property="Padding" Value="8,6"/>
-                                                        <Setter Property="BorderBrush" Value="#E5E7EB"/>
+                                                        <Setter Property="BorderBrush" Value="#DFDFE2"/>
                                                         <Setter Property="BorderThickness" Value="0,0,0,1"/>
                                                     </Style>
                                                 </DataGrid.ColumnHeaderStyle>
@@ -1038,8 +1066,8 @@
                                                         <Setter Property="VerticalAlignment" Value="Center"/>
                                                         <Style.Triggers>
                                                             <Trigger Property="IsSelected" Value="True">
-                                                                <Setter Property="Background" Value="#EEF0F3"/>
-                                                                <Setter Property="Foreground" Value="#111827"/>
+                                                                <Setter Property="Background" Value="#EAEAEC"/>
+                                                                <Setter Property="Foreground" Value="#1D1D1F"/>
                                                             </Trigger>
                                                         </Style.Triggers>
                                                     </Style>
@@ -1100,8 +1128,8 @@
                                 </StackPanel>
 
                                 <StackPanel Orientation="Horizontal">
-                                    <Button Style="{StaticResource SecondaryButton}" Content="只读预检交点" Margin="0,0,10,0" Click="BtnMoPreview_Click"/>
-                                    <Button Style="{StaticResource PrimaryButton}" Content="执行批量开洞" Click="BtnMoRun_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.preview" Style="{StaticResource SecondaryButton}" Content="只读预检交点" Margin="0,0,10,0" Click="BtnMoPreview_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.hole" Style="{StaticResource PrimaryButton}" Content="执行批量开洞" Click="BtnMoRun_Click"/>
                                 </StackPanel>
                             </StackPanel>
                         </Border>
@@ -1123,7 +1151,7 @@
                                     <CheckBox x:Name="ChkVaLegends" Style="{StaticResource ToggleSwitch}" Content="对齐相同图例 (Legend)" IsChecked="True"/>
                                 </StackPanel>
 
-                                <Button Style="{StaticResource PrimaryButton}" Content="执行一键对齐" HorizontalAlignment="Left" Click="BtnVaRun_Click"/>
+                                <Button AutomationProperties.AutomationId="glyph.align" Style="{StaticResource PrimaryButton}" Content="执行一键对齐" HorizontalAlignment="Left" Click="BtnVaRun_Click"/>
                             </StackPanel>
                         </Border>
 
@@ -1131,8 +1159,8 @@
                         <StackPanel>
                             <TextBlock Style="{StaticResource SectionHeading}" Text="批量出图   /   PDF + DWG"/>
                             <TextBlock Foreground="{StaticResource TextSecondary}" Margin="0,8,0,16" TextWrapping="Wrap" Text="自由选图跳过 MIDP 核对，适合内部校样。正式发图建议从 MIDP 核对开始，避免把未通过的图纸混入交付包。"/>
-                            <Button HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Margin="0,0,0,10" Click="BtnFreeExport_Click" Content="自由选图并预览文件名 →"/>
-                            <Button HorizontalAlignment="Left" Style="{StaticResource SecondaryButton}" Margin="0,0,0,10" Click="BtnVerify_Click" Content="按 MIDP 核对后发图"/>
+                            <Button AutomationProperties.AutomationId="glyph.publish" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Margin="0,0,0,10" Click="BtnFreeExport_Click" Content="自由选图并预览文件名 →"/>
+                            <Button AutomationProperties.AutomationId="glyph.verify" HorizontalAlignment="Left" Style="{StaticResource SecondaryButton}" Margin="0,0,0,10" Click="BtnVerify_Click" Content="按 MIDP 核对后发图"/>
                         </StackPanel>
                     </Border>
 
@@ -1152,7 +1180,7 @@
                                     <CheckBox x:Name="ChkQaOverflow" Style="{StaticResource ToggleSwitch}" Content="检查视口是否超出图框边界" IsChecked="True"/>
                                 </StackPanel>
 
-                                <Button Style="{StaticResource PrimaryButton}" Content="执行只读体检" HorizontalAlignment="Left" Click="BtnQaRun_Click"/>
+                                <Button AutomationProperties.AutomationId="glyph.qa" Style="{StaticResource PrimaryButton}" Content="执行只读体检" HorizontalAlignment="Left" Click="BtnQaRun_Click"/>
                             </StackPanel>
                         </Border>
 
@@ -1166,7 +1194,7 @@
 
                                 <DockPanel Margin="0,0,0,6">
                                     <TextBlock Style="{StaticResource FieldLabel}" Text="纯数字清单或含 Element ID 标记的 HTML 报告" VerticalAlignment="Center" Margin="0"/>
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="导入 HTML 报告" Padding="10,4" FontSize="11.5" Click="BtnClashImportHtml_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.import" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="导入 HTML 报告" Padding="10,4" FontSize="11.5" Click="BtnClashImportHtml_Click"/>
                                 </DockPanel>
                                 <TextBox x:Name="TxtClashIds" Height="82" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,0,0,12"/>
 
@@ -1192,8 +1220,8 @@
                                 <CheckBox x:Name="ChkClashHideBox" Style="{StaticResource ToggleSwitch}" Content="隐藏剖面框边框线（画面干净方便截图）" IsChecked="True" Margin="0,0,0,14"/>
 
                                 <WrapPanel>
-                                    <Button Style="{StaticResource PrimaryButton}" Content="批量生成 3D 剖切视图" Margin="0,0,10,6" Click="BtnClashCreate_Click"/>
-                                    <Button Style="{StaticResource SecondaryButton}" Content="清理本次创建且未上图的视图…" Margin="0,0,0,6" Click="BtnClashClean_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.clash" Style="{StaticResource PrimaryButton}" Content="批量生成 3D 剖切视图" Margin="0,0,10,6" Click="BtnClashCreate_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.trash" Style="{StaticResource SecondaryButton}" Content="清理本次创建且未上图的视图…" Margin="0,0,0,6" Click="BtnClashClean_Click"/>
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
@@ -1246,8 +1274,8 @@
                                 </Grid>
 
                                 <WrapPanel>
-                                    <Button Style="{StaticResource SecondaryButton}" Content="预览重命名" Margin="0,0,10,6" Click="BtnVrPreview_Click"/>
-                                    <Button Style="{StaticResource PrimaryButton}" Content="执行批量重命名" Margin="0,0,0,6" Click="BtnVrRun_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.preview" Style="{StaticResource SecondaryButton}" Content="预览重命名" Margin="0,0,10,6" Click="BtnVrPreview_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.rename" Style="{StaticResource PrimaryButton}" Content="执行批量重命名" Margin="0,0,0,6" Click="BtnVrRun_Click"/>
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
@@ -1267,7 +1295,7 @@
                                     <CheckBox x:Name="ChkVsLinks" Style="{StaticResource ToggleSwitch}" Content="同步链接显隐覆盖" IsChecked="True"/>
                                 </StackPanel>
 
-                                <Button Style="{StaticResource PrimaryButton}" Content="立即同步到目标视图" HorizontalAlignment="Left" Click="BtnVsRun_Click"/>
+                                <Button AutomationProperties.AutomationId="glyph.sync" Style="{StaticResource PrimaryButton}" Content="立即同步到目标视图" HorizontalAlignment="Left" Click="BtnVsRun_Click"/>
                             </StackPanel>
                         </Border>
 
@@ -1288,15 +1316,15 @@
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
                                     <TextBox x:Name="TxtCloudCustomUrl" Grid.Column="0"/>
-                                    <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="收藏并打开" Margin="8,0,0,0" Click="BtnCloudAdd_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.new" Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="收藏并打开" Margin="8,0,0,0" Click="BtnCloudAdd_Click"/>
                                 </Grid>
 
                                 <DockPanel Margin="0,0,0,6">
                                     <TextBlock Style="{StaticResource FieldLabel}" Text="Downloads 最近下载的 .rfa（选中一键载入）" VerticalAlignment="Center" Margin="0"/>
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="刷新列表" Padding="10,4" FontSize="11.5" Click="BtnCloudRefresh_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.sync" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="刷新列表" Padding="10,4" FontSize="11.5" Click="BtnCloudRefresh_Click"/>
                                 </DockPanel>
                                 <ComboBox x:Name="CmbRecentRfa" Margin="0,0,0,12"/>
-                                <Button Style="{StaticResource PrimaryButton}" Content="一键载入选中 .rfa 到当前项目" HorizontalAlignment="Left" Click="BtnCloudLoadRfa_Click"/>
+                                <Button AutomationProperties.AutomationId="glyph.external" Style="{StaticResource PrimaryButton}" Content="一键载入选中 .rfa 到当前项目" HorizontalAlignment="Left" Click="BtnCloudLoadRfa_Click"/>
                             </StackPanel>
                         </Border>
 
@@ -1304,8 +1332,8 @@
                         <StackPanel>
                             <TextBlock Style="{StaticResource SectionHeading}" Text="按 MIDP 发图"/>
                             <TextBlock Foreground="{StaticResource TextSecondary}" Margin="0,8,0,16" TextWrapping="Wrap" Text="01   选择 XLSX 工作表和模型，确认图号、图名、比例及版本的列映射。&#10;&#10;02   查看差异，打开选中图纸或保存核对报告。仅一致的图纸进入下一步。&#10;&#10;03   复核文件名、格式和输出设置。导出前检查所选图纸，异常时暂停。&#10;&#10;每次输出到独立目录，附发图清单和执行记录。文件不能通过 Revit 撤销。"/>
-                            <Button HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Margin="0,0,0,10" Click="BtnVerify_Click" Content="选择 MIDP 工作簿并核对 →"/>
-                            <Button HorizontalAlignment="Left" Style="{StaticResource SecondaryButton}" Margin="0,0,0,10" Click="BtnGoAlign_Click" Content="先调整视口位置…"/>
+                            <Button AutomationProperties.AutomationId="glyph.verify" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Margin="0,0,0,10" Click="BtnVerify_Click" Content="选择 MIDP 工作簿并核对 →"/>
+                            <Button AutomationProperties.AutomationId="glyph.align" HorizontalAlignment="Left" Style="{StaticResource SecondaryButton}" Margin="0,0,0,10" Click="BtnGoAlign_Click" Content="先调整视口位置…"/>
                         </StackPanel>
                     </Border>
 
@@ -1370,7 +1398,7 @@
                                     <CheckBox x:Name="ChkPeSkipDup" Style="{StaticResource ToggleSwitch}" Content="防重复叠标" IsChecked="True" Margin="0,0,0,6"/>
                                 </WrapPanel>
 
-                                <Button Style="{StaticResource PrimaryButton}" Content="框选 / 预选管线并标记标高" HorizontalAlignment="Left" Click="BtnPeRun_Click"/>
+                                <Button AutomationProperties.AutomationId="glyph.level" Style="{StaticResource PrimaryButton}" Content="框选 / 预选管线并标记标高" HorizontalAlignment="Left" Click="BtnPeRun_Click"/>
                             </StackPanel>
                         </Border>
 
@@ -1414,7 +1442,7 @@
                                     <CheckBox x:Name="ChkQdTotal" Style="{StaticResource ToggleSwitch}" Content="连标附加总长 (≥3项)" IsChecked="False" Margin="0,0,0,6"/>
                                 </WrapPanel>
 
-                                <Button Style="{StaticResource PrimaryButton}" Content="框选 / 预选对象并自动标注尺寸" HorizontalAlignment="Left" Click="BtnQdRun_Click"/>
+                                <Button AutomationProperties.AutomationId="glyph.dim" Style="{StaticResource PrimaryButton}" Content="框选 / 预选对象并自动标注尺寸" HorizontalAlignment="Left" Click="BtnQdRun_Click"/>
                             </StackPanel>
                         </Border>
 
@@ -1430,7 +1458,7 @@
                                 <Border Background="{StaticResource BgSubtle}" CornerRadius="10" Padding="12" Margin="0,0,0,14">
                                     <StackPanel>
                                         <WrapPanel VerticalAlignment="Center">
-                                            <Button Style="{StaticResource PrimaryButton}" Content="吸管：直接点选链接构件并隐藏" Margin="0,0,14,6" Click="BtnLhPickHide_Click"/>
+                                            <Button AutomationProperties.AutomationId="glyph.hide" Style="{StaticResource PrimaryButton}" Content="吸管：直接点选链接构件并隐藏" Margin="0,0,14,6" Click="BtnLhPickHide_Click"/>
                                             <CheckBox x:Name="ChkLhWriteTemplate" Style="{StaticResource ToggleSwitch}"
                                                       Content="视图受样板锁定时，自动写入视图样板" IsChecked="False" VerticalAlignment="Center" Margin="0,0,0,6"/>
                                         </WrapPanel>
@@ -1464,10 +1492,10 @@
                                 </Grid>
 
                                 <WrapPanel Margin="0,0,0,8">
-                                    <Button Style="{StaticResource SecondaryButton}" Content="扫描链接类型" Padding="11,6" Margin="0,0,8,6" Click="BtnLhScan_Click"/>
-                                    <Button Style="{StaticResource SecondaryButton}" Content="全选当前列表" Padding="11,6" Margin="0,0,8,6" Click="BtnLhCheckAll_Click"/>
-                                    <Button Style="{StaticResource SecondaryButton}" Content="清空勾选" Padding="11,6" Margin="0,0,8,6" Click="BtnLhUncheckAll_Click"/>
-                                    <Button Style="{StaticResource PrimaryButton}" Content="隐藏勾选类型" Padding="14,6" Margin="0,0,0,6" Click="BtnLhHideSelected_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.search" Style="{StaticResource SecondaryButton}" Content="扫描链接类型" Padding="11,6" Margin="0,0,8,6" Click="BtnLhScan_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.all" Style="{StaticResource SecondaryButton}" Content="全选当前列表" Padding="11,6" Margin="0,0,8,6" Click="BtnLhCheckAll_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.clear" Style="{StaticResource SecondaryButton}" Content="清空勾选" Padding="11,6" Margin="0,0,8,6" Click="BtnLhUncheckAll_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.hide" Style="{StaticResource PrimaryButton}" Content="隐藏勾选类型" Padding="14,6" Margin="0,0,0,6" Click="BtnLhHideSelected_Click"/>
                                 </WrapPanel>
 
                                 <Border BorderBrush="{StaticResource BorderStrong}" BorderThickness="1" CornerRadius="8" Background="#FFFFFF" Margin="0,0,0,14">
@@ -1488,7 +1516,7 @@
                                 <DockPanel Margin="0,0,0,6">
                                     <TextBlock DockPanel.Dock="Left" Text="当前视图已隐藏的链接类型（免翻 VV 一键恢复）"
                                                FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="刷新列表"
+                                    <Button AutomationProperties.AutomationId="glyph.sync" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="刷新列表"
                                             Padding="10,4" FontSize="11.5" HorizontalAlignment="Right" Click="BtnLhRefreshHidden_Click"/>
                                 </DockPanel>
 
@@ -1507,8 +1535,8 @@
                                 </Border>
 
                                 <WrapPanel>
-                                    <Button Style="{StaticResource SecondaryButton}" Content="恢复勾选显示" Margin="0,0,8,0" Click="BtnLhRestoreSelected_Click"/>
-                                    <Button Style="{StaticResource SecondaryButton}" Content="一键恢复全部隐藏" Click="BtnLhRestoreAll_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.show" Style="{StaticResource SecondaryButton}" Content="恢复勾选显示" Margin="0,0,8,0" Click="BtnLhRestoreSelected_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.undo" Style="{StaticResource SecondaryButton}" Content="一键恢复全部隐藏" Click="BtnLhRestoreAll_Click"/>
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
@@ -1518,7 +1546,7 @@
             </Grid>
 
             <!-- 底部轻状态条 + 可折叠日志抽屉 -->
-            <Border Grid.Row="2" Background="#FFFFFF" BorderBrush="{StaticResource BorderHairline}"
+            <Border Grid.Row="2" Background="{StaticResource Porcelain}" BorderBrush="{StaticResource BorderHairline}"
                     BorderThickness="0,1,0,0" CornerRadius="0,0,14,14" Padding="16,10">
                 <StackPanel>
                     <Grid>
@@ -1529,13 +1557,13 @@
                         </Grid.ColumnDefinitions>
                         <Ellipse x:Name="StatusDot" Width="8" Height="8" Fill="{StaticResource BrandPrimary}"
                                  VerticalAlignment="Center" Margin="0,0,9,0"/>
-                        <TextBlock x:Name="TxtStatus" Grid.Column="1" Text="就绪 · 请从左侧抽屉选择功能开始操作"
+                        <TextBlock x:Name="TxtStatus" Grid.Column="1" Text="就绪"
                                    FontSize="12.5" Foreground="{StaticResource TextPrimary}"
                                    VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                         <StackPanel Grid.Column="2" Orientation="Horizontal">
-                            <Button x:Name="BtnToggleLog" Style="{StaticResource SecondaryButton}" Content="展开明细"
+                            <Button AutomationProperties.AutomationId="glyph.log" x:Name="BtnToggleLog" Style="{StaticResource SecondaryButton}" Content="展开明细"
                                     Padding="10,4" FontSize="11.5" Margin="8,0,0,0" Click="BtnToggleLog_Click"/>
-                            <Button Style="{StaticResource SecondaryButton}" Content="复制"
+                            <Button x:Name="CopyReport" AutomationProperties.AutomationId="glyph.copy" Style="{StaticResource SecondaryButton}" Content="复制"
                                     Padding="10,4" FontSize="11.5" Margin="6,0,0,0" Click="BtnCopyLog_Click"/>
                         </StackPanel>
                     </Grid>

@@ -11,6 +11,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../src/DrawingMarkStudio/Midp/*.cs;../src/DrawingMarkStudio/Exporting/BatchFiles.cs" />
+    <Compile Include="$(UI)/Studio*.cs" />
     <Compile Include="$(UI)/MidpWindow.xaml.cs;$(UI)/BatchExportWindow.xaml.cs" />
     <Page Include="$(UI)/MidpWindow.xaml;$(UI)/BatchExportWindow.xaml;$(UI)/OpenAiTheme.xaml" Link="UI/%(Filename)%(Extension)" />
     <None Update="Demo-MIDP.xlsx" CopyToOutputDirectory="PreserveNewest" />

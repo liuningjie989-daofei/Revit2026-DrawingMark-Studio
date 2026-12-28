@@ -14,6 +14,7 @@ public partial class DeliverBimDockPane : Page, IDockablePaneProvider
     public DeliverBimDockPane()
     {
         InitializeComponent();
+        StudioUi.Attach(this);
     }
 
     public void BindExternalEvent(StudioExternalEventHandler handler, ExternalEvent externalEvent)

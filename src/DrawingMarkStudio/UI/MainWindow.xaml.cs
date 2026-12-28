@@ -50,6 +50,22 @@ public partial class MainWindow : Window
     public MainWindow(UIApplication uiApp, StudioExternalEventHandler handler, ExternalEvent externalEvent, int initialTabIndex)
     {
         InitializeComponent();
+        StudioUi.Attach(this, () =>
+        {
+            VcMode_Changed(this, null!);
+            CmbVcShape_Changed(this, null!);
+            CmbMpMode_Changed(this, null!);
+            CmbRfRule_Changed(this, null!);
+            BtnToggleLog.Content = StudioText.Get(LogDrawer.Visibility == System.Windows.Visibility.Visible ? "收起明细" : "展开明细");
+            if (TxtActiveView.Text.StartsWith("当前视图：") && StudioUi.English)
+                TxtActiveView.Text = "View   /   " + TxtActiveView.Text["当前视图：".Length..];
+            else if (TxtActiveView.Text.StartsWith("View   /   ") && !StudioUi.English)
+                TxtActiveView.Text = "当前视图：" + TxtActiveView.Text["View   /   ".Length..];
+        });
+        // Keep the footer reachable at laptop display scaling without limiting manual resize.
+        var workArea = System.Windows.SystemParameters.WorkArea;
+        Width = Math.Clamp(Width, MinWidth, Math.Max(MinWidth, workArea.Width - 24));
+        Height = Math.Clamp(Height, MinHeight, Math.Max(MinHeight, workArea.Height - 24));
         _handler = handler;
         _externalEvent = externalEvent;
         _settings = UserSettingsService.Load();
@@ -194,7 +210,7 @@ public partial class MainWindow : Window
                 InvalidateMidpPlan();
                 _contextDoc = doc;
             }
-            TxtActiveView.Text = $"当前视图：{uiDoc.ActiveView?.Name ?? "无"}";
+            TxtActiveView.Text = StudioText.Pick("当前视图：", "View   /   ") + (uiDoc.ActiveView?.Name ?? "—");
 
             // Symbols
             var prevId = changedProject ? null : SelectedSymbol?.SymbolId;
@@ -426,6 +442,12 @@ public partial class MainWindow : Window
         PanelPipeElev.Visibility = NavPipeElev.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
         PanelQuickDim.Visibility = NavQuickDim.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
         PanelLinkHide.Visibility = NavLinkHide.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        if (ToolsScroll?.Content is StackPanel panels)
+        {
+            ToolsScroll.ScrollToHome();
+            StudioUi.Reveal(panels.Children.OfType<Border>().FirstOrDefault(b =>
+                b.Visibility == System.Windows.Visibility.Visible && b.Name.StartsWith("Panel", StringComparison.Ordinal)));
+        }
     }
 
     private void CmbPmScope_Changed(object sender, SelectionChangedEventArgs e)
@@ -445,21 +467,21 @@ public partial class MainWindow : Window
             GridVcRegularDims.Visibility = System.Windows.Visibility.Visible;
             PnlVcOutExt.Visibility = System.Windows.Visibility.Visible;
             ChkVcLinkFace.Visibility = System.Windows.Visibility.Visible;
-            TxtVcHint.Text = "步骤：选目标构件 → 点表面；自动复用参数化母族，切完后可在属性栏随时改 Void_Width / Void_Height / Void_Depth。";
+            TxtVcHint.Text = StudioText.Pick("步骤：选目标构件 → 点表面；自动复用参数化母族，切完后可在属性栏随时改 Void_Width / Void_Height / Void_Depth。", "Pick an element, then a face. Adjust Void_Width, Void_Height and Void_Depth in Properties after cutting.");
         }
         else if (ModeVcFlush.IsChecked == true)
         {
             GridVcRegularDims.Visibility = System.Windows.Visibility.Collapsed;
             PnlVcOutExt.Visibility = System.Windows.Visibility.Collapsed;
             ChkVcLinkFace.Visibility = System.Windows.Visibility.Visible;
-            TxtVcHint.Text = "适用场景（如硬质造型嵌入幕墙）：先选要修剪的构件 → 再点幕墙/参考构件的齐平面，自动沿该面切齐突出部分。";
+            TxtVcHint.Text = StudioText.Pick("适用场景（如硬质造型嵌入幕墙）：先选要修剪的构件 → 再点幕墙/参考构件的齐平面，自动沿该面切齐突出部分。", "Pick the element to trim, then the face to trim against.");
         }
         else
         {
             GridVcRegularDims.Visibility = System.Windows.Visibility.Collapsed;
             PnlVcOutExt.Visibility = System.Windows.Visibility.Visible;
             ChkVcLinkFace.Visibility = System.Windows.Visibility.Collapsed;
-            TxtVcHint.Text = "步骤：先在视图中画好闭合模型线/详图线 → 框选该闭合轮廓 → 再选择要剪切的目标构件即可生成异形空心剪切。";
+            TxtVcHint.Text = StudioText.Pick("步骤：先在视图中画好闭合模型线/详图线 → 框选该闭合轮廓 → 再选择要剪切的目标构件即可生成异形空心剪切。", "Draw a closed boundary with model or detail lines, select it and pick the element to cut.");
         }
     }
 
@@ -467,7 +489,7 @@ public partial class MainWindow : Window
     {
         if (LblVcWidth == null || PnlVcHeight == null) return;
         var isCircle = CmbVcShape.SelectedIndex == 1;
-        LblVcWidth.Text = isCircle ? "洞口直径 D (mm)" : "洞口宽度 W (mm)";
+        LblVcWidth.Text = isCircle ? StudioText.Pick("洞口直径 D (mm)","Diameter (mm)") : StudioText.Get("洞口宽度 W (mm)");
         PnlVcHeight.Visibility = isCircle ? System.Windows.Visibility.Collapsed : System.Windows.Visibility.Visible;
     }
 
@@ -477,25 +499,25 @@ public partial class MainWindow : Window
         switch (CmbMpMode.SelectedIndex)
         {
             case 1:
-                LblMpValA.Text = "添加前缀";
-                LblMpValB.Text = "添加后缀";
+                LblMpValA.Text = StudioText.Get("添加前缀");
+                LblMpValB.Text = StudioText.Get("添加后缀");
                 PnlMpValB.Visibility = System.Windows.Visibility.Visible;
                 GridMpSeq.Visibility = System.Windows.Visibility.Collapsed;
                 break;
             case 2:
-                LblMpValA.Text = "查找文字";
-                LblMpValB.Text = "替换为";
+                LblMpValA.Text = StudioText.Get("查找文字");
+                LblMpValB.Text = StudioText.Get("替换为");
                 PnlMpValB.Visibility = System.Windows.Visibility.Visible;
                 GridMpSeq.Visibility = System.Windows.Visibility.Collapsed;
                 break;
             case 3:
-                LblMpValA.Text = "编号前缀 (如 FD-)";
-                LblMpValB.Text = "编号后缀 (可选)";
+                LblMpValA.Text = StudioText.Get("编号前缀 (如 FD-)");
+                LblMpValB.Text = StudioText.Get("编号后缀 (可选)");
                 PnlMpValB.Visibility = System.Windows.Visibility.Visible;
                 GridMpSeq.Visibility = System.Windows.Visibility.Visible;
                 break;
             default:
-                LblMpValA.Text = "写入值";
+                LblMpValA.Text = StudioText.Get("写入值");
                 PnlMpValB.Visibility = System.Windows.Visibility.Collapsed;
                 GridMpSeq.Visibility = System.Windows.Visibility.Collapsed;
                 break;
@@ -554,6 +576,8 @@ public partial class MainWindow : Window
 
         SaveUiSettings();
         _isBusy = true;
+        SetStatus(StudioText.Pick("已提交，等待 Revit 响应…", "Waiting for Revit…"), isError: false);
+        StatusDot.Fill = (System.Windows.Media.Brush)FindResource("ReviewInk");
         if (hideDuringWork) Hide();
 
         var origin = _contextDoc;
@@ -572,7 +596,7 @@ public partial class MainWindow : Window
                     return;
                 }
 
-                Dispatcher.Invoke(() => TxtActiveView.Text = $"当前视图：{uiDoc.ActiveView?.Name ?? "无"}");
+                Dispatcher.Invoke(() => TxtActiveView.Text = StudioText.Pick("当前视图：", "View   /   ") + (uiDoc.ActiveView?.Name ?? "—"));
                 if (!Equals(origin, uiDoc.Document))
                     throw new InvalidOperationException("活动项目已切换，请从功能区重新打开工具并核对输入。");
                 work(uiDoc);
@@ -595,6 +619,8 @@ public partial class MainWindow : Window
                 Dispatcher.Invoke(() =>
                 {
                     _isBusy = false;
+                    if (TxtStatus.Text == StudioText.Pick("已提交，等待 Revit 响应…", "Waiting for Revit…"))
+                        SetStatus(StudioText.Get("就绪"), isError: false);
                     if (hideDuringWork)
                     {
                         Show();
@@ -924,7 +950,7 @@ public partial class MainWindow : Window
                 }
                 ShowResult(res);
                 LogDrawer.Visibility = System.Windows.Visibility.Visible;
-                BtnToggleLog.Content = "收起明细";
+                BtnToggleLog.Content = StudioText.Get("收起明细");
             });
         });
     }
@@ -962,7 +988,7 @@ public partial class MainWindow : Window
                 InvalidateMidpPlan();
                 ShowResult(res);
                 LogDrawer.Visibility = System.Windows.Visibility.Visible;
-                BtnToggleLog.Content = "收起明细";
+                BtnToggleLog.Content = StudioText.Get("收起明细");
             });
         });
     }
@@ -980,13 +1006,13 @@ public partial class MainWindow : Window
         if (LblRfValA == null || LblRfValB == null) return;
         if (CmbRfRule.SelectedIndex == 1)
         {
-            LblRfValA.Text = "查找原字符";
-            LblRfValB.Text = "替换为新字符";
+            LblRfValA.Text = StudioText.Get("查找原字符");
+            LblRfValB.Text = StudioText.Get("替换为新字符");
         }
         else
         {
-            LblRfValA.Text = "添加前缀";
-            LblRfValB.Text = "添加后缀";
+            LblRfValA.Text = StudioText.Get("添加前缀");
+            LblRfValB.Text = StudioText.Get("添加后缀");
         }
     }
 
@@ -1027,7 +1053,7 @@ public partial class MainWindow : Window
                 if (previewOnly && res.Success)
                 {
                     LogDrawer.Visibility = System.Windows.Visibility.Visible;
-                    BtnToggleLog.Content = "收起明细";
+                    BtnToggleLog.Content = StudioText.Get("收起明细");
                 }
             });
         }, hideDuringWork: scope == FamilyRenameScope.FreePickElements);
@@ -1048,19 +1074,22 @@ public partial class MainWindow : Window
     {
         TxtStatus.Text = summary;
         StatusDot.Fill = new SolidColorBrush(isError
-            ? System.Windows.Media.Color.FromRgb(220, 38, 38)
-            : System.Windows.Media.Color.FromRgb(24, 24, 27));
+            ? System.Windows.Media.Color.FromRgb(160, 56, 50)
+            : System.Windows.Media.Color.FromRgb(40, 40, 43));
     }
 
     private void ShowResult(ExecutionResult res)
     {
         SetStatus(res.Summary, !res.Success || res.Issues.Count > 0);
+        if (res.Success && res.Issues.Count == 0)
+            StatusDot.Fill = (System.Windows.Media.Brush)FindResource("PassInk");
+        StudioUi.Reveal(TxtStatus);
         TxtLog.Text = string.Join(Environment.NewLine, res.Logs);
         TxtLog.ScrollToHome();
         if ((!res.Success || res.Issues.Count > 0) && res.Logs.Count > 0)
         {
             LogDrawer.Visibility = System.Windows.Visibility.Visible;
-            BtnToggleLog.Content = "收起明细";
+            BtnToggleLog.Content = StudioText.Get("收起明细");
         }
     }
 
@@ -1068,7 +1097,7 @@ public partial class MainWindow : Window
     {
         var open = LogDrawer.Visibility != System.Windows.Visibility.Visible;
         LogDrawer.Visibility = open ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
-        BtnToggleLog.Content = open ? "收起明细" : "展开明细";
+        BtnToggleLog.Content = StudioText.Get(open ? "收起明细" : "展开明细");
     }
 
     private void BtnCopyLog_Click(object sender, RoutedEventArgs e)
@@ -1076,7 +1105,8 @@ public partial class MainWindow : Window
         if (!string.IsNullOrEmpty(TxtLog.Text))
         {
             Clipboard.SetText(TxtLog.Text);
-            SetStatus("明细日志已复制到剪贴板。", isError: false);
+            StudioUi.Confirm(CopyReport);
+            SetStatus(StudioText.Pick("明细日志已复制到剪贴板。","Details copied."), isError: false);
         }
     }
 
@@ -1172,7 +1202,7 @@ public partial class MainWindow : Window
     private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (ColSidebar == null) return;
-        ColSidebar.Width = ActualWidth < 680 ? new GridLength(176) : new GridLength(222);
+        ColSidebar.Width = ActualWidth < 890 ? new GridLength(218) : new GridLength(248);
     }
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -1218,7 +1248,7 @@ public partial class MainWindow : Window
 
         if (TryJumpLocalKeyword(q))
         {
-            SetStatus($"已直达功能：{q}", isError: false);
+            SetStatus(StudioText.Pick($"已直达功能：{q}", $"Opened {q}"), isError: false);
             return;
         }
 
@@ -1244,6 +1274,21 @@ public partial class MainWindow : Window
     private bool TryJumpLocalKeyword(string q)
     {
         var k = q.ToLowerInvariant();
+        if (StudioUi.English)
+        {
+            var target = new[] { NavCreateParam, NavModifyParam, NavRenameFam, NavViewRename, NavViewSync, NavVoidCut,
+                NavMepOpen, NavCloudFamily, NavPointMark, NavSurveyCoord, NavTagAvoid, NavSpotQuick, NavPipeElev,
+                NavQuickDim, NavVpAlign, NavLinkHide, NavClash3D, NavMidp, NavPublish, NavQa, NavPipeline }
+                .FirstOrDefault(n => n.Content is StackPanel box && box.Children.OfType<TextBlock>()
+                    .Any(label => label.Text.Contains(q, StringComparison.OrdinalIgnoreCase)));
+            if (target != null)
+            {
+                for (DependencyObject? parent = target; parent != null; parent = LogicalTreeHelper.GetParent(parent))
+                    if (parent is Expander section) section.IsExpanded = true;
+                target.IsChecked = true;
+                return true;
+            }
+        }
         if (k.Contains("核对") || k.Contains("检查图号") || k.Contains("xlsx") || k.Contains("交付") ||
             (k.Contains("midp") && !k.Contains("建图")))
         { DrawerDelivery.IsExpanded = true; NavPipeline.IsChecked = true; return true; }
@@ -1420,7 +1465,7 @@ public partial class MainWindow : Window
     {
         var btn = new System.Windows.Controls.Button
         {
-            Content = label + " ↗",
+            Content = label, Tag = StudioIcons.Get("external"),
             ToolTip = $"{tip}\n{url}",
             Style = (Style)FindResource("SecondaryButton"),
             Margin = new Thickness(0, 0, 8, 8),

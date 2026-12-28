@@ -26,6 +26,7 @@ public partial class IdLocatorWindow : Window
     public IdLocatorWindow(StudioExternalEventHandler handler, ExternalEvent externalEvent)
     {
         InitializeComponent();
+        StudioUi.Attach(this);
         _handler = handler;
         _externalEvent = externalEvent;
 
@@ -69,7 +70,7 @@ public partial class IdLocatorWindow : Window
             {
                 Dispatcher.Invoke(() => TxtCurrentDetail.Text = $"执行异常：{ex.Message}");
             }
-        })) TxtCurrentDetail.Text = "Revit 正忙，请稍后重试。";
+        })) TxtCurrentDetail.Text = StudioText.Pick("Revit 正忙，请稍后重试。","Revit is busy. Try again.");
     }
 
     private void BtnReadSelected_Click(object sender, RoutedEventArgs e)
@@ -83,7 +84,7 @@ public partial class IdLocatorWindow : Window
                 Dispatcher.Invoke(() =>
                 {
                     _lastSelectedIdsText = string.Empty;
-                    TxtSelectedInfo.Text = "当前未选中任何构件。";
+                    TxtSelectedInfo.Text = StudioText.Pick("当前未选中任何构件。","No elements selected.");
                 });
                 return;
             }
@@ -111,7 +112,8 @@ public partial class IdLocatorWindow : Window
         if (!string.IsNullOrEmpty(_lastSelectedIdsText))
         {
             Clipboard.SetText(_lastSelectedIdsText);
-            TxtCurrentDetail.Text = "已将当前选中构件的 ID 复制到剪贴板。";
+            StudioUi.Confirm(CopyIds);
+            TxtCurrentDetail.Text = StudioText.Pick("已将当前选中构件的 ID 复制到剪贴板。","Selection IDs copied.");
         }
     }
 
@@ -141,13 +143,14 @@ public partial class IdLocatorWindow : Window
         RefreshListDisplay();
         if (_ids.Count == 0)
         {
-            TxtProgress.Text = "清单：0 个 ID";
-            TxtCurrentDetail.Text = "请粘贴纯数字 ID 列或含 Element ID 标签的文本。";
+            TxtProgress.Text = StudioText.Pick("清单：0 个 ID","0 IDs");
+            TxtCurrentDetail.Text = StudioText.Pick("请粘贴纯数字 ID 列或含 Element ID 标签的文本。","Paste IDs or text with Element ID labels.");
         }
         else
         {
-            TxtProgress.Text = $"清单：共 {_ids.Count} 个 ID";
-            TxtCurrentDetail.Text = $"已提取 {_ids.Count} 个唯一 ID，点击「下一个」开始逐个定位。";
+            StudioUi.Confirm(ParseList);
+            TxtProgress.Text = StudioText.Pick($"清单：共 {_ids.Count} 个 ID",$"{_ids.Count} IDs");
+            TxtCurrentDetail.Text = StudioText.Pick($"已提取 {_ids.Count} 个唯一 ID，点击「下一个」开始逐个定位。",$"{_ids.Count} unique IDs. Click Next to locate.");
         }
     }
 
