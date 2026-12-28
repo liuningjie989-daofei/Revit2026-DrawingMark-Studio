@@ -267,3 +267,32 @@ public sealed class PipelineOptions
     public bool ExportPdf { get; set; } = true;
     public bool ExportDwg { get; set; } = false;
 }
+public sealed class PipeSpotElevOptions
+{
+    public ElementId SpotTypeId { get; set; } = ElementId.InvalidElementId;
+    public bool IncludePipes { get; set; } = true;
+    public bool IncludeDucts { get; set; } = false;
+    public bool IncludeCableTrays { get; set; } = false;
+    public bool SmartSlopeMode { get; set; } = true;
+    public bool MarkStart { get; set; } = true;
+    public bool MarkMiddle { get; set; } = true;
+    public bool MarkEnd { get; set; } = true;
+    public double MinLengthMm { get; set; } = 800.0;
+    public double EndInsetMm { get; set; } = 300.0;
+    public double OffsetMm { get; set; } = 6.0;
+    public double ShoulderMm { get; set; } = 5.0;
+    public bool HasLeader { get; set; } = true;
+    public bool AutoAvoidObstacles { get; set; } = true;
+    public bool PreferUniformDir { get; set; } = true;
+    public bool SkipDuplicateNear { get; set; } = true;
+}
+public sealed class QuickDimOptions
+{
+    public int Mode { get; set; } = 0; // 0=平行连标, 1=自动标最近轴网, 2=指定基准轴网
+    public ElementId DimTypeId { get; set; } = ElementId.InvalidElementId;
+    public bool IncludeLinkedGrids { get; set; } = true;
+    public bool DeviceBidirectional { get; set; } = true;
+    public double OffsetMm { get; set; } = 8.0;
+    public double LayerStepMm { get; set; } = 6.0;
+    public bool AddTotalChain { get; set; } = false;
+}

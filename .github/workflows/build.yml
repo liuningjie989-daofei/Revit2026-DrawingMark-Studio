@@ -1,4 +1,4 @@
-name: Build DeliverBIM v4.1 (Revit 2026)
+name: Build DeliverBIM v4.3 (Revit 2026)
 
 on:
   push:
@@ -37,23 +37,8 @@ jobs:
             & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "installer\DeliverBIM_Setup.iss"
           }
 
-      - name: Package DeliverBIM Portable Zip
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force -Path dist/DrawingMarkStudio | Out-Null
-          Copy-Item "src/DrawingMarkStudio/bin/Release/net8.0-windows/DrawingMarkStudio.dll" "dist/DrawingMarkStudio/"
-          Copy-Item "installer/DeliverBIM.addin" "dist/"
-          Copy-Item "installer/Install_Revit2026.bat" "dist/"
-          Compress-Archive -Path "dist/*" -DestinationPath "DeliverBIM-Revit2026-v4.1.1-Portable.zip" -Force
-
       - name: Upload Graphical Installer (.exe)
         uses: actions/upload-artifact@v4
         with:
-          name: DeliverBIM_Setup_v4.1.1
-          path: dist_installer/DeliverBIM_Setup_v4.1.1.exe
-
-      - name: Upload Portable Zip
-        uses: actions/upload-artifact@v4
-        with:
-          name: DeliverBIM-Revit2026-v4.1.1-Portable
-          path: DeliverBIM-Revit2026-v4.1.1-Portable.zip
+          name: DeliverBIM_Setup_v4.3.0
+          path: dist_installer/DeliverBIM_Setup_v4.3.0.exe

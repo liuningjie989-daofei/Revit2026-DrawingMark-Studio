@@ -50,7 +50,7 @@
                                    Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                         <Border Background="{StaticResource BrandSoftBg}" BorderBrush="{StaticResource BrandSoftBorder}"
                                 BorderThickness="1" CornerRadius="10" Padding="7,1.5" Margin="8,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="v4.1.1 · Revit 2026" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource BrandHover}"/>
+                            <TextBlock Text="v4.3.0 · Revit 2026" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource BrandHover}"/>
                         </Border>
                     </StackPanel>
 
@@ -251,6 +251,22 @@
                                                   Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
                                                   Data="M 3,13 L 3,3 M 3,13 L 13,13 M 6,9 L 11,4"/>
                                             <TextBlock Text="构件坐标快标" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="NavPipeElev" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                                  Data="M 2,11 L 14,11 M 8,11 L 5,6 L 11,6 Z M 8,2 L 8,6"/>
+                                            <TextBlock Text="机电标高快标" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="NavQuickDim" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                                  Data="M 2,8 L 14,8 M 2,4 L 2,12 M 14,4 L 14,12 M 5,6 L 2,8 L 5,10 M 11,6 L 14,8 L 11,10"/>
+                                            <TextBlock Text="快速尺寸定位" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="NavVpAlign" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
@@ -1219,6 +1235,116 @@
                                 </Grid>
 
                                 <Button Style="{StaticResource PrimaryButton}" Content="启动一键交付流水线" HorizontalAlignment="Left" Click="BtnPipeRun_Click"/>
+                            </StackPanel>
+                        </Border>
+
+
+                        <!-- 面板 19：机电管线智能标高快标 -->
+                        <Border x:Name="PanelPipeElev" Style="{StaticResource CardBorder}" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionHeading}" Text="机电管线标高快标（管道 / 风管 / 桥架）"/>
+                                <TextBlock Text="支持平管/坡度管智能区分、短管过滤、防重复叠标及粗略单线视图兼容，自动避让全专业管线与标注。"
+                                           Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,14" TextWrapping="Wrap"/>
+
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="高程点类型（Spot Elevation Type）"/>
+                                <ComboBox x:Name="CmbPeType" DisplayMemberPath="DisplayName" Margin="0,0,0,12"/>
+
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="目标对象类别"/>
+                                <WrapPanel Margin="0,2,0,10">
+                                    <CheckBox x:Name="ChkPePipe" Style="{StaticResource ToggleSwitch}" Content="管道" IsChecked="True" Margin="0,0,16,6"/>
+                                    <CheckBox x:Name="ChkPeDuct" Style="{StaticResource ToggleSwitch}" Content="风管" IsChecked="False" Margin="0,0,16,6"/>
+                                    <CheckBox x:Name="ChkPeTray" Style="{StaticResource ToggleSwitch}" Content="桥架" IsChecked="False" Margin="0,0,0,6"/>
+                                </WrapPanel>
+
+                                <CheckBox x:Name="ChkPeSmartSlope" Style="{StaticResource ToggleSwitch}" Content="智能模式：水平管仅标中点，坡度管自动标两端" IsChecked="True" Margin="0,0,0,8"/>
+
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="手动位置组合（关闭智能模式时生效）"/>
+                                <WrapPanel Margin="0,2,0,10">
+                                    <CheckBox x:Name="ChkPeStart" Style="{StaticResource ToggleSwitch}" Content="起点" IsChecked="True" Margin="0,0,16,6"/>
+                                    <CheckBox x:Name="ChkPeMiddle" Style="{StaticResource ToggleSwitch}" Content="中点" IsChecked="True" Margin="0,0,16,6"/>
+                                    <CheckBox x:Name="ChkPeEnd" Style="{StaticResource ToggleSwitch}" Content="终点" IsChecked="True" Margin="0,0,0,6"/>
+                                </WrapPanel>
+
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="忽略短管(mm)"/>
+                                        <TextBox x:Name="TxtPeMinLen" Text="800"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="端头内缩(mm)"/>
+                                        <TextBox x:Name="TxtPeInset" Text="300"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="引线偏移(mm)"/>
+                                        <TextBox x:Name="TxtPeOffset" Text="6.0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="6">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="水平折弯(mm)"/>
+                                        <TextBox x:Name="TxtPeShoulder" Text="5.0"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <WrapPanel Margin="0,0,0,14">
+                                    <CheckBox x:Name="ChkPeLeader" Style="{StaticResource ToggleSwitch}" Content="带引线" IsChecked="True" Margin="0,0,16,6"/>
+                                    <CheckBox x:Name="ChkPeAvoid" Style="{StaticResource ToggleSwitch}" Content="全专业避让" IsChecked="True" Margin="0,0,16,6"/>
+                                    <CheckBox x:Name="ChkPeUniform" Style="{StaticResource ToggleSwitch}" Content="优先统一朝向" IsChecked="True" Margin="0,0,16,6"/>
+                                    <CheckBox x:Name="ChkPeSkipDup" Style="{StaticResource ToggleSwitch}" Content="防重复叠标" IsChecked="True" Margin="0,0,0,6"/>
+                                </WrapPanel>
+
+                                <Button Style="{StaticResource PrimaryButton}" Content="框选 / 预选管线并标记标高" HorizontalAlignment="Left" Click="BtnPeRun_Click"/>
+                            </StackPanel>
+                        </Border>
+
+
+                        <!-- 面板 20：快速尺寸定位 -->
+                        <Border x:Name="PanelQuickDim" Style="{StaticResource CardBorder}" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionHeading}" Text="快速尺寸定位（管道 / 设备 / 电气 ↔ 轴网）"/>
+                                <TextBlock Text="仅在平行或垂直状态下精准标注，设备默认按几何中心定位，尺寸线全自动偏移错层排布，兼容链接模型轴网。"
+                                           Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,14" TextWrapping="Wrap"/>
+
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="标注模式"/>
+                                <ComboBox x:Name="CmbQdMode" SelectedIndex="0" Margin="0,0,0,12">
+                                    <ComboBoxItem Content="模式 A：平行连标（管对管 / 设备对设备）"/>
+                                    <ComboBoxItem Content="模式 B：自动标最近轴网（管/设备 → 轴网）"/>
+                                    <ComboBoxItem Content="模式 C：指定基准轴网（先选对象再点 1 根轴网）"/>
+                                </ComboBox>
+
+                                <TextBlock Style="{StaticResource FieldLabel}" Text="线性尺寸样式（Dimension Type）"/>
+                                <ComboBox x:Name="CmbQdType" DisplayMemberPath="DisplayName" Margin="0,0,0,12"/>
+
+                                <Grid Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="10"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="自动偏移距离 (mm)"/>
+                                        <TextBox x:Name="TxtQdOffset" Text="8.0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="多层错开步距 (mm)"/>
+                                        <TextBox x:Name="TxtQdLayerStep" Text="6.0"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <WrapPanel Margin="0,0,0,14">
+                                    <CheckBox x:Name="ChkQdLinks" Style="{StaticResource ToggleSwitch}" Content="兼容链接模型轴网" IsChecked="True" Margin="0,0,16,6"/>
+                                    <CheckBox x:Name="ChkQdBiDir" Style="{StaticResource ToggleSwitch}" Content="设备双向标轴网 (X+Y)" IsChecked="True" Margin="0,0,16,6"/>
+                                    <CheckBox x:Name="ChkQdTotal" Style="{StaticResource ToggleSwitch}" Content="连标附加总长 (≥3项)" IsChecked="False" Margin="0,0,0,6"/>
+                                </WrapPanel>
+
+                                <Button Style="{StaticResource PrimaryButton}" Content="框选 / 预选对象并自动标注尺寸" HorizontalAlignment="Left" Click="BtnQdRun_Click"/>
                             </StackPanel>
                         </Border>
 

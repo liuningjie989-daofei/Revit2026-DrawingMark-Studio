@@ -43,6 +43,8 @@ public sealed class AiAssistantService
 - survey_coord (共享坐标回写)
 - tag_avoid (标记引线避让)
 - spot_quick (构件共享坐标快标)
+- pipe_elev (管道两端/中点快速标高)
+- quick_dim (管道/设备与轴网快速尺寸定位)
 - vp_align (视口与图例对齐)
 - midp (MIDP 建图与视图)
 - publish (按 MIDP 批量发图)

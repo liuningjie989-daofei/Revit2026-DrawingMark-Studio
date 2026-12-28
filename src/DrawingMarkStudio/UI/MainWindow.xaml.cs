@@ -39,6 +39,8 @@ public partial class MainWindow : Window
     private readonly CloudFamilyService _cloudService = new();
     private readonly AiAssistantService _aiService = new();
     private readonly PipelineService _pipelineService = new();
+    private readonly PipeSpotElevationService _pipeElevService = new();
+    private readonly QuickDimensionService _quickDimService = new();
     private bool _isSwitchingDrawer;
     private DeliverBimSettings _settings = new();
     private bool _isBusy;
@@ -217,6 +219,12 @@ public partial class MainWindow : Window
             var tpls3d = ClashViewBatchService.Get3DViewTemplates(doc);
             CmbClashTpl.ItemsSource = tpls3d;
             if (CmbClashTpl.SelectedItem == null) CmbClashTpl.SelectedItem = tpls3d.FirstOrDefault();
+            var spotTypes = PipeSpotElevationService.GetSpotElevationTypes(doc);
+            CmbPeType.ItemsSource = spotTypes;
+            if (CmbPeType.SelectedItem == null) CmbPeType.SelectedItem = spotTypes.FirstOrDefault();
+            var dimTypes = QuickDimensionService.GetLinearDimensionTypes(doc);
+            CmbQdType.ItemsSource = dimTypes;
+            if (CmbQdType.SelectedItem == null) CmbQdType.SelectedItem = dimTypes.FirstOrDefault();
             RefreshCloudSitesUi();
             RefreshRecentRfasUi();
 
@@ -351,7 +359,7 @@ public partial class MainWindow : Window
             PanelModifyParam == null || PanelRenameFam == null || PanelMidp == null ||
             PanelMepOpen == null || PanelVpAlign == null || PanelPublish == null || PanelQa == null ||
             PanelClash3D == null || PanelViewRename == null || PanelViewSync == null ||
-            PanelCloudFamily == null || PanelPipeline == null)
+            PanelCloudFamily == null || PanelPipeline == null || PanelPipeElev == null || PanelQuickDim == null)
             return;
 
         var isPm = NavPointMark.IsChecked == true;
@@ -387,6 +395,8 @@ public partial class MainWindow : Window
         PanelViewSync.Visibility = NavViewSync.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
         PanelCloudFamily.Visibility = NavCloudFamily.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
         PanelPipeline.Visibility = NavPipeline.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        PanelPipeElev.Visibility = NavPipeElev.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        PanelQuickDim.Visibility = NavQuickDim.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
     }
 
     private void CmbPmScope_Changed(object sender, SelectionChangedEventArgs e)
@@ -1111,6 +1121,8 @@ public partial class MainWindow : Window
         if (k.Contains("放置") || k.Contains("编号")) { DrawerDrafting.IsExpanded = true; NavPointMark.IsChecked = true; return true; }
         if (k.Contains("回写")) { DrawerDrafting.IsExpanded = true; NavSurveyCoord.IsChecked = true; return true; }
         if (k.Contains("避让")) { DrawerDrafting.IsExpanded = true; NavTagAvoid.IsChecked = true; return true; }
+        if (k.Contains("标高") || k.Contains("高程")) { DrawerDrafting.IsExpanded = true; NavPipeElev.IsChecked = true; return true; }
+        if (k.Contains("尺寸") || k.Contains("距离") || k.Contains("轴网")) { DrawerDrafting.IsExpanded = true; NavQuickDim.IsChecked = true; return true; }
         if (k.Contains("快标")) { DrawerDrafting.IsExpanded = true; NavSpotQuick.IsChecked = true; return true; }
         if (k.Contains("对齐")) { DrawerDrafting.IsExpanded = true; NavVpAlign.IsChecked = true; return true; }
         if (k.Contains("midp")) { DrawerDelivery.IsExpanded = true; NavMidp.IsChecked = true; return true; }
@@ -1137,6 +1149,8 @@ public partial class MainWindow : Window
             case "survey_coord": DrawerDrafting.IsExpanded = true; NavSurveyCoord.IsChecked = true; break;
             case "tag_avoid": DrawerDrafting.IsExpanded = true; NavTagAvoid.IsChecked = true; break;
             case "spot_quick": DrawerDrafting.IsExpanded = true; NavSpotQuick.IsChecked = true; break;
+            case "pipe_elev": DrawerDrafting.IsExpanded = true; NavPipeElev.IsChecked = true; break;
+            case "quick_dim": DrawerDrafting.IsExpanded = true; NavQuickDim.IsChecked = true; break;
             case "vp_align": DrawerDrafting.IsExpanded = true; NavVpAlign.IsChecked = true; break;
             case "midp": DrawerDelivery.IsExpanded = true; NavMidp.IsChecked = true; break;
             case "publish": DrawerDelivery.IsExpanded = true; NavPublish.IsChecked = true; break;
@@ -1340,6 +1354,57 @@ public partial class MainWindow : Window
         DispatchToRevit(uiDoc =>
         {
             var res = _pipelineService.Execute(uiDoc, opt);
+            Dispatcher.Invoke(() => ShowResult(res));
+        });
+    }
+
+
+    // === 机电管线智能标高快标 ===
+    private void BtnPeRun_Click(object sender, RoutedEventArgs e)
+    {
+        var opt = new PipeSpotElevOptions
+        {
+            SpotTypeId = (CmbPeType.SelectedItem as SheetOption)?.SheetId ?? ElementId.InvalidElementId,
+            IncludePipes = ChkPePipe.IsChecked == true,
+            IncludeDucts = ChkPeDuct.IsChecked == true,
+            IncludeCableTrays = ChkPeTray.IsChecked == true,
+            SmartSlopeMode = ChkPeSmartSlope.IsChecked == true,
+            MarkStart = ChkPeStart.IsChecked == true,
+            MarkMiddle = ChkPeMiddle.IsChecked == true,
+            MarkEnd = ChkPeEnd.IsChecked == true,
+            MinLengthMm = ParseD(TxtPeMinLen.Text, 800.0),
+            EndInsetMm = ParseD(TxtPeInset.Text, 300.0),
+            OffsetMm = ParseD(TxtPeOffset.Text, 6.0),
+            ShoulderMm = ParseD(TxtPeShoulder.Text, 5.0),
+            HasLeader = ChkPeLeader.IsChecked == true,
+            AutoAvoidObstacles = ChkPeAvoid.IsChecked == true,
+            PreferUniformDir = ChkPeUniform.IsChecked == true,
+            SkipDuplicateNear = ChkPeSkipDup.IsChecked == true
+        };
+        DispatchToRevit(uiDoc =>
+        {
+            var res = _pipeElevService.Execute(uiDoc, opt);
+            Dispatcher.Invoke(() => ShowResult(res));
+        });
+    }
+
+
+    // === 快速尺寸定位 ===
+    private void BtnQdRun_Click(object sender, RoutedEventArgs e)
+    {
+        var opt = new QuickDimOptions
+        {
+            Mode = CmbQdMode.SelectedIndex,
+            DimTypeId = (CmbQdType.SelectedItem as SheetOption)?.SheetId ?? ElementId.InvalidElementId,
+            IncludeLinkedGrids = ChkQdLinks.IsChecked == true,
+            DeviceBidirectional = ChkQdBiDir.IsChecked == true,
+            OffsetMm = ParseD(TxtQdOffset.Text, 8.0),
+            LayerStepMm = ParseD(TxtQdLayerStep.Text, 6.0),
+            AddTotalChain = ChkQdTotal.IsChecked == true
+        };
+        DispatchToRevit(uiDoc =>
+        {
+            var res = _quickDimService.Execute(uiDoc, opt);
             Dispatcher.Invoke(() => ShowResult(res));
         });
     }
