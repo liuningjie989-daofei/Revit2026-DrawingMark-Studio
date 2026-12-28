@@ -61,6 +61,7 @@ public partial class DeliverBimDockPane : Page, IDockablePaneProvider
     private void BtnPopout_Click(object sender, RoutedEventArgs e) => OpenTab(0);
     private void BtnFavId_Click(object sender, RoutedEventArgs e) => RaiseInRevitContext(uiApp => StudioLauncher.LaunchIdLocator(uiApp));
     private void BtnFavClash_Click(object sender, RoutedEventArgs e) => OpenTab(13);
+    private void BtnFavLinkHide_Click(object sender, RoutedEventArgs e) => OpenTab(20);
     private void BtnFavVoid_Click(object sender, RoutedEventArgs e) => OpenTab(3);
     private void BtnFavCloud_Click(object sender, RoutedEventArgs e) => OpenTab(16);
     private void BtnFavPipeElev_Click(object sender, RoutedEventArgs e) => OpenTab(18);

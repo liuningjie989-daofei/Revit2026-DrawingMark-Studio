@@ -50,7 +50,7 @@
                                    Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                         <Border Background="{StaticResource BrandSoftBg}" BorderBrush="{StaticResource BrandSoftBorder}"
                                 BorderThickness="1" CornerRadius="10" Padding="7,1.5" Margin="8,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="v4.3.4 · Revit 2026" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource BrandHover}"/>
+                            <TextBlock Text="v4.4.0 · Revit 2026" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource BrandHover}"/>
                         </Border>
                     </StackPanel>
 
@@ -148,6 +148,14 @@
                                                   Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
                                                   Data="M 2,12 L 6,8 L 12,2 L 14,4 L 8,10 L 4,14 Z"/>
                                             <TextBlock Text="视图显隐一键刷" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="NavLinkHide" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                                  Data="M 1.5,8 C 3.5,4.2 6,3 8,3 C 10,3 12.5,4.2 14.5,8 C 12.5,11.8 10,13 8,13 C 6,13 3.5,11.8 1.5,8 Z M 2.5,2.5 L 13.5,13.5"/>
+                                            <TextBlock Text="链接按类型隐藏" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="NavClash3D" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
@@ -1362,6 +1370,101 @@
                                 </WrapPanel>
 
                                 <Button Style="{StaticResource PrimaryButton}" Content="框选 / 预选对象并自动标注尺寸" HorizontalAlignment="Left" Click="BtnQdRun_Click"/>
+                            </StackPanel>
+                        </Border>
+
+
+                        <!-- 面板 21：链接模型按类型隐藏 -->
+                        <Border x:Name="PanelLinkHide" Style="{StaticResource CardBorder}" Visibility="Collapsed">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionHeading}" Text="链接模型按类型隐藏（精细替身 EH）"/>
+                                <TextBlock Text="精准隐藏链接模型中的指定「族 : 类型」（如仅隐藏 200mm 墙，不影响 300mm 墙），底层自动维护视图过滤器并支持随时一键恢复。"
+                                           Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,14" TextWrapping="Wrap"/>
+
+                                <!-- 吸管一键直点隐藏 + 视图样板开关 -->
+                                <Border Background="{StaticResource BgSubtle}" CornerRadius="10" Padding="12" Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <WrapPanel VerticalAlignment="Center">
+                                            <Button Style="{StaticResource PrimaryButton}" Content="吸管：直接点选链接构件并隐藏" Margin="0,0,14,6" Click="BtnLhPickHide_Click"/>
+                                            <CheckBox x:Name="ChkLhWriteTemplate" Style="{StaticResource ToggleSwitch}"
+                                                      Content="视图受样板锁定时，自动写入视图样板" IsChecked="False" VerticalAlignment="Center" Margin="0,0,0,6"/>
+                                        </WrapPanel>
+                                        <TextBlock Text="提示：点击吸管后直接单击视图中任意链接构件（无需按 Tab），自动按「类别 + 族 + 类型」隐藏；若当前视图由样板锁定且不想改全局样板，保持右侧开关关闭即可。"
+                                                   Foreground="{StaticResource TextMuted}" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- 批量扫描与勾选隐藏 -->
+                                <TextBlock Text="按链接与类别批量筛选隐藏" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" Margin="0,0,0,8"/>
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="1.2*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="0.9*"/>
+                                        <ColumnDefinition Width="8"/>
+                                        <ColumnDefinition Width="1.0*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="目标链接模型"/>
+                                        <ComboBox x:Name="CmbLhLink" DisplayMemberPath="DisplayName"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="类别筛选"/>
+                                        <ComboBox x:Name="CmbLhCategory" SelectionChanged="CmbLhCategory_Changed"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="4">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="搜索关键词（如 200）"/>
+                                        <TextBox x:Name="TxtLhSearch" Text="" TextChanged="TxtLhSearch_TextChanged"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <WrapPanel Margin="0,0,0,8">
+                                    <Button Style="{StaticResource SecondaryButton}" Content="扫描链接类型" Padding="11,6" Margin="0,0,8,6" Click="BtnLhScan_Click"/>
+                                    <Button Style="{StaticResource SecondaryButton}" Content="全选当前列表" Padding="11,6" Margin="0,0,8,6" Click="BtnLhCheckAll_Click"/>
+                                    <Button Style="{StaticResource SecondaryButton}" Content="清空勾选" Padding="11,6" Margin="0,0,8,6" Click="BtnLhUncheckAll_Click"/>
+                                    <Button Style="{StaticResource PrimaryButton}" Content="隐藏勾选类型" Padding="14,6" Margin="0,0,0,6" Click="BtnLhHideSelected_Click"/>
+                                </WrapPanel>
+
+                                <Border BorderBrush="{StaticResource BorderStrong}" BorderThickness="1" CornerRadius="8" Background="#FFFFFF" Margin="0,0,0,14">
+                                    <ListBox x:Name="LstLhTypes" Height="155" BorderThickness="0" Background="Transparent" Padding="4"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                                          Content="{Binding DisplayText}"
+                                                          Foreground="{StaticResource TextPrimary}"
+                                                          FontSize="12" Padding="4,3" Margin="2,1"/>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Border>
+
+                                <!-- 当前视图已隐藏列表 + 一键恢复 -->
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBlock DockPanel.Dock="Left" Text="当前视图已隐藏的链接类型（免翻 VV 一键恢复）"
+                                               FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="刷新列表"
+                                            Padding="10,4" FontSize="11.5" HorizontalAlignment="Right" Click="BtnLhRefreshHidden_Click"/>
+                                </DockPanel>
+
+                                <Border BorderBrush="{StaticResource BorderStrong}" BorderThickness="1" CornerRadius="8" Background="#FFFFFF" Margin="0,0,0,10">
+                                    <ListBox x:Name="LstLhHidden" Height="110" BorderThickness="0" Background="Transparent" Padding="4"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}"
+                                                          Content="{Binding DisplayText}"
+                                                          Foreground="{StaticResource TextPrimary}"
+                                                          FontSize="12" Padding="4,3" Margin="2,1"/>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Border>
+
+                                <WrapPanel>
+                                    <Button Style="{StaticResource SecondaryButton}" Content="恢复勾选显示" Margin="0,0,8,0" Click="BtnLhRestoreSelected_Click"/>
+                                    <Button Style="{StaticResource SecondaryButton}" Content="一键恢复全部隐藏" Click="BtnLhRestoreAll_Click"/>
+                                </WrapPanel>
                             </StackPanel>
                         </Border>
 

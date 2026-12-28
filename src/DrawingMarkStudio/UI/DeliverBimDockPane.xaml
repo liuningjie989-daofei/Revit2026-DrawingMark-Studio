@@ -23,7 +23,7 @@
                             </Canvas>
                         </Border>
                         <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="DeliverBIM v4.3.4" FontSize="12.5" FontWeight="Bold" Foreground="#111827" TextWrapping="Wrap"/>
+                            <TextBlock Text="DeliverBIM v4.4.0" FontSize="12.5" FontWeight="Bold" Foreground="#111827" TextWrapping="Wrap"/>
                             <TextBlock Text="建筑美学 · 可停靠侧边工作台" FontSize="10.5" Foreground="#6B7280" TextWrapping="Wrap" Margin="0,2,0,0"/>
                         </StackPanel>
                     </DockPanel>
@@ -39,6 +39,7 @@
                     <WrapPanel>
                         <Button Style="{StaticResource SecondaryButton}" Content="ID 定位浮窗" Margin="0,0,6,6" Padding="9,5" FontSize="12" Click="BtnFavId_Click"/>
                         <Button Style="{StaticResource SecondaryButton}" Content="碰撞 3D 视图" Margin="0,0,6,6" Padding="9,5" FontSize="12" Click="BtnFavClash_Click"/>
+                        <Button Style="{StaticResource SecondaryButton}" Content="链接按类型隐藏" Margin="0,0,6,6" Padding="9,5" FontSize="12" Click="BtnFavLinkHide_Click"/>
                         <Button Style="{StaticResource SecondaryButton}" Content="机电标高快标" Margin="0,0,6,6" Padding="9,5" FontSize="12" Click="BtnFavPipeElev_Click"/>
                         <Button Style="{StaticResource SecondaryButton}" Content="快速尺寸定位" Margin="0,0,6,6" Padding="9,5" FontSize="12" Click="BtnFavQuickDim_Click"/>
                         <Button Style="{StaticResource SecondaryButton}" Content="族空心剪切" Margin="0,0,6,6" Padding="9,5" FontSize="12" Click="BtnFavVoid_Click"/>

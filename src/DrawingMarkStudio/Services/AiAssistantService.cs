@@ -34,6 +34,7 @@ public sealed class AiAssistantService
 - rename_fam (批量重命名族/类型)
 - rename_view (批量重命名视图/图纸)
 - view_sync (视图过滤器与链接显隐刷)
+- link_hide (链接模型按类型精准隐藏/恢复)
 - clash_3d (碰撞 ID 批量生成 3D 剖切视图)
 - id_locator (打开 ID 定位浮窗)
 - void_cut (族空心剪切)
