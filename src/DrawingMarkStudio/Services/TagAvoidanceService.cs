@@ -42,6 +42,9 @@ public sealed class TagAvoidanceService
 
     public ExecutionResult Execute(UIDocument uiDoc, TagAvoidanceOptions options)
     {
+        if (!double.IsFinite(options.OffsetMm) || !double.IsFinite(options.MaxReachMm) ||
+            options.OffsetMm <= 0 || options.MaxReachMm < Math.Max(4.5, options.OffsetMm))
+            return new ExecutionResult { Success = false, Summary = "偏移必须为正，最大伸距应至少为偏移距离且不小于 4.5 mm。" };
         var doc = uiDoc.Document;
         var view = uiDoc.ActiveView;
         if (view == null || view.IsTemplate)
@@ -339,7 +342,8 @@ public sealed class TagAvoidanceService
                 var avgAy = compV.Average(r => r.Anchor.Y);
                 var totalH = (compV.Count - 1) * rowStep;
 
-                var offCands = new[] { options.OffsetMm, options.OffsetMm + 3.5, options.OffsetMm + 7.5, Math.Max(options.MaxReachMm, options.OffsetMm + 11.0) };
+                var offCands = new[] { options.OffsetMm, options.OffsetMm + 3.5, options.OffsetMm + 7.5, options.MaxReachMm }
+                    .Where(x => x <= options.MaxReachMm).Distinct().ToArray();
                 var yShifts = new[] { 0.0, 1.0, -1.0, 2.0, -2.0, 3.5, -3.5, 5.0, -5.0 };
 
                 List<PlacementChoice>? bestPlan = null;

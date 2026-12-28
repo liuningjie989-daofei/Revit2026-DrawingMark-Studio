@@ -8,7 +8,7 @@ namespace DrawingMarkStudio;
 
 public sealed class App : IExternalApplication
 {
-    private const string TabName = "DeliverBIM";
+    private const string TabName = "DeliverBIM V1";
 
     internal static UI.DeliverBimDockPane? DockPaneInstance { get; private set; }
     internal static Commands.StudioExternalEventHandler? DockHandler { get; private set; }
@@ -34,15 +34,20 @@ public sealed class App : IExternalApplication
 
             DockPaneInstance = new UI.DeliverBimDockPane();
             DockPaneInstance.BindExternalEvent(DockHandler, DockExternalEvent);
-            application.RegisterDockablePane(UI.DeliverBimDockPane.PaneId, "DeliverBIM 工作台", DockPaneInstance);
+            application.RegisterDockablePane(UI.DeliverBimDockPane.PaneId, "DeliverBIM V1.0 工作台", DockPaneInstance);
         }
-        catch { /* Already registered */ }
+        catch (Exception ex)
+        {
+            TaskDialog.Show("DeliverBIM V1.0", "工作台初始化失败，请检查插件加载情况。\n" + ex.Message);
+            return Result.Failed;
+        }
 
         var asmPath = Assembly.GetExecutingAssembly().Location;
-        var generalPanel = application.CreateRibbonPanel(TabName, "通用工具");
-        var modelPanel = application.CreateRibbonPanel(TabName, "模型工具");
-        var draftingPanel = application.CreateRibbonPanel(TabName, "出图");
-        var deliveryPanel = application.CreateRibbonPanel(TabName, "项目交付");
+        var generalPanel = application.CreateRibbonPanel(TabName, "创建 · Create");
+        var modelPanel = generalPanel;
+        var coordPanel = application.CreateRibbonPanel(TabName, "协调 · Coordinate");
+        var draftingPanel = generalPanel;
+        var deliveryPanel = application.CreateRibbonPanel(TabName, "交付 · Deliver");
 
         // 1. 通用工具
         AddButton(generalPanel, "DeliverBIM_DockPane", "侧边\n工作台",
@@ -53,7 +58,7 @@ public sealed class App : IExternalApplication
             asmPath, "DrawingMarkStudio.Commands.GeneralParamCommand",
             "一键批量创建项目参数、批量修改参数、批量重命名族与类型。", "list");
 
-        AddButton(generalPanel, "DeliverBIM_IdLocator", "ID 定位\n浮窗",
+        AddButton(coordPanel, "DeliverBIM_IdLocator", "ID 定位\n浮窗",
             asmPath, "DrawingMarkStudio.Commands.IdLocatorCommand",
             "弹出独立轻便浮窗：读取选中构件 ID，或粘贴 Navisworks/Excel ID 清单逐个定位排查。", "search");
 
@@ -73,7 +78,7 @@ public sealed class App : IExternalApplication
 
         AddButton(draftingPanel, "DeliverBIM_TagAvoid", "标记引线\n避让",
             asmPath, "DrawingMarkStudio.Commands.TagAvoidanceCommand",
-            "自动排布点位标记，45°/90° 无碰撞、零锐角避让文字与管线。", "leader");
+            "自动排布点位标记，尝试按 45°/90° 避让文字与管线，请复核。", "leader");
 
         AddButton(draftingPanel, "DeliverBIM_SpotQuick", "构件坐标\n快标",
             asmPath, "DrawingMarkStudio.Commands.SpotQuickCommand",
@@ -84,6 +89,11 @@ public sealed class App : IExternalApplication
             asmPath, "DrawingMarkStudio.Commands.MidpDeliveryCommand",
             "粘贴或导入 MIDP 表格，一键批量生成视图、图框并回填图纸元数据。", "sheet");
 
+        AddButton(coordPanel, "Clash", "碰撞\n剖切", asmPath, "DrawingMarkStudio.Commands.ClashCommand", "按构件 ID 生成定位视图。", "cube");
+        AddButton(coordPanel, "Links", "链接\n显隐", asmPath, "DrawingMarkStudio.Commands.LinkVisibilityCommand", "按类型控制链接显示。", "search");
+        AddButton(deliveryPanel, "Audit", "MIDP\n核对", asmPath, "DrawingMarkStudio.Commands.MidpCommand", "选择 XLSX，核对当前模型图纸，仅传递一致项到导出。", "search");
+        AddButton(deliveryPanel, "Qa", "项目\n体检", asmPath, "DrawingMarkStudio.Commands.TeamQaCommand", "扫描图纸必填项、视口、CAD 和链接。", "list");
+        AddButton(deliveryPanel, "Export", "PDF / DWG\n自由选图", asmPath, "DrawingMarkStudio.Commands.BatchExportCommand", "不经 MIDP 筛选，手动选图并生成批次清单。", "sheet");
         return Result.Succeeded;
     }
 
@@ -97,7 +107,7 @@ public sealed class App : IExternalApplication
 
     private static void AddButton(RibbonPanel panel, string name, string text, string asmPath, string className, string tooltip, string iconKind)
     {
-        var data = new PushButtonData(name, text, asmPath, className)
+        var data = new PushButtonData("V1_" + name, text, asmPath, className)
         {
             ToolTip = tooltip,
             LargeImage = RenderVectorIcon(32, iconKind),

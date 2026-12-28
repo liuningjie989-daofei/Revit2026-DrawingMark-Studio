@@ -168,9 +168,11 @@ public sealed class GeneralParamToolsService
             tr.Start();
             foreach (var el in elements)
             {
-                var p = el.LookupParameter(options.ParameterName);
+                var matches = el.GetParameters(options.ParameterName);
+                var p = matches.Count == 1 ? matches[0] : null;
                 if (p == null || p.IsReadOnly)
                 {
+                    logs.Add($"ID {el.Id.Value} 跳过（参数缺失、重名或只读）");
                     skipped++;
                     continue;
                 }
@@ -191,7 +193,7 @@ public sealed class GeneralParamToolsService
                 {
                     updated++;
                     if (options.Mode == BatchModifyMode.SequentialNumber) seq++;
-                    logs.Add($"ID {el.Id.Value} ({el.Name}) → {targetVal}");
+                    logs.Add($"ID {el.Id.Value} ({el.Name})  {curText} → {targetVal}");
                 }
                 else
                 {
@@ -199,7 +201,27 @@ public sealed class GeneralParamToolsService
                     logs.Add($"ID {el.Id.Value} 写入失败（值与参数类型不匹配）");
                 }
             }
-            tr.Commit();
+            if (updated == 0)
+            {
+                tr.RollBack();
+                return new ExecutionResult { Success = false, Summary = "没有可提交的参数修改。", Logs = logs };
+            }
+            var review = new TaskDialog("批量改参复核")
+            {
+                MainInstruction = $"确认在 {doc.Title} 提交 {updated} 项「{options.ParameterName}」更改？",
+                MainContent = $"跳过或失败 {skipped} 项。选择否将回滚整批修改。\n" +
+                    string.Join("\n", logs.Where(l => l.Contains(" → ")).Take(8)),
+                ExpandedContent = string.Join("\n", logs.Take(100)),
+                CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
+                DefaultButton = TaskDialogResult.No
+            };
+            if (review.Show() != TaskDialogResult.Yes)
+            {
+                tr.RollBack();
+                return new ExecutionResult { Summary = "已取消整批参数修改，未提交。" };
+            }
+            if (tr.Commit() != TransactionStatus.Committed)
+                return new ExecutionResult { Summary = "参数事务未提交，请复核模型。" };
         }
 
         var summary = $"批量改参完成（{options.ParameterName}）：成功 {updated} 个，跳过/失败 {skipped} 个。";
@@ -219,7 +241,10 @@ public sealed class GeneralParamToolsService
                     return int.TryParse(val, out var iv) && p.Set(iv);
                 case StorageType.Double:
                     if (!double.TryParse(val, NumberStyles.Float, CultureInfo.InvariantCulture, out var dv)) return false;
-                    if (p.Definition?.GetDataType() == SpecTypeId.Length)
+                    if (!double.IsFinite(dv)) return false;
+                    var spec = p.Definition?.GetDataType();
+                    if (spec != SpecTypeId.Length && spec != SpecTypeId.Number) return false;
+                    if (spec == SpecTypeId.Length)
                         dv = UnitUtils.ConvertToInternalUnits(dv, UnitTypeId.Millimeters);
                     return p.Set(dv);
                 default:

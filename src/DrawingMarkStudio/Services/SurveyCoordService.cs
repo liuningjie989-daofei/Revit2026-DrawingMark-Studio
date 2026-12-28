@@ -90,20 +90,24 @@ public sealed class SurveyCoordService
             tr.Start();
             foreach (var r in records)
             {
+                using var pair = new SubTransaction(doc);
+                pair.Start();
                 var okE = WriteCoordParam(r.PE, r.EFeet, r.EVal, options.Decimals);
                 var okN = WriteCoordParam(r.PN, r.NFeet, r.NVal, options.Decimals);
-                if (okE && okN)
+                if (okE && okN && pair.Commit() == TransactionStatus.Committed)
                 {
                     updated++;
                     logs.Add($"{(string.IsNullOrEmpty(r.Mark) ? "(无编号)" : r.Mark)}  |  E: {r.EVal.ToString($"F{options.Decimals}", CultureInfo.InvariantCulture)}  |  N: {r.NVal.ToString($"F{options.Decimals}", CultureInfo.InvariantCulture)}");
                 }
                 else
                 {
+                    if (pair.GetStatus() == TransactionStatus.Started) pair.RollBack();
                     failed++;
                     logs.Add($"{(string.IsNullOrEmpty(r.Mark) ? "(无编号)" : r.Mark)}  |  写入失败（参数只读或类型不兼容）");
                 }
             }
-            tr.Commit();
+            if (tr.Commit() != TransactionStatus.Committed)
+                return new ExecutionResult { Success = false, Summary = "坐标事务未提交，请复核模型。" };
         }
 
         var scopeText = options.ActiveViewOnly ? "当前视图" : "整个项目";

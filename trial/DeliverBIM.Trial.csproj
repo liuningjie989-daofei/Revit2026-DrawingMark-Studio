@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>DeliverBIM.Trial</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>DrawingMarkStudio</RootNamespace>
+    <Nullable>enable</Nullable>
+    <UI>../src/DrawingMarkStudio/UI</UI>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../src/DrawingMarkStudio/Midp/*.cs;../src/DrawingMarkStudio/Exporting/BatchFiles.cs" />
+    <Compile Include="$(UI)/MidpWindow.xaml.cs;$(UI)/BatchExportWindow.xaml.cs" />
+    <Page Include="$(UI)/MidpWindow.xaml;$(UI)/BatchExportWindow.xaml;$(UI)/OpenAiTheme.xaml" Link="UI/%(Filename)%(Extension)" />
+    <None Update="Demo-MIDP.xlsx" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

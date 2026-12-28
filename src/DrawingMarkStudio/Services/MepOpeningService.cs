@@ -106,6 +106,15 @@ public sealed class MepOpeningService
             return new ExecutionResult { Success = true, Summary = "未检测到需要开洞的穿墙/穿板交点。", Logs = logs };
 
         int okWall = 0, okFloor = 0, fail = 0;
+        var confirm = new TaskDialog("开洞前复核")
+        {
+            MainInstruction = $"检测到穿墙 {wallHits.Count} 处、穿板 {floorHits.Count} 处，继续在模型内开洞？",
+            MainContent = "结果为几何初筛，请先复核洞口范围和结构条件。未确认时选择否。",
+            CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
+            DefaultButton = TaskDialogResult.No
+        };
+        if (confirm.Show() != TaskDialogResult.Yes)
+            return new ExecutionResult { Summary = "已取消，模型未修改。", Logs = logs };
         using var tx = new Transaction(doc, "DeliverBIM - 机电穿墙/板自动开洞");
         tx.Start();
 
@@ -148,7 +157,8 @@ public sealed class MepOpeningService
             }
         }
 
-        tx.Commit();
+        if (tx.Commit() != TransactionStatus.Committed)
+            return new ExecutionResult { Success = false, Summary = "开洞事务未提交。" };
         return new ExecutionResult
         {
             Success = true,

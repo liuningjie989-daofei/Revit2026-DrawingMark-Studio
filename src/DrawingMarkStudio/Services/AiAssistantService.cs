@@ -50,7 +50,7 @@ public sealed class AiAssistantService
 - midp (MIDP 建图与视图)
 - publish (按 MIDP 批量发图)
 - qa (发图前只读体检)
-- pipeline (一键发图流水线)
+- pipeline (MIDP 核对与发图)
 """;
 
         var payload = new

@@ -158,3 +158,24 @@ public sealed class ToggleDockPaneCommand : IExternalCommand
         return Result.Succeeded;
     }
 }
+
+[Transaction(TransactionMode.Manual)]
+public sealed class ClashCommand : IExternalCommand
+{
+    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        => StudioLauncher.Launch(commandData, 13);
+}
+
+[Transaction(TransactionMode.Manual)]
+public sealed class LinkVisibilityCommand : IExternalCommand
+{
+    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        => StudioLauncher.Launch(commandData, 20);
+}
+
+[Transaction(TransactionMode.Manual)]
+public sealed class TeamQaCommand : IExternalCommand
+{
+    public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
+        => StudioLauncher.Launch(commandData, 12);
+}

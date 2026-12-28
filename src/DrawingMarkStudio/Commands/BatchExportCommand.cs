@@ -66,7 +66,16 @@ public sealed class BatchExportCommand : IExternalCommand
         var window = new BatchExportWindow(doc.Title, printable, eligible.Count - printable.Count,
             findings != null, s => findings != null || selected.Contains(views[s].Id),
             ExportPDFSettings.ListNames(doc), BaseExportOptions.GetPredefinedSetupNames(doc),
-            job => Export(doc, views[job.Sheet], job));
+            job => Export(doc, views[job.Sheet], job),
+            findings == null ? null : chosen =>
+            {
+                var ids = chosen.Select(sheet => views[sheet].Id).ToHashSet();
+                var qa = new Services.DeliveryQaService().Execute(ui, new Models.DeliveryQaOptions
+                {
+                    CheckImportedCad = false, CheckUnloadedLinks = false
+                }, ids);
+                return qa.Issues.ToList();
+            });
         if (owner != null) window.Owner = owner;
         else new WindowInteropHelper(window).Owner = app.MainWindowHandle;
         window.ShowDialog();

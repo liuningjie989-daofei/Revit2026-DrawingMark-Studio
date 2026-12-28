@@ -11,7 +11,11 @@ public sealed class MidpCommand : IExternalCommand
 {
     public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements)
     {
-        var app = commandData.Application;
+        return Show(commandData.Application, ref message);
+    }
+
+    internal static Result Show(UIApplication app, ref string message)
+    {
         var ui = app.ActiveUIDocument;
         if (ui == null || ui.Document.IsFamilyDocument)
         {
@@ -35,7 +39,7 @@ public sealed class MidpCommand : IExternalCommand
             window.PublishRequested += findings => BatchExportCommand.Show(app, sheets, window, findings);
             window.ShowDialog();
             if (window.OpenSheet is { } number)
-                ui.RequestViewChange(sheets.First(s => s.Data.Number == number).View);
+                ui.RequestViewChange(sheets.First(s => ReferenceEquals(s.Data, number)).View);
             return Result.Succeeded;
         }
         catch (Exception ex)

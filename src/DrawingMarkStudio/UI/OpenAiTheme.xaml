@@ -13,11 +13,11 @@
     <SolidColorBrush x:Key="TextSecondary" Color="#4B5563"/>
     <SolidColorBrush x:Key="TextMuted" Color="#6B7280"/>
 
-    <SolidColorBrush x:Key="BrandPrimary" Color="#18181B"/>
-    <SolidColorBrush x:Key="BrandHover" Color="#27272A"/>
-    <SolidColorBrush x:Key="BrandPressed" Color="#09090B"/>
+    <SolidColorBrush x:Key="BrandPrimary" Color="#11685E"/>
+    <SolidColorBrush x:Key="BrandHover" Color="#0C554E"/>
+    <SolidColorBrush x:Key="BrandPressed" Color="#083E39"/>
     <SolidColorBrush x:Key="BrandSoftBg" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="BrandSoftBorder" Color="#D4D4D8"/>
+    <SolidColorBrush x:Key="BrandSoftBorder" Color="#AFD4CA"/>
 
     <DropShadowEffect x:Key="CardShadow" BlurRadius="16" ShadowDepth="2" Direction="270" Color="#000000" Opacity="0.06"/>
     <DropShadowEffect x:Key="WindowShadow" BlurRadius="26" ShadowDepth="6" Direction="270" Color="#000000" Opacity="0.16"/>

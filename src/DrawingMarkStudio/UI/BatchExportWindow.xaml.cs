@@ -37,12 +37,15 @@ public partial class BatchExportWindow : Window
 
     private readonly List<Entry> _rows;
     private readonly Func<ExportJob, bool> _export;
+    private readonly Func<IReadOnlyList<ProjectSheet>, List<string>>? _preflight;
     private bool _selecting, _busy, _stop;
 
     public BatchExportWindow(string project, IReadOnlyList<ProjectSheet> sheets, int excluded, bool checkedOnly,
-        Func<ProjectSheet, bool> selected, IEnumerable<string> pdf, IEnumerable<string> dwg, Func<ExportJob, bool> export)
+        Func<ProjectSheet, bool> selected, IEnumerable<string> pdf, IEnumerable<string> dwg, Func<ExportJob, bool> export,
+        Func<IReadOnlyList<ProjectSheet>, List<string>>? preflight = null)
     {
         _export = export;
+        _preflight = preflight;
         _rows = sheets.Select(s => new Entry(s, selected(s))).ToList();
         InitializeComponent();
         Scope.Text = $"{project}   ·   {(checkedOnly ? "MIDP 一致项" : "项目图纸 · 未经过本次 MIDP 核对")}   ·   {_rows.Count} 张可打印" +
@@ -143,12 +146,21 @@ public partial class BatchExportWindow : Window
         Progress.Visibility = Stop.Visibility = Visibility.Visible;
         try
         {
+            var issues = _preflight?.Invoke(chosen) ?? new List<string>();
+            if (issues.Count > 0)
+            {
+                Status.Text = $"选中图纸体检发现 {issues.Count} 项问题。可在项目体检中查看详情。";
+                var details = string.Join("\n", issues.Take(8));
+                if (MessageBox.Show(this, $"{Status.Text}\n{details}\n\n仍要导出并记录这些例外吗？",
+                    "发图前确认", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)
+                    != MessageBoxResult.Yes) return;
+            }
             var report = BatchFiles.Write(ParentFolder.Text, chosen, (SheetNaming)Naming.SelectedIndex,
-                formats, _export, BeforeFile);
+                formats, _export, BeforeFile, _preflight != null, issues);
             Status.Text = $"{(report.Stopped ? "已停止" : "导出结束")}   ·   成功 {report.Success}，失败 {report.Failed}，" +
                 $"未完成 {report.Total - report.Success - report.Failed}\n{report.Directory}";
-            MessageBox.Show(this, Status.Text + "\n详细结果见「导出记录.txt」。", "批量导出", MessageBoxButton.OK,
-                report.Failed == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+            MessageBox.Show(this, Status.Text + "\n详见导出记录与 Transmittal.csv。", "批量导出", MessageBoxButton.OK,
+                report.Failed == 0 && !report.Stopped ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
         catch (Exception ex) { Status.Text = "未完成导出，" + ex.Message; }
         finally

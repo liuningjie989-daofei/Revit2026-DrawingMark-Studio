@@ -1,7 +1,7 @@
 <Window x:Class="DrawingMarkStudio.UI.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="DeliverBIM"
+        Title="DeliverBIM V1.0"
         Width="890" Height="660" MinWidth="780" MinHeight="580"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
@@ -50,7 +50,7 @@
                                    Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                         <Border Background="{StaticResource BrandSoftBg}" BorderBrush="{StaticResource BrandSoftBorder}"
                                 BorderThickness="1" CornerRadius="10" Padding="7,1.5" Margin="8,0,0,0" VerticalAlignment="Center">
-                            <TextBlock Text="v4.4.1 · Revit 2026" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource BrandHover}"/>
+                            <TextBlock Text="V1.0 · Revit 2026" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource BrandHover}"/>
                         </Border>
                     </StackPanel>
 
@@ -83,22 +83,24 @@
                     <ColumnDefinition Width="*"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- 左侧 4 个父级抽屉（顺序：通用工具 -> 模型工具 -> 出图 -> 项目交付） -->
+                <!-- 创建、协调、交付功能导航 -->
                 <Border Grid.Column="0" Background="{StaticResource BgSidebar}"
                         BorderBrush="{StaticResource BorderHairline}" BorderThickness="0,0,1,0"
                         Padding="12,14">
                     <ScrollViewer VerticalScrollBarVisibility="Auto">
                         <StackPanel>
                             <!-- 我的常用（星标快捷区） -->
-                            <TextBlock Text="我的常用" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="6,0,0,6"/>
+                            <TextBlock Text="快捷操作" FontSize="10.5" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="6,0,0,6"/>
                             <WrapPanel Margin="2,0,2,10">
                                 <Button Style="{StaticResource SecondaryButton}" Content="ID 浮窗" Padding="8,4" FontSize="11" Margin="0,0,5,5" Click="BtnOpenIdLocator_Click"/>
                                 <Button Style="{StaticResource SecondaryButton}" Content="碰撞3D" Padding="8,4" FontSize="11" Margin="0,0,5,5" Click="BtnQuickClash_Click"/>
                                 <Button Style="{StaticResource SecondaryButton}" Content="空心切" Padding="8,4" FontSize="11" Margin="0,0,5,5" Click="BtnQuickVoid_Click"/>
                                 <Button Style="{StaticResource SecondaryButton}" Content="云族库" Padding="8,4" FontSize="11" Margin="0,0,5,5" Click="BtnQuickCloud_Click"/>
+                                <Button Style="{StaticResource SecondaryButton}" Content="MIDP 核对" Padding="8,4" FontSize="11" Margin="0,0,5,5" Click="BtnVerify_Click"/>
+                                <Button Style="{StaticResource SecondaryButton}" Content="自由选图" Padding="8,4" FontSize="11" Margin="0,0,5,5" Click="BtnFreeExport_Click"/>
                             </WrapPanel>
 
-                            <!-- 抽屉 1：通用工具 -->
+                            <!-- 抽屉 1：创建 · 参数与视图 -->
                             <Expander x:Name="DrawerGeneral" Style="{StaticResource DrawerExpander}" IsExpanded="True" Expanded="Drawer_Expanded">
                                 <Expander.Header>
                                     <StackPanel Orientation="Horizontal">
@@ -106,7 +108,7 @@
                                             <Path Width="13" Height="13" Stretch="Uniform" Stroke="{StaticResource BrandPrimary}" StrokeThickness="1.6"
                                                   Data="M 2,4 L 14,4 M 2,8 L 14,8 M 2,12 L 10,12"/>
                                         </Border>
-                                        <TextBlock Text="通用工具" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="创建 · 参数与视图" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Expander.Header>
                                 <StackPanel>
@@ -150,31 +152,6 @@
                                             <TextBlock Text="视图显隐一键刷" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
-                                    <RadioButton x:Name="NavLinkHide" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
-                                        <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 1.5,8 C 3.5,4.2 6,3 8,3 C 10,3 12.5,4.2 14.5,8 C 12.5,11.8 10,13 8,13 C 6,13 3.5,11.8 1.5,8 Z M 2.5,2.5 L 13.5,13.5"/>
-                                            <TextBlock Text="链接按类型隐藏" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </RadioButton>
-                                    <RadioButton x:Name="NavClash3D" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
-                                        <StackPanel Orientation="Horizontal">
-                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
-                                                  Data="M 8,1.5 L 14,5 L 14,11 L 8,14.5 L 2,11 L 2,5 Z M 2,5 L 8,8.5 L 14,5"/>
-                                            <TextBlock Text="碰撞 3D 剖切视图" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </RadioButton>
-                                    <Button Style="{StaticResource SecondaryButton}" Margin="2,6,2,2" Padding="10,6" FontSize="12"
-                                            HorizontalContentAlignment="Left" Click="BtnOpenIdLocator_Click">
-                                        <StackPanel Orientation="Horizontal">
-                                            <Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
-                                                  Stroke="{StaticResource BrandPrimary}" StrokeThickness="1.6"
-                                                  Data="M 6.5,2 A 4.5,4.5 0 1 0 6.5,11 A 4.5,4.5 0 1 0 6.5,2 M 10,10 L 14,14"/>
-                                            <TextBlock Text="ID 定位浮窗 ↗" VerticalAlignment="Center"/>
-                                        </StackPanel>
-                                    </Button>
                                 </StackPanel>
                             </Expander>
 
@@ -186,7 +163,7 @@
                                             <Path Width="13" Height="13" Stretch="Uniform" Stroke="{StaticResource BrandPrimary}" StrokeThickness="1.6"
                                                   Data="M 7,1.5 L 13,5 L 13,11.5 L 7,15 L 1,11.5 L 1,5 Z M 1,5 L 7,8.5 L 13,5"/>
                                         </Border>
-                                        <TextBlock Text="模型工具" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="创建 · 建模" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Expander.Header>
                                 <StackPanel>
@@ -225,7 +202,7 @@
                                             <Path Width="13" Height="13" Stretch="Uniform" Stroke="{StaticResource BrandPrimary}" StrokeThickness="1.6"
                                                   Data="M 8,1 L 8,15 M 1,8 L 15,8 M 8,4 A 4,4 0 1 0 8,12 A 4,4 0 1 0 8,4"/>
                                         </Border>
-                                        <TextBlock Text="出图" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="创建 · 出图标记" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Expander.Header>
                                 <StackPanel>
@@ -289,14 +266,43 @@
                             </Expander>
 
                             <!-- 抽屉 4：项目交付 -->
-                            <Expander x:Name="DrawerDelivery" Style="{StaticResource DrawerExpander}" IsExpanded="False" Expanded="Drawer_Expanded">
+                            <Expander x:Name="DrawerCoord" Header="协调 · Coordinate" Style="{StaticResource DrawerExpander}" Expanded="Drawer_Expanded">
+                        <StackPanel>
+                                    <RadioButton x:Name="NavLinkHide" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                                  Data="M 1.5,8 C 3.5,4.2 6,3 8,3 C 10,3 12.5,4.2 14.5,8 C 12.5,11.8 10,13 8,13 C 6,13 3.5,11.8 1.5,8 Z M 2.5,2.5 L 13.5,13.5"/>
+                                            <TextBlock Text="链接按类型隐藏" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton x:Name="NavClash3D" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                  Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                                  Data="M 8,1.5 L 14,5 L 14,11 L 8,14.5 L 2,11 L 2,5 Z M 2,5 L 8,8.5 L 14,5"/>
+                                            <TextBlock Text="碰撞 3D 剖切视图" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <Button Style="{StaticResource SecondaryButton}" Margin="2,6,2,2" Padding="10,6" FontSize="12"
+                                            HorizontalContentAlignment="Left" Click="BtnOpenIdLocator_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                  Stroke="{StaticResource BrandPrimary}" StrokeThickness="1.6"
+                                                  Data="M 6.5,2 A 4.5,4.5 0 1 0 6.5,11 A 4.5,4.5 0 1 0 6.5,2 M 10,10 L 14,14"/>
+                                            <TextBlock Text="ID 定位浮窗 ↗" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Button>
+                        </StackPanel>
+                    </Expander>
+                    <Expander x:Name="DrawerDelivery" Style="{StaticResource DrawerExpander}" IsExpanded="False" Expanded="Drawer_Expanded">
                                 <Expander.Header>
                                     <StackPanel Orientation="Horizontal">
                                         <Border Style="{StaticResource IconBadge3D}">
                                             <Path Width="13" Height="13" Stretch="Uniform" Stroke="{StaticResource BrandPrimary}" StrokeThickness="1.6"
                                                   Data="M 2,3 L 14,3 L 14,13 L 2,13 Z M 2,6.5 L 14,6.5 M 6,6.5 L 6,13"/>
                                         </Border>
-                                        <TextBlock Text="项目交付" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
+                                        <TextBlock Text="交付 · Deliver" FontSize="12.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center"/>
                                     </StackPanel>
                                 </Expander.Header>
                                 <StackPanel>
@@ -313,7 +319,7 @@
                                             <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
                                                   Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
                                                   Data="M 8,11 L 8,2 M 4,6 L 8,2 L 12,6 M 2,13 L 14,13"/>
-                                            <TextBlock Text="按 MIDP 批量发图" VerticalAlignment="Center"/>
+                                            <TextBlock Text="PDF / DWG 自由选图" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                     <RadioButton x:Name="NavQa" GroupName="MainNav" Style="{StaticResource DrawerNavItem}" Checked="Nav_Changed">
@@ -329,7 +335,7 @@
                                             <Path Width="14" Height="14" Stretch="Uniform" Margin="0,0,8,0" VerticalAlignment="Center"
                                                   Stroke="{StaticResource TextSecondary}" StrokeThickness="1.5" StrokeLineJoin="Round"
                                                   Data="M 9,1.5 L 3,9 L 8,9 L 7,14.5 L 13,7 L 8,7 Z"/>
-                                            <TextBlock Text="一键交付流水线" VerticalAlignment="Center"/>
+                                            <TextBlock Text="MIDP 核对与发图" VerticalAlignment="Center"/>
                                         </StackPanel>
                                     </RadioButton>
                                 </StackPanel>
@@ -375,8 +381,8 @@
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
-                                            <TextBox x:Name="TxtAiApiKey" Grid.Column="0" ToolTip="填入 API Key（仅保存在本地 settings.json）"/>
-                                            <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="保存配置" Padding="10,4" Margin="8,0,0,0" Click="BtnSaveAiCfg_Click"/>
+                                            <PasswordBox Padding="6" x:Name="TxtAiApiKey" Grid.Column="0" ToolTip="密钥仅供本次窗口使用，不写入配置"/>
+                                            <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="保存地址与模型" Padding="10,4" Margin="8,0,0,0" Click="BtnSaveAiCfg_Click"/>
                                         </Grid>
                                     </StackPanel>
                                 </Border>
@@ -719,7 +725,7 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- 面板 6：通用工具 · 批量创建项目参数 (NEW) -->
+                        <!-- 面板 6：创建 · 参数与视图 · 批量创建项目参数 (NEW) -->
                         <Border x:Name="PanelCreateParam" Style="{StaticResource CardBorder}" Visibility="Collapsed">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource SectionHeading}" Text="一键批量创建项目参数"/>
@@ -768,7 +774,7 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- 面板 7：通用工具 · 批量修改参数 (NEW) -->
+                        <!-- 面板 7：创建 · 参数与视图 · 批量修改参数 (NEW) -->
                         <Border x:Name="PanelModifyParam" Style="{StaticResource CardBorder}" Visibility="Collapsed">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource SectionHeading}" Text="批量修改构件参数"/>
@@ -852,7 +858,7 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- 面板：通用工具 · 批量重命名族与类型 (NEW) -->
+                        <!-- 面板：创建 · 参数与视图 · 批量重命名族与类型 (NEW) -->
                         <Border x:Name="PanelRenameFam" Style="{StaticResource CardBorder}" Visibility="Collapsed">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource SectionHeading}" Text="批量重命名族与类型"/>
@@ -939,11 +945,11 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- 面板 8：项目交付 · MIDP 建图与视图 (已接入可用) -->
+                        <!-- 面板 8：项目交付 · MIDP 建图与视图（计划-审批-单事务执行 + 证明 JSON） -->
                         <Border x:Name="PanelMidp" Style="{StaticResource CardBorder}" Visibility="Collapsed">
                             <StackPanel>
-                                <TextBlock Style="{StaticResource SectionHeading}" Text="MIDP 驱动一键建图框与视图"/>
-                                <TextBlock Text="直接从 Excel 复制粘贴 MIDP 表格（或导入 CSV），支持自动识别「图号 / 图名 / 标高 / 视图样板 / ScopeBox」列，其余列自动匹配回填至图纸参数。"
+                                <TextBlock Style="{StaticResource SectionHeading}" Text="MIDP 驱动批量建图框与视图（计划 · 审批 · 执行）"/>
+                                <TextBlock Text="支持 Excel 粘贴或导入 XLSX / CSV，自动识别「图号 / 图名 / 标高 / 视图样板 / ScopeBox / 图框」列；先只读生成计划并逐项审批勾选，确认后在单事务中一次完成（Ctrl+Z 整体撤销），并输出 JSON 执行证明。"
                                            Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,12" TextWrapping="Wrap"/>
 
                                 <Grid Margin="0,0,0,12">
@@ -955,33 +961,113 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0">
                                         <TextBlock Style="{StaticResource FieldLabel}" Text="默认图框族 (Title Block)"/>
-                                        <ComboBox x:Name="CmbMidpTitleBlock" DisplayMemberPath="DisplayName"/>
+                                        <ComboBox x:Name="CmbMidpTitleBlock" DisplayMemberPath="DisplayName" SelectionChanged="MidpCombo_Changed"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2">
                                         <TextBlock Style="{StaticResource FieldLabel}" Text="基准母图视口对齐（可选）"/>
-                                        <ComboBox x:Name="CmbMidpRefSheet" DisplayMemberPath="DisplayName"/>
+                                        <ComboBox x:Name="CmbMidpRefSheet" DisplayMemberPath="DisplayName" SelectionChanged="MidpCombo_Changed"/>
                                     </StackPanel>
-                                    <Button Grid.Column="3" Style="{StaticResource SecondaryButton}" Content="导入 CSV..."
+                                    <Button Grid.Column="3" Style="{StaticResource SecondaryButton}" Content="导入表格…"
                                             VerticalAlignment="Bottom" Margin="10,0,0,0" Click="BtnMidpImport_Click"/>
                                 </Grid>
 
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="MIDP 表格内容（首行为表头，支持 Tab 或逗号分隔）"/>
-                                <TextBox x:Name="TxtMidpTable" Height="130" AcceptsReturn="True" AcceptsTab="True"
+                                <TextBox x:Name="TxtMidpTable" Height="112" AcceptsReturn="True" AcceptsTab="True"
                                          VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
-                                         FontFamily="Consolas, Microsoft YaHei UI" FontSize="11.5" Margin="0,0,0,12"
+                                         FontFamily="Consolas, Microsoft YaHei UI" FontSize="11.5" Margin="0,0,0,10"
+                                         TextChanged="MidpText_Changed"
                                          Text="图号&#x09;图名&#x09;标高&#x09;视图样板&#x09;ScopeBox&#x0a;SW-1001&#x09;GROUND FLOOR DRAINAGE PART 01&#x09;Level 1&#x09;&#x09;"/>
 
-                                <WrapPanel Margin="0,0,0,16">
-                                    <CheckBox x:Name="ChkMidpCreateView" Style="{StaticResource ToggleSwitch}" Content="按标高自动生成平面视图并落图" IsChecked="True" Margin="0,0,22,8"/>
-                                    <CheckBox x:Name="ChkMidpUpdate" Style="{StaticResource ToggleSwitch}" Content="若图号已存在则增量更新图名与参数" IsChecked="True" Margin="0,0,0,8"/>
+                                <WrapPanel Margin="0,0,0,12">
+                                    <CheckBox x:Name="ChkMidpCreateView" Style="{StaticResource ToggleSwitch}" Content="按标高自动生成平面视图并落图" IsChecked="True" Margin="0,0,22,8" Click="MidpInput_Changed"/>
+                                    <CheckBox x:Name="ChkMidpExtra" Content="写入粘贴或 CSV 附加参数" ToolTip="仅写入非空、可写且唯一的文本参数" Margin="0,0,12,8" Click="MidpInput_Changed"/>
+                                    <CheckBox x:Name="ChkMidpUpdate" Style="{StaticResource ToggleSwitch}" Content="更新已有图纸" IsChecked="False" Margin="0,0,0,8" Click="MidpInput_Changed"/>
                                 </WrapPanel>
 
-                                <WrapPanel>
-                                    <Button Style="{StaticResource SecondaryButton}" Content="执行前预检（不修改模型）"
-                                            Margin="0,0,10,0" Click="BtnMidpPreCheck_Click"/>
-                                    <Button Style="{StaticResource PrimaryButton}" Content="一键执行 MIDP 建图与视图"
-                                            Click="BtnMidpRun_Click"/>
+                                <!-- 第一步按钮：只读生成计划 -->
+                                <WrapPanel Margin="0,0,0,12">
+                                    <Button Style="{StaticResource SecondaryButton}" Content="① 生成执行计划（只读预览）"
+                                            Margin="0,0,10,6" Click="BtnMidpPreCheck_Click"/>
+                                    <Button x:Name="BtnMidpRun" Style="{StaticResource PrimaryButton}" Content="② 确认审批并执行（单事务）"
+                                            IsEnabled="False" Margin="0,0,0,6" Click="BtnMidpRun_Click"/>
                                 </WrapPanel>
+
+                                <!-- 第二步：审批预览区（高灰立体白风格） -->
+                                <Border x:Name="PnlMidpPlanPreview" Background="{StaticResource BgSubtle}"
+                                        BorderBrush="{StaticResource BorderHairline}" BorderThickness="1"
+                                        CornerRadius="10" Padding="11" Visibility="Collapsed">
+                                    <StackPanel>
+                                        <DockPanel Margin="0,0,0,8">
+                                            <TextBlock x:Name="TxtMidpPlanSummary" DockPanel.Dock="Left"
+                                                       Text="计划清单：已审批 0 / 共 0 项"
+                                                       FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}"
+                                                       VerticalAlignment="Center"/>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right">
+                                                <Button Style="{StaticResource SecondaryButton}" Content="仅选新建" Padding="9,4" FontSize="11.5" Margin="0,0,6,0" Click="BtnMidpSelectAll_Click"/>
+                                                <Button Style="{StaticResource SecondaryButton}" Content="仅选就绪" Padding="9,4" FontSize="11.5" Margin="0,0,6,0" Click="BtnMidpSelectReady_Click"/>
+                                                <Button Style="{StaticResource SecondaryButton}" Content="取消全选" Padding="9,4" FontSize="11.5" Click="BtnMidpUnselectAll_Click"/>
+                                            </StackPanel>
+                                        </DockPanel>
+
+                                        <Border Background="{StaticResource BgSurface}" BorderBrush="{StaticResource BorderStrong}" BorderThickness="1" CornerRadius="8">
+                                            <DataGrid x:Name="DgMidpPlan" Height="185"
+                                                      AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                                                      CanUserReorderColumns="False" CanUserResizeRows="False"
+                                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                                                      HorizontalGridLinesBrush="{StaticResource BorderHairline}"
+                                                      Background="Transparent" BorderThickness="0"
+                                                      RowBackground="#FFFFFF" AlternatingRowBackground="#F9FAFB"
+                                                      Foreground="{StaticResource TextPrimary}" FontSize="11.5"
+                                                      SelectionMode="Single" SelectionUnit="FullRow"
+                                                      HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                                <DataGrid.ColumnHeaderStyle>
+                                                    <Style TargetType="DataGridColumnHeader">
+                                                        <Setter Property="Background" Value="#F3F4F6"/>
+                                                        <Setter Property="Foreground" Value="#4B5563"/>
+                                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                                        <Setter Property="FontSize" Value="11.5"/>
+                                                        <Setter Property="Padding" Value="8,6"/>
+                                                        <Setter Property="BorderBrush" Value="#E5E7EB"/>
+                                                        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                                                    </Style>
+                                                </DataGrid.ColumnHeaderStyle>
+                                                <DataGrid.CellStyle>
+                                                    <Style TargetType="DataGridCell">
+                                                        <Setter Property="Padding" Value="6,4"/>
+                                                        <Setter Property="BorderThickness" Value="0"/>
+                                                        <Setter Property="VerticalAlignment" Value="Center"/>
+                                                        <Style.Triggers>
+                                                            <Trigger Property="IsSelected" Value="True">
+                                                                <Setter Property="Background" Value="#EEF0F3"/>
+                                                                <Setter Property="Foreground" Value="#111827"/>
+                                                            </Trigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </DataGrid.CellStyle>
+                                                <DataGrid.Columns>
+                                                    <DataGridTemplateColumn Header="审批" Width="46">
+                                                        <DataGridTemplateColumn.CellTemplate>
+                                                            <DataTemplate>
+                                                                <CheckBox IsEnabled="{Binding CanApprove}" IsChecked="{Binding IsApproved, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                          HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                                          Cursor="Hand" Click="ChkMidpItemApprove_Click"/>
+                                                            </DataTemplate>
+                                                        </DataGridTemplateColumn.CellTemplate>
+                                                    </DataGridTemplateColumn>
+                                                    <DataGridTextColumn Header="状态" Binding="{Binding StatusLabel}" Width="66" IsReadOnly="True"/>
+                                                    <DataGridTextColumn Header="图号" Binding="{Binding SheetNumber}" Width="96" IsReadOnly="True"/>
+                                                    <DataGridTextColumn Header="图名" Binding="{Binding SheetName}" Width="170" IsReadOnly="True"/>
+                                                    <DataGridTextColumn Header="拟建视图" Binding="{Binding ViewDisplay}" Width="155" IsReadOnly="True"/>
+                                                    <DataGridTextColumn Header="图框类型" Binding="{Binding TitleBlockName}" Width="145" IsReadOnly="True"/>
+                                                    <DataGridTextColumn Header="拟执行动作 / 说明" Binding="{Binding ActionSummary}" Width="140" IsReadOnly="True"/>
+                                                </DataGrid.Columns>
+                                            </DataGrid>
+                                        </Border>
+
+                                        <TextBlock Text="执行后将自动在项目子目录 DeliverBIM_Proof\ 生成本次计划、实际图元 ID 与时间戳证明 JSON；如需回滚按一次 Ctrl+Z 即可。"
+                                                   Foreground="{StaticResource TextMuted}" FontSize="11" Margin="0,7,0,0" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
                         </Border>
 
@@ -1041,36 +1127,14 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- 面板 12：按 MIDP 批量发图 -->
-                        <Border x:Name="PanelPublish" Style="{StaticResource CardBorder}" Visibility="Collapsed">
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource SectionHeading}" Text="按 MIDP 批量发图（PDF / DWG + 清单）"/>
-                                <TextBlock Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,14" TextWrapping="Wrap" Text="直接按图纸已核验的图号与版次批量导出 PDF / DWG，并同步生成 UTF-8 Transmittal 发图清单。"/>
-
-                                <TextBlock Style="{StaticResource FieldLabel}" Text="输出文件夹"/>
-                                <Grid Margin="0,0,0,12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBox x:Name="TxtPubFolder" Grid.Column="0"/>
-                                    <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="选择目录" Margin="8,0,0,0" Click="BtnPubBrowse_Click"/>
-                                </Grid>
-
-                                <TextBlock Style="{StaticResource FieldLabel}" Text="图纸编号/图名筛选关键词（留空则导出全部图纸）"/>
-                                <TextBox x:Name="TxtPubFilter" Margin="0,0,0,12"/>
-
-                                <StackPanel Orientation="Horizontal" Margin="0,2,0,10">
-                                    <CheckBox x:Name="ChkPubPdf" Style="{StaticResource ToggleSwitch}" Content="导出 PDF" IsChecked="True" Margin="0,0,18,0"/>
-                                    <CheckBox x:Name="ChkPubDwg" Style="{StaticResource ToggleSwitch}" Content="导出 DWG" IsChecked="False" Margin="0,0,18,0"/>
-                                    <CheckBox x:Name="ChkPubRev" Style="{StaticResource ToggleSwitch}" Content="文件名附加版次" IsChecked="True"/>
-                                </StackPanel>
-
-                                <CheckBox x:Name="ChkPubCsv" Style="{StaticResource ToggleSwitch}" Content="同步生成 Transmittal 发图清单 (.csv)" IsChecked="True" Margin="0,0,0,14"/>
-
-                                <Button Style="{StaticResource PrimaryButton}" Content="开始批量发图" HorizontalAlignment="Left" Click="BtnPubRun_Click"/>
-                            </StackPanel>
-                        </Border>
+                    <Border x:Name="PanelPublish" Style="{StaticResource CardBorder}" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionHeading}" Text="批量出图   /   PDF + DWG"/>
+                            <TextBlock Foreground="{StaticResource TextSecondary}" Margin="0,8,0,16" TextWrapping="Wrap" Text="自由选图跳过 MIDP 核对，适合内部校样。正式发图建议从 MIDP 核对开始，避免把未通过的图纸混入交付包。"/>
+                            <Button HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Margin="0,0,0,10" Click="BtnFreeExport_Click" Content="自由选图并预览文件名 →"/>
+                            <Button HorizontalAlignment="Left" Style="{StaticResource SecondaryButton}" Margin="0,0,0,10" Click="BtnVerify_Click" Content="按 MIDP 核对后发图"/>
+                        </StackPanel>
+                    </Border>
 
                         <!-- 面板 13：发图前只读体检 -->
                         <Border x:Name="PanelQa" Style="{StaticResource CardBorder}" Visibility="Collapsed">
@@ -1101,7 +1165,7 @@
                                            Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,14" TextWrapping="Wrap"/>
 
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Style="{StaticResource FieldLabel}" Text="粘贴碰撞 ID / 或导入 HTML 报告" VerticalAlignment="Center" Margin="0"/>
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="纯数字清单或含 Element ID 标记的 HTML 报告" VerticalAlignment="Center" Margin="0"/>
                                     <Button DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="导入 HTML 报告" Padding="10,4" FontSize="11.5" Click="BtnClashImportHtml_Click"/>
                                 </DockPanel>
                                 <TextBox x:Name="TxtClashIds" Height="82" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,0,0,12"/>
@@ -1129,7 +1193,7 @@
 
                                 <WrapPanel>
                                     <Button Style="{StaticResource PrimaryButton}" Content="批量生成 3D 剖切视图" Margin="0,0,10,6" Click="BtnClashCreate_Click"/>
-                                    <Button Style="{StaticResource SecondaryButton}" Content="一键清理该前缀视图" Margin="0,0,0,6" Click="BtnClashClean_Click"/>
+                                    <Button Style="{StaticResource SecondaryButton}" Content="清理本次创建且未上图的视图…" Margin="0,0,0,6" Click="BtnClashClean_Click"/>
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
@@ -1236,33 +1300,14 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- 面板 18：一键交付流水线 -->
-                        <Border x:Name="PanelPipeline" Style="{StaticResource CardBorder}" Visibility="Collapsed">
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource SectionHeading}" Text="一键交付流水线（支持 Ctrl+Z 整体回滚）"/>
-                                <TextBlock Text="串联体检、视口对齐与批量发图，遇红灯自动暂停，全程包在事务组内安全可控。"
-                                           Foreground="{StaticResource TextMuted}" FontSize="12" Margin="0,4,0,14" TextWrapping="Wrap"/>
-
-                                <CheckBox x:Name="ChkPipeQa" Style="{StaticResource ToggleSwitch}" Content="步骤 1：先执行发图前只读体检" IsChecked="True" Margin="0,0,0,8"/>
-                                <CheckBox x:Name="ChkPipeStopQa" Style="{StaticResource ToggleSwitch}" Content="体检发现硬伤时自动暂停" IsChecked="True" Margin="0,0,0,10"/>
-                                <CheckBox x:Name="ChkPipeAlign" Style="{StaticResource ToggleSwitch}" Content="步骤 2：按基准母图对齐视口与图例" IsChecked="False" Margin="0,0,0,8"/>
-                                <ComboBox x:Name="CmbPipeMasterSheet" DisplayMemberPath="DisplayName" Margin="0,0,0,10"/>
-                                <CheckBox x:Name="ChkPipePublish" Style="{StaticResource ToggleSwitch}" Content="步骤 3：按 MIDP 批量导出 PDF + Transmittal" IsChecked="True" Margin="0,0,0,10"/>
-
-                                <TextBlock Style="{StaticResource FieldLabel}" Text="输出文件夹"/>
-                                <Grid Margin="0,0,0,12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="Auto"/>
-                                    </Grid.ColumnDefinitions>
-                                    <TextBox x:Name="TxtPipeFolder" Grid.Column="0"/>
-                                    <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="选择目录" Margin="8,0,0,0" Click="BtnPipeBrowse_Click"/>
-                                </Grid>
-
-                                <Button Style="{StaticResource PrimaryButton}" Content="启动一键交付流水线" HorizontalAlignment="Left" Click="BtnPipeRun_Click"/>
-                            </StackPanel>
-                        </Border>
-
+                    <Border x:Name="PanelPipeline" Style="{StaticResource CardBorder}" Visibility="Collapsed">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource SectionHeading}" Text="按 MIDP 发图"/>
+                            <TextBlock Foreground="{StaticResource TextSecondary}" Margin="0,8,0,16" TextWrapping="Wrap" Text="01   选择 XLSX 工作表和模型，确认图号、图名、比例及版本的列映射。&#10;&#10;02   查看差异，打开选中图纸或保存核对报告。仅一致的图纸进入下一步。&#10;&#10;03   复核文件名、格式和输出设置。导出前检查所选图纸，异常时暂停。&#10;&#10;每次输出到独立目录，附发图清单和执行记录。文件不能通过 Revit 撤销。"/>
+                            <Button HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Margin="0,0,0,10" Click="BtnVerify_Click" Content="选择 MIDP 工作簿并核对 →"/>
+                            <Button HorizontalAlignment="Left" Style="{StaticResource SecondaryButton}" Margin="0,0,0,10" Click="BtnGoAlign_Click" Content="先调整视口位置…"/>
+                        </StackPanel>
+                    </Border>
 
                         <!-- 面板 19：机电管线智能标高快标 -->
                         <Border x:Name="PanelPipeElev" Style="{StaticResource CardBorder}" Visibility="Collapsed">

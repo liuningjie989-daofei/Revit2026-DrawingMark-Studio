@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -58,7 +57,7 @@ public partial class IdLocatorWindow : Window
 
     private void Dispatch(Action<UIDocument> work)
     {
-        _handler.SetAction(app =>
+        if (!_handler.TryRaise(_externalEvent, app =>
         {
             try
             {
@@ -70,8 +69,7 @@ public partial class IdLocatorWindow : Window
             {
                 Dispatcher.Invoke(() => TxtCurrentDetail.Text = $"执行异常：{ex.Message}");
             }
-        });
-        _externalEvent.Raise();
+        })) TxtCurrentDetail.Text = "Revit 正忙，请稍后重试。";
     }
 
     private void BtnReadSelected_Click(object sender, RoutedEventArgs e)
@@ -139,19 +137,12 @@ public partial class IdLocatorWindow : Window
         _visited.Clear();
         _currentIndex = -1;
 
-        var matches = Regex.Matches(TxtRawIds.Text ?? string.Empty, @"\b\d{4,12}\b");
-        var seen = new HashSet<long>();
-        foreach (Match m in matches)
-        {
-            if (long.TryParse(m.Value, out var val) && seen.Add(val))
-                _ids.Add(val);
-        }
-
+        _ids.AddRange(Coordination.CoordinationIds.Parse(TxtRawIds.Text ?? string.Empty));
         RefreshListDisplay();
         if (_ids.Count == 0)
         {
             TxtProgress.Text = "清单：0 个 ID";
-            TxtCurrentDetail.Text = "未识别到有效数字 ID（4–12 位整数），请粘贴后重试。";
+            TxtCurrentDetail.Text = "请粘贴纯数字 ID 列或含 Element ID 标签的文本。";
         }
         else
         {

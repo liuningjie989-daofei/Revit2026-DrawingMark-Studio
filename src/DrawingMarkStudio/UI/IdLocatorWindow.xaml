@@ -88,7 +88,7 @@
                 <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="10" Margin="0,0,0,10">
                     <StackPanel>
                         <Grid Margin="0,0,0,6">
-                            <TextBlock Style="{StaticResource FieldLabel}" Text="批量输入 ID（支持 Excel / Navisworks 粘贴）" Margin="0" VerticalAlignment="Center"/>
+                            <TextBlock Style="{StaticResource FieldLabel}" Text="纯数字列表或带 Element ID 的报告" Margin="0" VerticalAlignment="Center"/>
                             <Button Style="{StaticResource SecondaryButton}" Content="导入 CSV/TXT" HorizontalAlignment="Right"
                                     Padding="8,3.5" FontSize="11" Click="BtnImportIds_Click"/>
                         </Grid>

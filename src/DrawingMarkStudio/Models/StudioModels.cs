@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using Autodesk.Revit.DB;
 
 namespace DrawingMarkStudio.Models;
@@ -141,6 +142,7 @@ public sealed class BatchModifyParamOptions
 
 public sealed class MidpDeliveryOptions
 {
+    public bool WriteExtra { get; init; }
     public string TableText { get; set; } = string.Empty;
     public ElementId TitleBlockId { get; set; } = ElementId.InvalidElementId;
     public ElementId ReferenceSheetId { get; set; } = ElementId.InvalidElementId;
@@ -150,6 +152,7 @@ public sealed class MidpDeliveryOptions
 
 public sealed class ExecutionResult
 {
+    public IReadOnlyList<string> Issues { get; init; } = Array.Empty<string>();
     public bool Success { get; set; } = true;
     public string Summary { get; set; } = string.Empty;
     public List<string> Logs { get; set; } = new();
@@ -204,15 +207,6 @@ public sealed class ViewportAlignOptions
     public bool AlignLegends { get; set; } = true;
 }
 
-public sealed class BatchPublishOptions
-{
-    public string OutputFolder { get; set; } = string.Empty;
-    public string SheetFilter { get; set; } = string.Empty;
-    public bool ExportPdf { get; set; } = true;
-    public bool ExportDwg { get; set; } = false;
-    public bool AppendRevision { get; set; } = true;
-    public bool GenerateTransmittal { get; set; } = true;
-}
 
 public sealed class DeliveryQaOptions
 {
@@ -257,18 +251,6 @@ public sealed class CloudSiteItem
     public string Tag { get; set; } = string.Empty;
 }
 
-public sealed class PipelineOptions
-{
-    public bool RunQaFirst { get; set; } = true;
-    public bool StopOnQaIssues { get; set; } = true;
-    public bool RunViewportAlign { get; set; } = false;
-    public ElementId MasterSheetId { get; set; } = ElementId.InvalidElementId;
-    public bool RunBatchPublish { get; set; } = true;
-    public string OutputFolder { get; set; } = string.Empty;
-    public string SheetFilter { get; set; } = string.Empty;
-    public bool ExportPdf { get; set; } = true;
-    public bool ExportDwg { get; set; } = false;
-}
 public sealed class PipeSpotElevOptions
 {
     public ElementId SpotTypeId { get; set; } = ElementId.InvalidElementId;
@@ -318,4 +300,110 @@ public sealed class HiddenLinkFilterItem
     public string FilterName { get; set; } = string.Empty;
     public string DisplayText { get; set; } = string.Empty;
     public bool FromTemplate { get; set; }
+}
+public sealed class MidpPlanItem : INotifyPropertyChanged
+{
+    private bool _isApproved = true;
+
+    public bool IsApproved
+    {
+        get => _isApproved;
+        set
+        {
+            if (HasBlockingIssues || StatusLabel == "跳过") value = false;
+            if (_isApproved == value) return;
+            _isApproved = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsApproved)));
+        }
+    }
+
+    public int RowIndex { get; set; }
+    public string SheetNumber { get; set; } = string.Empty;
+    public string SheetName { get; set; } = string.Empty;
+    public Guid ExistingVersion { get; init; }
+    public bool SheetAlreadyExists { get; set; }
+    public ElementId ExistingSheetId { get; set; } = ElementId.InvalidElementId;
+    public bool WillCreateView { get; set; }
+    public string PlannedViewName { get; set; } = string.Empty;
+    public string LevelName { get; set; } = string.Empty;
+    public ElementId LevelId { get; set; } = ElementId.InvalidElementId;
+    public string ViewTemplateName { get; set; } = string.Empty;
+    public ElementId ViewTemplateId { get; set; } = ElementId.InvalidElementId;
+    public string ScopeBoxName { get; set; } = string.Empty;
+    public ElementId ScopeBoxId { get; set; } = ElementId.InvalidElementId;
+    public string TitleBlockName { get; set; } = string.Empty;
+    public ElementId TitleBlockId { get; set; } = ElementId.InvalidElementId;
+    public string ActionSummary { get; set; } = string.Empty;
+    public string StatusLabel { get; set; } = string.Empty;
+    public string StatusNote { get; set; } = string.Empty;
+    public bool CanApprove => !HasBlockingIssues && StatusLabel != "跳过";
+    public bool HasBlockingIssues { get; set; }
+    public Dictionary<string, string> ExtraMetadata { get; set; } = new();
+
+    public string ViewDisplay => WillCreateView
+        ? (string.IsNullOrWhiteSpace(LevelName) ? PlannedViewName : $"{PlannedViewName} [{LevelName}]")
+        : "（仅图框）";
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+}
+
+public sealed class MidpExecutionPlan
+{
+    internal Document? Owner { get; init; }
+    public string PlanId { get; set; } = string.Empty;
+    public DateTimeOffset PlannedAt { get; set; } = DateTimeOffset.Now;
+    public string InputSignature { get; set; } = string.Empty;
+    public string ProjectName { get; set; } = string.Empty;
+    public string ProjectPath { get; set; } = string.Empty;
+    public ElementId ReferenceSheetId { get; set; } = ElementId.InvalidElementId;
+    public string ReferenceSheetDisplay { get; set; } = string.Empty;
+    public bool CreateViewsIfMissing { get; set; }
+    public bool UpdateExistingSheets { get; set; }
+    public List<MidpPlanItem> Items { get; set; } = new();
+}
+
+public sealed class MidpProofDocument
+{
+    public string PlanId { get; set; } = string.Empty;
+    public string PluginVersion { get; set; } = "1.0.0";
+    public string ProjectName { get; set; } = string.Empty;
+    public string ProjectPath { get; set; } = string.Empty;
+    public string TransactionName { get; set; } = string.Empty;
+    public string ReferenceSheet { get; set; } = string.Empty;
+    public DateTimeOffset PlannedAt { get; set; }
+    public DateTimeOffset ExecutedAt { get; set; }
+    public long DurationMs { get; set; }
+    public string ExecutedBy { get; set; } = string.Empty;
+    public int TotalPlannedRows { get; set; }
+    public int ApprovedCount { get; set; }
+    public int UncheckedCount { get; set; }
+    public int CreatedSheets { get; set; }
+    public int UpdatedSheets { get; set; }
+    public int CreatedViews { get; set; }
+    public int CreatedViewports { get; set; }
+    public int SkippedCount { get; set; }
+    public int FailedCount { get; set; }
+    public List<MidpProofItem> Items { get; set; } = new();
+}
+
+public sealed class MidpProofItem
+{
+    public int RowIndex { get; set; }
+    public bool IsApproved { get; set; }
+    public string PlannedSheetNumber { get; set; } = string.Empty;
+    public string PlannedSheetName { get; set; } = string.Empty;
+    public string PlannedViewName { get; set; } = string.Empty;
+    public string PlannedLevelName { get; set; } = string.Empty;
+    public string PlannedViewTemplate { get; set; } = string.Empty;
+    public string PlannedScopeBox { get; set; } = string.Empty;
+    public string PlannedTitleBlock { get; set; } = string.Empty;
+    public string PlannedAction { get; set; } = string.Empty;
+    public Dictionary<string, string> PlannedMetadata { get; set; } = new();
+    public string ResultStatus { get; set; } = string.Empty;
+    public long? SheetElementId { get; set; }
+    public string? SheetUniqueId { get; set; }
+    public long? ViewElementId { get; set; }
+    public string? ActualViewName { get; set; }
+    public long? ViewportElementId { get; set; }
+    public string Note { get; set; } = string.Empty;
 }

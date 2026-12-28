@@ -1,7 +1,7 @@
 <Window x:Class="DrawingMarkStudio.UI.MidpWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="MIDP 核对 · DrawingMarkStudio" WindowStartupLocation="CenterOwner"
+        Title="MIDP 核对 · DeliverBIM V1.0" WindowStartupLocation="CenterOwner"
         Width="1160" Height="760" MinWidth="900" MinHeight="590"
         Background="White" FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="13">
     <Window.Resources>
@@ -22,7 +22,7 @@
             </Style>
         </ResourceDictionary>
     </Window.Resources>
-    <Grid Margin="22,18">
+    <Grid Margin="22,18" Background="White">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -33,11 +33,11 @@
         <DockPanel Margin="0,0,0,14">
             <Button DockPanel.Dock="Right" Content="导入 MIDP (.xlsx)" Style="{StaticResource PrimaryButton}" Click="Browse_Click"/>
             <StackPanel>
-                <TextBlock Text="MIDP 图纸核对" FontWeight="SemiBold" FontSize="20"/>
+                <TextBlock x:Name="Heading" Text="MIDP 图纸核对" FontWeight="SemiBold" FontSize="20"/>
                 <TextBlock x:Name="Project" Foreground="{StaticResource TextSecondary}" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
             </StackPanel>
         </DockPanel>
-        <Border Grid.Row="1" Style="{StaticResource CardBorder}" Padding="14,12">
+        <Border Grid.Row="1" Style="{StaticResource CardBorder}" Background="#F6F9F9" Padding="14,12">
             <StackPanel>
                 <TextBlock x:Name="FileLabel" Text="选择工作簿后，确认图纸表和模型范围。源文件与 Revit 参数均为只读。" TextTrimming="CharacterEllipsis" Margin="0,0,0,10"/>
                 <Grid>
@@ -93,10 +93,10 @@
                       Checked="FilterChanged" Unchecked="FilterChanged" Margin="10,0,0,0"/>
             <TextBox x:Name="Search" DockPanel.Dock="Right" Width="165" ToolTip="筛选图号、图名、差异原因" Height="28"
                      VerticalContentAlignment="Center" TextChanged="FilterChanged"/>
-            <TextBlock DockPanel.Dock="Right" Text="搜索  " VerticalAlignment="Center"/>
-            <TextBlock x:Name="Summary" Text="待导入" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
+            <TextBlock DockPanel.Dock="Right" x:Name="SearchLabel" Text="搜索  " VerticalAlignment="Center"/>
+            <TextBlock x:Name="Summary" Foreground="{StaticResource BrandPrimary}" Text="待导入" FontWeight="SemiBold" VerticalAlignment="Center" TextWrapping="Wrap"/>
         </DockPanel>
-        <DataGrid Grid.Row="3" x:Name="Results" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
+        <DataGrid RowHeaderWidth="0" Grid.Row="3" x:Name="Results" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
                   SelectionUnit="FullRow" SelectionMode="Single" HeadersVisibility="Column" ColumnHeaderHeight="32"
                   GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#E5E7EB" BorderBrush="#E5E7EB"
                   Background="White" AlternatingRowBackground="#F9FAFB" EnableRowVirtualization="True"
@@ -116,10 +116,10 @@
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
                 <DataGridTextColumn Header="行号" Binding="{Binding Plan.Row}" Width="54" ElementStyle="{StaticResource CellText}"/>
-                <DataGridTextColumn Header="图号" Binding="{Binding Number}" Width="1.25*" ElementStyle="{StaticResource CellText}"/>
-                <DataGridTextColumn Header="原因" Binding="{Binding Reason}" Width="1.1*" ElementStyle="{StaticResource CellText}"/>
-                <DataGridTextColumn Header="MIDP 图名" Binding="{Binding Plan.Title}" Width="1.2*" ElementStyle="{StaticResource CellText}"/>
-                <DataGridTextColumn Header="Revit 图名" Binding="{Binding Actual.Title}" Width="1.2*" ElementStyle="{StaticResource CellText}"/>
+                <DataGridTextColumn Header="图号" Binding="{Binding Number}" Width="1.15*" MinWidth="130" ElementStyle="{StaticResource CellText}"/>
+                <DataGridTextColumn Header="原因" Binding="{Binding Reason}" Width="1.28*" MinWidth="170" ElementStyle="{StaticResource CellText}"/>
+                <DataGridTextColumn Header="MIDP 图名" Binding="{Binding Plan.Title}" Width="1.2*" MinWidth="150" ElementStyle="{StaticResource CellText}"/>
+                <DataGridTextColumn Header="Revit 图名" Binding="{Binding Actual.Title}" Width="1.2*" MinWidth="150" ElementStyle="{StaticResource CellText}"/>
             </DataGrid.Columns>
         </DataGrid>
         <DockPanel Grid.Row="4" Margin="0,12,0,0">

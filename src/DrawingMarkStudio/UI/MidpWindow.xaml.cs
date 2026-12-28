@@ -15,7 +15,7 @@ public partial class MidpWindow : Window
     private List<DataRow> _rows = new();
     private List<Finding> _results = new();
     private bool _loading;
-    public string? OpenSheet { get; private set; }
+    public ProjectSheet? OpenSheet { get; private set; }
     public event Action<IReadOnlyList<Finding>>? PublishRequested;
 
     public MidpWindow(string project, List<ProjectSheet> sheets)
@@ -26,24 +26,43 @@ public partial class MidpWindow : Window
         Project.Text = $"{project}   ·   {sheets.Count} 张图纸，已排除占位图纸";
     }
 
+    private bool _import;
+    public string CreationText { get; private set; } = "";
+    public void PrepareImport(string path)
+    {
+        _import = true;
+        Heading.Text = "MIDP 建图数据导入";
+        Results.Visibility = Visibility.Collapsed;
+        SearchLabel.Visibility = Search.Visibility = IssuesOnly.Visibility = Visibility.Collapsed;
+        Height = MinHeight = 465;
+        Title = "导入建图数据 · DeliverBIM V1.0";
+        Project.Text = "建图模式 · 选择工作表、表头和模型后预览。仅传入图号、图名及识别出的建图列。";
+        Publish.Visibility = Locate.Visibility = Export.Visibility = Visibility.Collapsed;
+        Run.Content = "带入建图表格";
+        LoadWorkbook(path);
+    }
+
     private void Browse_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog { Filter = "MIDP 工作簿 (*.xlsx)|*.xlsx" };
         if (dialog.ShowDialog(this) != true) return;
-        try
-        {
-            var tabs = MidpWorkbook.Sheets(dialog.FileName);
-            _path = dialog.FileName;
-            FileLabel.Text = _path;
-            FileLabel.ToolTip = _path;
-            Tabs.SelectedIndex = -1;
-            Tabs.ItemsSource = tabs;
-            Tabs.SelectedItem = tabs.FirstOrDefault(t =>
-                t.Name.Trim().Equals("MIDP-Drawings", StringComparison.OrdinalIgnoreCase))
-                ?? tabs.FirstOrDefault(t => t.Name.Contains("Drawing", StringComparison.OrdinalIgnoreCase)
-                    || t.Name.Contains("图纸")) ?? tabs[0];
-        }
+        try { LoadWorkbook(dialog.FileName); }
         catch (Exception ex) { MessageBox.Show(this, ex.Message, "无法打开 XLSX"); }
+    }
+
+    internal void LoadWorkbook(string path)
+    {
+        var tabs = MidpWorkbook.Sheets(path);
+        if (tabs.Count == 0) throw new InvalidDataException("工作簿中没有可读取的工作表。");
+        _path = path;
+        FileLabel.Text = "MIDP    /    " + Path.GetFileName(_path);
+        FileLabel.ToolTip = _path;
+        Tabs.SelectedIndex = -1;
+        Tabs.ItemsSource = tabs;
+        Tabs.SelectedItem = tabs.FirstOrDefault(t =>
+            t.Name.Trim().Equals("MIDP-Drawings", StringComparison.OrdinalIgnoreCase))
+            ?? tabs.FirstOrDefault(t => t.Name.Contains("Drawing", StringComparison.OrdinalIgnoreCase)
+                || t.Name.Contains("图纸")) ?? tabs[0];
     }
 
     private void TabChanged(object sender, SelectionChangedEventArgs e)
@@ -120,7 +139,7 @@ public partial class MidpWindow : Window
         var match = models.FirstOrDefault(m => m.Equals(_project, StringComparison.OrdinalIgnoreCase));
         models.Insert(0, "全部模型");
         Models.ItemsSource = models;
-        Models.SelectedItem = match ?? models[0];
+        Models.SelectedItem = match ?? (models.Count > 1 ? null : models[0]);
         Summary.Text = mapping.Number == 0 || mapping.Title == 0 ? "请确认表头行并选择图号和图名列。" :
             $"识别到 {models.Count - 1} 个模型，请确认范围后核对。";
     }
@@ -141,17 +160,24 @@ public partial class MidpWindow : Window
         Invalidate(sender, e);
         try
         {
+            if (Models.SelectedIndex < 0) throw new InvalidDataException("请先选择本次模型范围或明确选择全部模型。");
             var m = Current();
             var plan = m.Read(_rows);
             var model = Models.SelectedIndex > 0 ? (string)Models.SelectedItem : null;
             if (model != null && !plan.Any(p => p.Model == model))
                 throw new InvalidDataException("所选模型没有图纸记录。");
+            if (_import)
+            {
+                CreationText = CreationTable.FromMapping(m, _rows, model);
+                DialogResult = true;
+                return;
+            }
             _results = MidpComparison.Compare(plan, _sheets, m.Scale > 0, m.Revision > 0, model);
             Summary.Text = $"MIDP {plan.Count(p => model == null || p.Model == model)} 张   ·   " +
                 string.Join("   ", _results.GroupBy(r => r.Status).Select(g => $"{g.Key} {g.Count()}"));
             Export.IsEnabled = _results.Count != 0;
             int passed = _results.Count(r => r.Passed && r.Actual != null);
-            Publish.Content = $"导出一致图纸 ({passed})";
+            Publish.Content = $"预览并导出一致图纸 ({passed})";
             Publish.IsEnabled = passed > 0;
             Search.Clear();
             FilterChanged(sender, e);
@@ -181,7 +207,7 @@ public partial class MidpWindow : Window
 
     private void Locate_Click(object sender, RoutedEventArgs e)
     {
-        OpenSheet = (Results.SelectedItem as Finding)?.Actual?.Number;
+        OpenSheet = (Results.SelectedItem as Finding)?.Actual;
         if (OpenSheet != null) Close();
     }
 
