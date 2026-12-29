@@ -14,7 +14,7 @@ tasklist /FI "IMAGENAME eq Revit.exe" | findstr /I "Revit.exe" >nul && (
 if not exist "%TARGET%\DeliverBIM.Team" mkdir "%TARGET%\DeliverBIM.Team" || goto failed
 copy /Y "%DLL%" "%TARGET%\DeliverBIM.Team\DeliverBIM.Team.dll" >nul || goto failed
 copy /Y "DeliverBIM.addin" "%TARGET%\DeliverBIM.Team.addin" >nul || goto failed
-echo Installed DeliverBIM V1.0 for the current user. Restart Revit 2026.
+echo Installed DeliverBIM V5.0.0 for the current user. Restart Revit 2026.
 pause
 exit /b 0
 :failed

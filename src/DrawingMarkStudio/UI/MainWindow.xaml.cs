@@ -38,7 +38,6 @@ public partial class MainWindow : Window
     private readonly ClashViewBatchService _clashService = new();
     private readonly ViewUtilsService _viewUtilsService = new();
     private readonly CloudFamilyService _cloudService = new();
-    private readonly AiAssistantService _aiService = new();
     private readonly PipeSpotElevationService _pipeElevService = new();
     private readonly QuickDimensionService _quickDimService = new();
     private readonly LinkTypeHideService _linkHideService = new();
@@ -50,18 +49,16 @@ public partial class MainWindow : Window
     public MainWindow(UIApplication uiApp, StudioExternalEventHandler handler, ExternalEvent externalEvent, int initialTabIndex)
     {
         InitializeComponent();
+        var updateSummary = StudioUi.BindParameterSummary(TxtCpLines, CategoryGrid, BindingSummary);
         StudioUi.Attach(this, () =>
         {
+            updateSummary();
             VcMode_Changed(this, null!);
             CmbVcShape_Changed(this, null!);
             CmbMpMode_Changed(this, null!);
             CmbRfRule_Changed(this, null!);
             BtnToggleLog.Content = StudioText.Get(LogDrawer.Visibility == System.Windows.Visibility.Visible ? "收起明细" : "展开明细");
-            if (TxtActiveView.Text.StartsWith("当前视图：") && StudioUi.English)
-                TxtActiveView.Text = "View   /   " + TxtActiveView.Text["当前视图：".Length..];
-            else if (TxtActiveView.Text.StartsWith("View   /   ") && !StudioUi.English)
-                TxtActiveView.Text = "当前视图：" + TxtActiveView.Text["View   /   ".Length..];
-        });
+        }, CurrentTopic);
         // Keep the footer reachable at laptop display scaling without limiting manual resize.
         var workArea = System.Windows.SystemParameters.WorkArea;
         Width = Math.Clamp(Width, MinWidth, Math.Max(MinWidth, workArea.Width - 24));
@@ -126,8 +123,6 @@ public partial class MainWindow : Window
 
             ChkMidpCreateView.IsChecked = _settings.MidpCreateView;
             ChkMidpUpdate.IsChecked = _settings.MidpUpdate;
-            TxtAiBaseUrl.Text = string.IsNullOrWhiteSpace(_settings.AiBaseUrl) ? "https://api.deepseek.com/v1" : _settings.AiBaseUrl;
-            TxtAiModel.Text = string.IsNullOrWhiteSpace(_settings.AiModel) ? "deepseek-chat" : _settings.AiModel;
         }
         catch { }
     }
@@ -210,7 +205,6 @@ public partial class MainWindow : Window
                 InvalidateMidpPlan();
                 _contextDoc = doc;
             }
-            TxtActiveView.Text = StudioText.Pick("当前视图：", "View   /   ") + (uiDoc.ActiveView?.Name ?? "—");
 
             // Symbols
             var prevId = changedProject ? null : SelectedSymbol?.SymbolId;
@@ -274,29 +268,47 @@ public partial class MainWindow : Window
             }
         }
 
-        switch (tabIndex)
-        {
-            case 0: DrawerGeneral.IsExpanded = true; NavCreateParam.IsChecked = true; break;
-            case 1: DrawerGeneral.IsExpanded = true; NavModifyParam.IsChecked = true; break;
-            case 2: DrawerGeneral.IsExpanded = true; NavRenameFam.IsChecked = true; break;
-            case 3: DrawerModel.IsExpanded = true; NavVoidCut.IsChecked = true; break;
-            case 4: DrawerDrafting.IsExpanded = true; NavPointMark.IsChecked = true; break;
-            case 5: DrawerDrafting.IsExpanded = true; NavSurveyCoord.IsChecked = true; break;
-            case 6: DrawerDrafting.IsExpanded = true; NavTagAvoid.IsChecked = true; break;
-            case 7: DrawerDrafting.IsExpanded = true; NavSpotQuick.IsChecked = true; break;
-            case 8: DrawerDelivery.IsExpanded = true; NavMidp.IsChecked = true; break;
-            case 11: DrawerDelivery.IsExpanded = true; NavPublish.IsChecked = true; break;
-            case 12: DrawerDelivery.IsExpanded = true; NavQa.IsChecked = true; break;
-            case 13: DrawerCoord.IsExpanded = true; NavClash3D.IsChecked = true; break;
-            case 14: DrawerGeneral.IsExpanded = true; NavViewRename.IsChecked = true; break;
-            case 15: DrawerGeneral.IsExpanded = true; NavViewSync.IsChecked = true; break;
-            case 16: DrawerModel.IsExpanded = true; NavCloudFamily.IsChecked = true; break;
-            case 17: DrawerDelivery.IsExpanded = true; NavPipeline.IsChecked = true; break;
-            case 18: DrawerDrafting.IsExpanded = true; NavPipeElev.IsChecked = true; break;
-            case 19: DrawerDrafting.IsExpanded = true; NavQuickDim.IsChecked = true; break;
-            case 20: DrawerCoord.IsExpanded = true; NavLinkHide.IsChecked = true; break;
-            default: DrawerGeneral.IsExpanded = true; NavCreateParam.IsChecked = true; break;
-        }
+        SelectWorkspaceTool(tabIndex);
+    }
+
+    // Existing ribbon entry points and the guide use these same tab numbers.
+    private (Expander Group, RadioButton Item)[] ToolTabs => new[]
+    {
+        (DrawerGeneral, NavCreateParam), // 0
+        (DrawerGeneral, NavModifyParam), // 1
+        (DrawerGeneral, NavRenameFam), // 2
+        (DrawerModel, NavVoidCut), // 3
+        (DrawerDrafting, NavPointMark), // 4
+        (DrawerDrafting, NavSurveyCoord), // 5
+        (DrawerDrafting, NavTagAvoid), // 6
+        (DrawerDrafting, NavSpotQuick), // 7
+        (DrawerDelivery, NavMidp), // 8
+        (DrawerModel, NavMepOpen), // 9
+        (DrawerDrafting, NavVpAlign), // 10
+        (DrawerDelivery, NavPublish), // 11
+        (DrawerDelivery, NavQa), // 12
+        (DrawerCoord, NavClash3D), // 13
+        (DrawerGeneral, NavViewRename), // 14
+        (DrawerGeneral, NavViewSync), // 15
+        (DrawerModel, NavCloudFamily), // 16
+        (DrawerDelivery, NavPipeline), // 17
+        (DrawerDrafting, NavPipeElev), // 18
+        (DrawerDrafting, NavQuickDim), // 19
+        (DrawerCoord, NavLinkHide), // 20
+    };
+
+    private void SelectWorkspaceTool(int tabIndex)
+    {
+        var tabs = ToolTabs;
+        var tab = tabs[tabIndex >= 0 && tabIndex < tabs.Length ? tabIndex : 0];
+        tab.Group.IsExpanded = true;
+        tab.Item.IsChecked = true;
+    }
+
+    private string CurrentTopic()
+    {
+        int index = Array.FindIndex(ToolTabs, tab => tab.Item.IsChecked == true);
+        return index < 0 ? "start" : StudioTools.Actions.Single(t => t.Tab == index).Key;
     }
 
     private void BindCategoryCombo(System.Windows.Controls.ComboBox cmb, string savedBic, BuiltInCategory fallback)
@@ -405,6 +417,12 @@ public partial class MainWindow : Window
             PanelClash3D == null || PanelViewRename == null || PanelViewSync == null ||
             PanelCloudFamily == null || PanelPipeline == null || PanelPipeElev == null || PanelQuickDim == null || PanelLinkHide == null)
             return;
+
+        // Collapsed expanders can have separate visual roots, so their radio groups
+        // do not always clear each other when switching tabs programmatically.
+        if (sender is RadioButton selected)
+            foreach (var tab in ToolTabs)
+                if (tab.Item != selected && tab.Item.IsChecked == true) tab.Item.IsChecked = false;
 
         var isPm = NavPointMark.IsChecked == true;
         var isSc = NavSurveyCoord.IsChecked == true;
@@ -596,7 +614,6 @@ public partial class MainWindow : Window
                     return;
                 }
 
-                Dispatcher.Invoke(() => TxtActiveView.Text = StudioText.Pick("当前视图：", "View   /   ") + (uiDoc.ActiveView?.Name ?? "—"));
                 if (!Equals(origin, uiDoc.Document))
                     throw new InvalidOperationException("活动项目已切换，请从功能区重新打开工具并核对输入。");
                 work(uiDoc);
@@ -1201,7 +1218,9 @@ public partial class MainWindow : Window
     // === v4.0 响应式宽度适配 & Ctrl+K 快捷键 ===
     private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (ColSidebar == null) return;
+        if (ColSidebar == null || CategoryGrid == null) return;
+        CategoryGrid.Columns = ActualWidth < 910 ? 2 : 4;
+        ToolsScroll.Padding = ActualWidth < 910 ? new Thickness(20, 14, 20, 16) : new Thickness(32, 18, 32, 20);
         ColSidebar.Width = ActualWidth < 890 ? new GridLength(218) : new GridLength(248);
     }
 
@@ -1215,33 +1234,15 @@ public partial class MainWindow : Window
         }
     }
 
-    private void BtnQuickClash_Click(object sender, RoutedEventArgs e) { DrawerCoord.IsExpanded = true; NavClash3D.IsChecked = true; }
-    private void BtnQuickVoid_Click(object sender, RoutedEventArgs e) { DrawerModel.IsExpanded = true; NavVoidCut.IsChecked = true; }
-    private void BtnQuickCloud_Click(object sender, RoutedEventArgs e) { DrawerModel.IsExpanded = true; NavCloudFamily.IsChecked = true; }
-
-    private void BtnToggleAiCfg_Click(object sender, RoutedEventArgs e)
-    {
-        PnlAiConfig.Visibility = PnlAiConfig.Visibility == System.Windows.Visibility.Visible
-            ? System.Windows.Visibility.Collapsed
-            : System.Windows.Visibility.Visible;
-    }
-
-    private void BtnSaveAiCfg_Click(object sender, RoutedEventArgs e)
-    {
-        var s = UserSettingsService.Load();
-        s.AiBaseUrl = TxtAiBaseUrl.Text?.Trim() ?? "https://api.deepseek.com/v1";
-        s.AiModel = TxtAiModel.Text?.Trim() ?? "deepseek-chat";
-        UserSettingsService.Save(s);
-        PnlAiConfig.Visibility = System.Windows.Visibility.Collapsed;
-        SetStatus("地址和模型已保存，密钥仅本次窗口有效。", isError: false);
-    }
+    private void BtnChat_Click(object sender, RoutedEventArgs e) =>
+        DispatchToRevit(doc => AssistantCommand.Open(doc.Application));
 
     private void TxtCmdPalette_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter) BtnCmdGo_Click(sender, e);
     }
 
-    private async void BtnCmdGo_Click(object sender, RoutedEventArgs e)
+    private void BtnCmdGo_Click(object sender, RoutedEventArgs e)
     {
         var q = (TxtCmdPalette.Text ?? string.Empty).Trim();
         if (string.IsNullOrEmpty(q)) return;
@@ -1252,27 +1253,18 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (string.IsNullOrWhiteSpace(TxtAiApiKey.Password) ||
-            !Uri.TryCreate(TxtAiBaseUrl.Text, UriKind.Absolute, out var endpoint) ||
-            endpoint.Scheme != Uri.UriSchemeHttps)
-        {
-            SetStatus("本地未匹配。若需联网导航，请先填写 HTTPS 地址和本次使用的密钥。", isError: true);
-            return;
-        }
-        if (MessageBox.Show(this, $"将把输入的指令与 API 密钥发送至 {endpoint.Authority}。请确认地址可信且指令不含项目敏感信息。", "确认联网", MessageBoxButton.OKCancel, MessageBoxImage.Question, MessageBoxResult.Cancel) != MessageBoxResult.OK) return;
-        SetStatus("AI 正在理解指令...", isError: false);
-        var plan = await _aiService.InterpretAsync(TxtAiBaseUrl.Text ?? "", TxtAiApiKey.Password ?? "", TxtAiModel.Text ?? "", q);
-        if (!plan.Success)
-        {
-            SetStatus(plan.Explanation, isError: true);
-            return;
-        }
-        RouteAiAction(plan.ActionKey);
-        SetStatus($"AI 已定位：{plan.Explanation}", isError: false);
+        SetStatus(StudioText.Pick("没有匹配的工具。可打开 AI 对话或按 F1 查指南。",
+            "No tool found. Open AI chat or press F1 for help."), isError: true);
     }
 
     private bool TryJumpLocalKeyword(string q)
     {
+        if (StudioPlan.MatchTool(q) is { } tool)
+        {
+            if (tool.Key == "id_locator") BtnOpenIdLocator_Click(this, new RoutedEventArgs());
+            else SelectWorkspaceTool(tool.Tab);
+            return true;
+        }
         var k = q.ToLowerInvariant();
         if (StudioUi.English)
         {
@@ -1316,34 +1308,6 @@ public partial class MainWindow : Window
         if (k.Contains("体检") || k.Contains("qa")) { DrawerDelivery.IsExpanded = true; NavQa.IsChecked = true; return true; }
         if (k.Contains("流水线")) { DrawerDelivery.IsExpanded = true; NavPipeline.IsChecked = true; return true; }
         return false;
-    }
-
-    private void RouteAiAction(string actionKey)
-    {
-        switch (actionKey)
-        {
-            case "create_param": DrawerGeneral.IsExpanded = true; NavCreateParam.IsChecked = true; break;
-            case "modify_param": DrawerGeneral.IsExpanded = true; NavModifyParam.IsChecked = true; break;
-            case "rename_fam": DrawerGeneral.IsExpanded = true; NavRenameFam.IsChecked = true; break;
-            case "rename_view": DrawerGeneral.IsExpanded = true; NavViewRename.IsChecked = true; break;
-            case "view_sync": DrawerGeneral.IsExpanded = true; NavViewSync.IsChecked = true; break;
-            case "link_hide": DrawerCoord.IsExpanded = true; NavLinkHide.IsChecked = true; break;
-            case "clash_3d": DrawerCoord.IsExpanded = true; NavClash3D.IsChecked = true; break;
-            case "void_cut": DrawerModel.IsExpanded = true; NavVoidCut.IsChecked = true; break;
-            case "mep_open": DrawerModel.IsExpanded = true; NavMepOpen.IsChecked = true; break;
-            case "cloud_family": DrawerModel.IsExpanded = true; NavCloudFamily.IsChecked = true; break;
-            case "point_mark": DrawerDrafting.IsExpanded = true; NavPointMark.IsChecked = true; break;
-            case "survey_coord": DrawerDrafting.IsExpanded = true; NavSurveyCoord.IsChecked = true; break;
-            case "tag_avoid": DrawerDrafting.IsExpanded = true; NavTagAvoid.IsChecked = true; break;
-            case "spot_quick": DrawerDrafting.IsExpanded = true; NavSpotQuick.IsChecked = true; break;
-            case "pipe_elev": DrawerDrafting.IsExpanded = true; NavPipeElev.IsChecked = true; break;
-            case "quick_dim": DrawerDrafting.IsExpanded = true; NavQuickDim.IsChecked = true; break;
-            case "vp_align": DrawerDrafting.IsExpanded = true; NavVpAlign.IsChecked = true; break;
-            case "midp": DrawerDelivery.IsExpanded = true; NavMidp.IsChecked = true; break;
-            case "publish": DrawerDelivery.IsExpanded = true; NavPublish.IsChecked = true; break;
-            case "qa": DrawerDelivery.IsExpanded = true; NavQa.IsChecked = true; break;
-            case "pipeline": DrawerDelivery.IsExpanded = true; NavPipeline.IsChecked = true; break;
-        }
     }
 
     private void TxtLog_DoubleClick(object sender, MouseButtonEventArgs e)

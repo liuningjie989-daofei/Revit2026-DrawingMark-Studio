@@ -54,14 +54,14 @@ public partial class MidpWindow : Window
         {
             Heading.Text = StudioText.Get("MIDP 建图数据导入");
             Run.Content = StudioText.Get("带入建图表格");
-            Title = StudioText.Get("导入建图数据 · DeliverBIM V1.0");
+            Title = StudioText.Get("导入建图数据 · DeliverBIM");
             Project.Text = StudioText.Get("建图模式 · 选择工作表、表头和模型后预览。仅传入图号、图名及识别出的建图列。");
         }
         else Project.Text = IsTrial ? StudioText.Pick("Demo-MEP     /     7 张模拟图纸     ·     离线试用，未连接 Revit",
             "Demo-MEP     /     7 sample sheets     ·     Offline preview") :
             StudioText.Pick($"{project}   ·   {_sheets.Count} 张图纸，已排除占位图纸",
                 $"{project}   ·   {_sheets.Count} sheets, excluding placeholders");
-        if (IsTrial) Title = StudioText.Get("DeliverBIM V1.0  /  离线试用");
+        if (IsTrial) Title = StudioText.Get("DeliverBIM  /  离线试用");
         if (_path != "") FileLabel.Text = StudioText.Pick("工作簿    /    ", "Workbook    /    ") + Path.GetFileName(_path);
         _loading = true;
         try
@@ -107,7 +107,7 @@ public partial class MidpWindow : Window
         Results.Visibility = Visibility.Collapsed;
         SearchLabel.Visibility = Search.Visibility = IssuesOnly.Visibility = Visibility.Collapsed;
         Height = MinHeight = 465;
-        Title = "导入建图数据 · DeliverBIM V1.0";
+        Title = "导入建图数据 · DeliverBIM";
         Project.Text = "建图模式 · 选择工作表、表头和模型后预览。仅传入图号、图名及识别出的建图列。";
         Publish.Visibility = Locate.Visibility = Export.Visibility = Visibility.Collapsed;
         Run.Content = "带入建图表格";

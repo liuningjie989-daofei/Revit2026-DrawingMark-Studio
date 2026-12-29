@@ -14,7 +14,7 @@ public partial class DeliverBimDockPane : Page, IDockablePaneProvider
     public DeliverBimDockPane()
     {
         InitializeComponent();
-        StudioUi.Attach(this);
+        BindFavorites(OpenTool, () => OpenTab(0));
     }
 
     public void BindExternalEvent(StudioExternalEventHandler handler, ExternalEvent externalEvent)
@@ -57,21 +57,20 @@ public partial class DeliverBimDockPane : Page, IDockablePaneProvider
         RaiseInRevitContext(uiApp => StudioLauncher.LaunchFromApp(uiApp, tabIndex));
     }
 
-    private void BtnPopout_Click(object sender, RoutedEventArgs e) => OpenTab(0);
-    private void BtnFavId_Click(object sender, RoutedEventArgs e) => RaiseInRevitContext(uiApp => StudioLauncher.LaunchIdLocator(uiApp));
-    private void BtnFavClash_Click(object sender, RoutedEventArgs e) => OpenTab(13);
-    private void BtnFavLinkHide_Click(object sender, RoutedEventArgs e) => OpenTab(20);
-    private void BtnFavVoid_Click(object sender, RoutedEventArgs e) => OpenTab(3);
-    private void BtnFavCloud_Click(object sender, RoutedEventArgs e) => OpenTab(16);
-    private void BtnFavPipeElev_Click(object sender, RoutedEventArgs e) => OpenTab(18);
-    private void BtnFavQuickDim_Click(object sender, RoutedEventArgs e) => OpenTab(19);
-    private void BtnFavQa_Click(object sender, RoutedEventArgs e) => OpenTab(12);
-    private void BtnFavPipe_Click(object sender, RoutedEventArgs e) => RaiseInRevitContext(app =>
+    private void OpenTool(StudioTool tool)
     {
-        string message = "";
-        if (MidpCommand.Show(app, ref message) == Result.Failed) MessageBox.Show(message);
-    });
-    private void BtnPoints_Click(object sender, RoutedEventArgs e) => OpenTab(4);
-    private void BtnCreateSheets_Click(object sender, RoutedEventArgs e) => OpenTab(8);
-    private void BtnManual_Click(object sender, RoutedEventArgs e) => OpenTab(11);
+        switch (tool.Key)
+        {
+            case "chat": RaiseInRevitContext(app => AssistantCommand.Open(app)); break;
+            case "id_locator": RaiseInRevitContext(app => StudioLauncher.LaunchIdLocator(app)); break;
+            case "pipeline":
+                RaiseInRevitContext(app =>
+                {
+                    string message = "";
+                    if (MidpCommand.Show(app, ref message) == Result.Failed) MessageBox.Show(message);
+                });
+                break;
+            default: OpenTab(tool.Tab); break;
+        }
+    }
 }

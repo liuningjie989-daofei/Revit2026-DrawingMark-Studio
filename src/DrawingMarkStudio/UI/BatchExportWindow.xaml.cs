@@ -71,7 +71,7 @@ public partial class BatchExportWindow : Window
                 (excluded > 0 ? $"   ·   {excluded} excluded" : ""));
             if (IsTrial)
             {
-                Title = StudioText.Get("DeliverBIM V1.0  /  输出预览");
+                Title = StudioText.Get("DeliverBIM  /  输出预览");
                 Status.Text = StudioText.Get("仅供预览选图、格式和文件名。正式输出与图框体检需要 Revit 2026。");
             }
             foreach (var box in new[] { PdfPreset, DwgPreset })

@@ -109,7 +109,9 @@ public static class UserSettingsService
         return new DeliverBimSettings();
     }
 
-    public static void Save(DeliverBimSettings settings)
+    public static void Save(DeliverBimSettings settings) => TrySave(settings);
+
+    internal static bool TrySave(DeliverBimSettings settings)
     {
         try
         {
@@ -117,10 +119,11 @@ public static class UserSettingsService
                 Directory.CreateDirectory(SettingsDir);
             var json = JsonSerializer.Serialize(settings, JsonOpts);
             File.WriteAllText(SettingsPath, json);
+            return true;
         }
         catch
         {
-            // Never interrupt Revit workflow on IO errors
+            return false;
         }
     }
 }

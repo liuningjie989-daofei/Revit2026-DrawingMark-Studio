@@ -8,7 +8,7 @@ namespace DrawingMarkStudio;
 
 public sealed class App : IExternalApplication
 {
-    private const string TabName = "DeliverBIM V1";
+    private const string TabName = "DeliverBIM";
 
     internal static UI.DeliverBimDockPane? DockPaneInstance { get; private set; }
     internal static Commands.StudioExternalEventHandler? DockHandler { get; private set; }
@@ -34,11 +34,11 @@ public sealed class App : IExternalApplication
 
             DockPaneInstance = new UI.DeliverBimDockPane();
             DockPaneInstance.BindExternalEvent(DockHandler, DockExternalEvent);
-            application.RegisterDockablePane(UI.DeliverBimDockPane.PaneId, "DeliverBIM V1.0 工作台", DockPaneInstance);
+            application.RegisterDockablePane(UI.DeliverBimDockPane.PaneId, "DeliverBIM 工作台", DockPaneInstance);
         }
         catch (Exception ex)
         {
-            TaskDialog.Show("DeliverBIM V1.0", "工作台初始化失败，请检查插件加载情况。\n" + ex.Message);
+            TaskDialog.Show("DeliverBIM", "工作台初始化失败，请检查插件加载情况。\n" + ex.Message);
             return Result.Failed;
         }
 
@@ -48,6 +48,9 @@ public sealed class App : IExternalApplication
         var coordPanel = application.CreateRibbonPanel(TabName, "协调 · Coordinate");
         var draftingPanel = generalPanel;
         var deliveryPanel = application.CreateRibbonPanel(TabName, "交付 · Deliver");
+
+        AddButton(generalPanel, "DeliverBIM_Chat", "AI\n对话", asmPath, "DrawingMarkStudio.Commands.AssistantCommand",
+            "独立对话、项目只读查询与工具调用。", "ai");
 
         // 1. 通用工具
         AddButton(generalPanel, "DeliverBIM_DockPane", "侧边\n工作台",
@@ -111,6 +114,7 @@ public sealed class App : IExternalApplication
         {
             text = iconKind switch
             {
+                "ai" => "AI chat",
                 "studio" => "Workspace",
                 "parameters" => "Parameters",
                 "id" => "Locate ID",
@@ -129,6 +133,7 @@ public sealed class App : IExternalApplication
             };
             tooltip = text + " · DeliverBIM";
         }
+        // Stable internal IDs preserve existing Revit shortcut bindings.
         var data = new PushButtonData("V1_" + name, text, asmPath, className)
         {
             ToolTip = tooltip,

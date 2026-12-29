@@ -15,6 +15,18 @@ namespace DrawingMarkStudio.UI;
 // Preferences belong to DeliverBIM, not the active model or the Revit installation.
 internal static class StudioUi
 {
+    // Prefer the system's variable UI face where available. Keep native CJK fallbacks.
+    internal static readonly FontFamily Typeface = new("Segoe UI Variable Text, Segoe UI, PingFang SC, Microsoft YaHei UI");
+
+    internal static void Typeset(FrameworkElement root)
+    {
+        root.SetValue(Control.FontFamilyProperty, Typeface);
+        root.SetValue(Control.FontSizeProperty, 14d);
+        TextOptions.SetTextFormattingMode(root, TextFormattingMode.Ideal);
+        TextOptions.SetTextHintingMode(root, TextHintingMode.Fixed);
+        TextOptions.SetTextRenderingMode(root, TextRenderingMode.Grayscale);
+    }
+
     internal sealed record Preferences(bool English = false, bool ReduceMotion = false);
     private static readonly string SettingsPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DeliverBIM.Team", "interface.json");
@@ -49,8 +61,9 @@ internal static class StudioUi
     private static readonly DependencyProperty RefreshProperty =
         DependencyProperty.RegisterAttached("RefreshInterface", typeof(Action), typeof(StudioUi));
 
-    internal static void Attach(FrameworkElement root, Action? refresh = null)
+    internal static void Attach(FrameworkElement root, Action? refresh = null, Func<string>? topic = null)
     {
+        Typeset(root);
         var changes = new List<Action>();
         Button? settings = null;
         void Bind(DependencyObject target, DependencyProperty property)
@@ -83,17 +96,14 @@ internal static class StudioUi
             {
                 string key = AutomationProperties.GetAutomationId(b);
                 if (key.StartsWith("glyph.", StringComparison.Ordinal)) b.Tag = StudioIcons.Get(key[6..]);
+                if (key is "guide" or "glyph.question") b.Click += (_, _) => StudioGuide.Show(root, topic?.Invoke());
                 if (key == "glyph.settings")
                 {
                     settings = b;
                     b.Click += (_, _) => ShowSettings(root, b);
                 }
             }
-            if (el is ButtonBase clickable)
-            {
-                clickable.PreviewMouseLeftButtonDown += (_, _) => Press(clickable);
-                clickable.PreviewKeyDown += (_, e) => { if (!e.IsRepeat && e.Key is Key.Enter or Key.Space) Press(clickable); };
-            }
+            if (el is ButtonBase clickable) Feedback(clickable);
             if (el is TextBox or PasswordBox || el is ItemsControl { ItemsSource: not null }) return;
             foreach (var child in LogicalTreeHelper.GetChildren(el).OfType<FrameworkElement>()) Visit(child);
         }
@@ -101,6 +111,7 @@ internal static class StudioUi
         Visit(root);
         root.PreviewKeyDown += (_, e) =>
         {
+            if (e.Key == Key.F1 && !e.IsRepeat) { e.Handled = true; StudioGuide.Show(root, topic?.Invoke()); return; }
             if (e.Key != Key.OemComma || Keyboard.Modifiers != ModifierKeys.Control || e.IsRepeat) return;
             e.Handled = true;
             ShowSettings(root, settings);
@@ -115,6 +126,30 @@ internal static class StudioUi
         if (root is Window win)
             win.Closed += (_, _) => Roots.RemoveAll(item => !item.TryGetTarget(out var target) || target == root);
         Apply();
+    }
+
+    internal static Action BindParameterSummary(TextBox TxtCpLines, System.Windows.Controls.Primitives.UniformGrid CategoryGrid, TextBlock BindingSummary)
+    {
+        void UpdateBindingSummary()
+        {
+            int rows = TxtCpLines.Text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Length;
+            int categories = CategoryGrid.Children.OfType<CheckBox>().Count(b => b.IsChecked == true);
+            BindingSummary.Text = StudioText.Pick($"清单 {rows} 行   ·   已选 {categories} 个类别",
+                $"{rows} {(rows == 1 ? "row" : "rows")}   ·   {categories} {(categories == 1 ? "category" : "categories")} selected");
+        }
+        TxtCpLines.TextChanged += (_, _) => UpdateBindingSummary();
+        foreach (var box in CategoryGrid.Children.OfType<CheckBox>())
+        {
+            box.Checked += (_, _) => UpdateBindingSummary();
+            box.Unchecked += (_, _) => UpdateBindingSummary();
+        }
+        return UpdateBindingSummary;
+    }
+
+    internal static void Feedback(ButtonBase clickable)
+    {
+        clickable.PreviewMouseLeftButtonDown += (_, _) => Press(clickable);
+        clickable.PreviewKeyDown += (_, e) => { if (!e.IsRepeat && e.Key is Key.Enter or Key.Space) Press(clickable); };
     }
 
     private static void Press(FrameworkElement target)
@@ -182,17 +217,24 @@ internal static class StudioUi
             WindowStartupLocation = WindowStartupLocation.CenterOwner, ResizeMode = ResizeMode.NoResize,
             SizeToContent = SizeToContent.Height, Width = 438, ShowInTaskbar = false,
             Background = (Brush)root.FindResource("BgCanvas"),
-            FontFamily = (FontFamily)root.GetValue(Control.FontFamilyProperty), FontSize = 13, Content = content, UseLayoutRounding = true
+            Content = content, UseLayoutRounding = true
         };
+        Typeset(dialog);
         dialog.Resources.MergedDictionaries.Add(root.Resources);
-        TextBlock Label(string text, int size = 13) => new()
+        TextBlock Label(string text, int size = 14) => new()
         {
-            Text = text, TextWrapping = TextWrapping.Wrap, FontSize = size,
-            Foreground = (Brush)root.FindResource(size < 13 ? "TextSecondary" : "TextPrimary")
+            Text = text, TextWrapping = TextWrapping.Wrap, FontSize = size, LineHeight = size > 16 ? 30 : 21,
+            Foreground = (Brush)root.FindResource(size < 14 ? "TextSecondary" : "TextPrimary")
         };
-        var title = Label(t("工作台设置","Workspace settings"),21);
+        var title = Label(t("工作台设置","Workspace settings"),22);
         title.FontWeight = FontWeights.SemiBold;
-        content.Children.Add(title);
+        var header = new DockPanel();
+        var version = Label("DeliverBIM   V" + typeof(StudioUi).Assembly.GetName().Version!.ToString(3), 13);
+        version.VerticalAlignment = VerticalAlignment.Center;
+        DockPanel.SetDock(version, Dock.Right);
+        header.Children.Add(version);
+        header.Children.Add(title);
+        content.Children.Add(header);
         var group = new StackPanel();
         content.Children.Add(new Border { Style = (Style)root.FindResource("CardBorder"),
             Child = group, Margin = new Thickness(0,18,0,12) });
@@ -204,10 +246,10 @@ internal static class StudioUi
         var reduce = new CheckBox { Style = (Style)root.FindResource("ToggleSwitch"),
             Content = t("减少动态效果","Reduce motion"), IsChecked = _current.ReduceMotion };
         group.Children.Add(reduce);
-        var tip = Label(t("关闭按压回弹和面板过渡，保留选中与结果提示。","Skip animations. Selection and result indicators stay visible."),12);
+        var tip = Label(t("关闭按压回弹和面板过渡，保留选中与结果提示。","Skip animations. Selection and result indicators stay visible."),13);
         tip.Margin = new Thickness(0,7,0,0);
         group.Children.Add(tip);
-        var note = Label(t("保存后立即生效。Revit 功能区重启后更新。部分执行日志和项目数据保留原文。","Changes apply immediately. Restart Revit for ribbon labels. Project data and some logs retain their original language."),12);
+        var note = Label(t("保存后立即生效。Revit 功能区重启后更新。部分执行日志和项目数据保留原文。","Changes apply immediately. Restart Revit for ribbon labels. Project data and some logs retain their original language."),13);
         content.Children.Add(note);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0,18,0,0) };

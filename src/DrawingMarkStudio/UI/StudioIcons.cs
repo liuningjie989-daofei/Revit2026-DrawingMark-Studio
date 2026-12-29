@@ -6,6 +6,11 @@ internal static class StudioIcons
 {
     private static readonly Dictionary<string, Geometry> Art = new(StringComparer.Ordinal)
     {
+        ["plus"] = Draw("M4,10H16 M10,4V16"),
+        ["minus"] = Draw("M4,10H16"),
+        ["up"] = Draw("M4,13L10,7 16,13"),
+        ["down"] = Draw("M4,7L10,13 16,7"),
+        ["question"] = Draw("M10,1.5A8.5,8.5 0 1 0 10,18.5A8.5,8.5 0 1 0 10,1.5 M7.6,7.5A2.5,2.5 0 1 1 11,9.8Q10,10.2 10,11.7 M10,14.3V14.6"),
         ["settings"] = Draw("M3,5H7 M11,5H17 M3,15H11 M15,15H17 M9,3A2,2 0 1 0 9,7A2,2 0 1 0 9,3 M13,13A2,2 0 1 0 13,17A2,2 0 1 0 13,13"),
         ["studio"] = Draw("M2,3H18V17H2Z M2,7H18 M8,7V17 M4,10H6 M4,13H6"),
         ["parameters"] = Draw("M3,3H10V10H3Z M3,14H9 M3,17H8 M14,9V17 M10,13H18"),

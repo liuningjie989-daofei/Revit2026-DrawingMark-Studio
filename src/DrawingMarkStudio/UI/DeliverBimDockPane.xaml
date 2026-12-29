@@ -1,68 +1,47 @@
 <Page x:Class="DrawingMarkStudio.UI.DeliverBimDockPane"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      Title="DeliverBIM V1.0 工作台"
+      Title="DeliverBIM 工作台"
       Background="#E4E5E9"
-      TextOptions.TextFormattingMode="Display" UseLayoutRounding="True" SnapsToDevicePixels="True"
+      TextOptions.TextFormattingMode="Ideal" UseLayoutRounding="True" SnapsToDevicePixels="True"
         FontFamily="Segoe UI, Microsoft YaHei UI">
     <Page.Resources>
         <ResourceDictionary Source="OpenAiTheme.xaml"/>
     </Page.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="10">
-        <StackPanel>
-            <!-- 顶栏标识 -->
-            <Border Style="{StaticResource CardBorder}" Padding="11" Margin="0,0,0,10">
-                <StackPanel>
-                    <DockPanel LastChildFill="True">
-                        <Button x:Name="StudioSettings" AutomationProperties.AutomationId="glyph.settings" Style="{StaticResource SettingsButton}" Content="设置" ToolTip="设置" VerticalAlignment="Center" DockPanel.Dock="Right" Margin="6,0,0,0"/>
-                        <Border DockPanel.Dock="Left" Style="{StaticResource Mark}" Width="32" Height="32" CornerRadius="8" Margin="0,0,10,0">
-                            <Rectangle Width="18" Height="18" Fill="{StaticResource StudioMark}"/>
-                        </Border>
-                        <StackPanel VerticalAlignment="Center">
-                            <TextBlock Text="DeliverBIM V1.0" FontSize="14" FontWeight="SemiBold" Foreground="#1D1D1F" TextWrapping="Wrap"/>
-                            <TextBlock Text="Revit 2026   /   团队工作台" FontSize="11.5" Foreground="#68686F" TextWrapping="Wrap" Margin="0,2,0,0"/>
-                        </StackPanel>
-                    </DockPanel>
-                    <Button AutomationProperties.AutomationId="glyph.studio" Style="{StaticResource PrimaryButton}" Content="打开完整工作台" Padding="10,7"
-                            Margin="0,10,0,0" Click="BtnPopout_Click"/>
-                </StackPanel>
+    <Grid Margin="12,16,12,12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <DockPanel Margin="3,0,3,16">
+            <Button x:Name="StudioSettings" AutomationProperties.AutomationId="glyph.settings" AutomationProperties.Name="Settings"
+                    Style="{StaticResource SettingsButton}" Padding="0" ToolTip="设置" Width="32" Height="32" DockPanel.Dock="Right" Margin="6,0,0,0"/>
+            <Button AutomationProperties.AutomationId="guide" AutomationProperties.Name="Help" Style="{StaticResource SettingsButton}"
+                    FontSize="15" Content="?" ToolTip="操作指南" Width="32" Height="32" Padding="0" DockPanel.Dock="Right"/>
+            <Border DockPanel.Dock="Left" Style="{StaticResource Mark}" Width="34" Height="34" CornerRadius="9" Margin="0,0,10,0">
+                <Rectangle Width="19" Height="19" Fill="{StaticResource StudioMark}"/>
             </Border>
-
-            <Border Style="{StaticResource CardBorder}" Padding="12" Margin="0,0,0,10">
-                <StackPanel>
-                    <TextBlock Text="创建   /   CREATE" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource BrandPrimary}" Margin="0,0,0,8"/>
-                    <WrapPanel>
-                        <Button AutomationProperties.AutomationId="glyph.studio" Style="{StaticResource SecondaryButton}" Content="参数与族" Margin="0,0,6,6" Padding="8,7" FontSize="12" Click="BtnPopout_Click"/>
-                        <Button AutomationProperties.AutomationId="glyph.points" Style="{StaticResource SecondaryButton}" Content="点位放置与编号" Margin="0,0,6,6" Padding="8,7" FontSize="12" Click="BtnPoints_Click"/>
-                        <Button AutomationProperties.AutomationId="glyph.level" Style="{StaticResource SecondaryButton}" Content="机电标高" Margin="0,0,6,6" Padding="8,7" FontSize="12" Click="BtnFavPipeElev_Click"/>
-                        <Button AutomationProperties.AutomationId="glyph.dim" Style="{StaticResource SecondaryButton}" Content="快速尺寸" Margin="0,0,6,6" Padding="8,7" FontSize="12" Click="BtnFavQuickDim_Click"/>
-                        <Button AutomationProperties.AutomationId="glyph.void" Style="{StaticResource SecondaryButton}" Content="族空心剪切" Margin="0,0,6,6" Padding="8,7" FontSize="12" Click="BtnFavVoid_Click"/>
-                        <Button AutomationProperties.AutomationId="glyph.cloud" Style="{StaticResource SecondaryButton}" Content="云族库" Margin="0,0,6,6" Padding="8,7" FontSize="12" Click="BtnFavCloud_Click"/>
-                    </WrapPanel>
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource CardBorder}" Padding="12" Margin="0,0,0,10">
-                <StackPanel>
-                    <TextBlock Text="协调   /   COORDINATE" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource BrandPrimary}" Margin="0,0,0,8"/>
-                    <WrapPanel>
-                        <Button AutomationProperties.AutomationId="glyph.id" Style="{StaticResource SecondaryButton}" Content="ID 定位" Margin="0,0,6,6" Padding="8,7" FontSize="12" Click="BtnFavId_Click"/>
-                        <Button AutomationProperties.AutomationId="glyph.clash" Style="{StaticResource SecondaryButton}" Content="碰撞 3D 视图" Margin="0,0,6,6" Padding="8,7" FontSize="12" Click="BtnFavClash_Click"/>
-                        <Button AutomationProperties.AutomationId="glyph.link" Style="{StaticResource SecondaryButton}" Content="链接按类型隐藏" Margin="0,0,6,6" Padding="8,7" FontSize="12" Click="BtnFavLinkHide_Click"/>
-                    </WrapPanel>
-                </StackPanel>
-            </Border>
-            <Border Style="{StaticResource CardBorder}" Padding="12" Margin="0,0,0,10">
-                <StackPanel>
-                    <TextBlock Text="交付   /   DELIVER" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource BrandPrimary}" Margin="0,0,0,8"/>
-                    <WrapPanel>
-                        <Button AutomationProperties.AutomationId="glyph.midp" Style="{StaticResource SecondaryButton}" Content="MIDP 建图" Margin="0,0,6,6" Padding="8,7" FontSize="12" Click="BtnCreateSheets_Click"/>
-                        <Button AutomationProperties.AutomationId="glyph.qa" Style="{StaticResource SecondaryButton}" Content="项目体检" Margin="0,0,6,6" Padding="8,7" FontSize="12" Click="BtnFavQa_Click"/>
-                        <Button AutomationProperties.AutomationId="glyph.verify" Style="{StaticResource PrimaryButton}" Content="MIDP 核对与发图" Margin="0,0,6,6" Padding="8,7" FontSize="12" Click="BtnFavPipe_Click"/>
-                        <Button AutomationProperties.AutomationId="glyph.publish" Style="{StaticResource SecondaryButton}" Content="PDF / DWG 自由选图" Margin="0,0,6,6" Padding="8,7" FontSize="12" Click="BtnManual_Click"/>
-                    </WrapPanel>
-                </StackPanel>
-            </Border>
-        </StackPanel>
-    </ScrollViewer>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="DeliverBIM" FontSize="17" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+            </StackPanel>
+        </DockPanel>
+        <Button x:Name="Workspace" Grid.Row="1" AutomationProperties.AutomationId="glyph.studio"
+                Style="{StaticResource PrimaryButton}" Content="打开完整工作台" Padding="8,9"/>
+        <DockPanel Grid.Row="2" Margin="4,18,2,10">
+            <Button x:Name="EditFavorites" AutomationProperties.AutomationId="glyph.edit" Style="{StaticResource SettingsButton}"
+                    Content="编辑" Padding="9,5" DockPanel.Dock="Right"/>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="我的常用" FontWeight="SemiBold" FontSize="15" Foreground="{StaticResource TextPrimary}"/>
+                <TextBlock x:Name="FavoriteCount" FontSize="13" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" Margin="9,1,0,0"/>
+            </StackPanel>
+        </DockPanel>
+        <Border Grid.Row="3" VerticalAlignment="Top" Style="{StaticResource CardBorder}" Padding="5">
+            <ScrollViewer Style="{StaticResource FavoriteScroller}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="FavoriteList"/>
+            </ScrollViewer>
+        </Border>
+    </Grid>
 </Page>
