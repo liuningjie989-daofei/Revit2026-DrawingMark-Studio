@@ -366,7 +366,7 @@ public sealed class MidpExecutionPlan
 public sealed class MidpProofDocument
 {
     public string PlanId { get; set; } = string.Empty;
-    public string PluginVersion { get; set; } = "5.1.0";
+    public string PluginVersion { get; set; } = "5.1.1";
     public string ProjectName { get; set; } = string.Empty;
     public string ProjectPath { get; set; } = string.Empty;
     public string TransactionName { get; set; } = string.Empty;

@@ -153,7 +153,7 @@ public partial class MidpWindow
             var studio=WorkspacePreview.Create(DemoChat,()=>OpenTrial(false,false),()=>BatchExportWindow.PreviewOnly(sheets));
             if (!smoke) { studio.ShowDialog(); return 0; }
             if(studio.Title!="DeliverBIM" || studio.FindName("TxtActiveView")!=null ||
-                typeof(MidpWindow).Assembly.GetName().Version?.ToString(3)!="5.1.0") throw new InvalidDataException("Version or title");
+                typeof(MidpWindow).Assembly.GetName().Version?.ToString(3)!="5.1.1") throw new InvalidDataException("Version or title");
             // Realized radio groups inside collapsed drawers behave differently to unmounted controls.
             studio.Opacity=0;
             studio.ShowInTaskbar=false;
@@ -193,7 +193,7 @@ public partial class MidpWindow
                     throw new InvalidDataException("Panel "+item.Name);
             }
             studio.Close();
-            Console.WriteLine("PASS workspace: clean header, V5.1.0, category summary and 21 pages");
+            Console.WriteLine("PASS workspace: clean header, V5.1.1, category summary and 21 pages");
         }
         if (smoke)
         {

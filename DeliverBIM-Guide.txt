@@ -1,4 +1,4 @@
-﻿DeliverBIM V5.1.0     ·     Revit 2026
+﻿DeliverBIM V5.1.1     ·     Revit 2026
 
 操作指南   /   User guide
 在插件中按 F1 或点击设置旁的问号。使用 Ctrl+F 搜索这份文件。

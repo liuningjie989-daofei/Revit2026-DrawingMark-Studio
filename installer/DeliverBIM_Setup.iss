@@ -1,13 +1,13 @@
 [Setup]
 AppId={{8951D6CC-AB72-422A-BED8-49C6D56A117B}
 AppName=DeliverBIM Team for Revit 2026
-AppVersion=5.1.0
+AppVersion=5.1.1
 DefaultDirName={localappdata}\DeliverBIM.Team
 DisableDirPage=yes
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\dist_installer
-OutputBaseFilename=DeliverBIM-Team-V5.1.0-Revit2026
+OutputBaseFilename=DeliverBIM-Team-V5.1.1-Revit2026
 Compression=lzma2
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible

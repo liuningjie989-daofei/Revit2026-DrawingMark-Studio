@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using DrawingMarkStudio.Mcp;
 using DrawingMarkStudio.UI;
 using static DrawingMarkStudio.UI.StudioText;
@@ -20,6 +21,48 @@ internal sealed class AiAgentTurnResult
 
 internal sealed class AiAssistantService
 {
+    private sealed class AgentToolFunction
+    {
+        [JsonPropertyName("name")]
+        public string Name { get; set; } = string.Empty;
+
+        [JsonPropertyName("arguments")]
+        public string Arguments { get; set; } = "{}";
+    }
+
+    private sealed class AgentToolCall
+    {
+        [JsonPropertyName("id")]
+        public string Id { get; set; } = string.Empty;
+
+        [JsonPropertyName("type")]
+        public string Type { get; set; } = "function";
+
+        [JsonPropertyName("function")]
+        public AgentToolFunction Function { get; set; } = new();
+    }
+
+    private sealed class AgentMessage
+    {
+        [JsonPropertyName("role")]
+        public string Role { get; set; } = string.Empty;
+
+        [JsonPropertyName("content")]
+        public string Content { get; set; } = string.Empty;
+
+        [JsonPropertyName("tool_calls")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<AgentToolCall>? ToolCalls { get; set; }
+
+        [JsonPropertyName("tool_call_id")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? ToolCallId { get; set; }
+
+        [JsonPropertyName("reasoning_content")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? ReasoningContent { get; set; }
+    }
+
     private static readonly HttpClient Client = new(new HttpClientHandler { AllowAutoRedirect = false })
         { Timeout = TimeSpan.FromSeconds(60), MaxResponseContentBufferSize = 4 * 1024 * 1024 };
 
@@ -30,7 +73,7 @@ internal sealed class AiAssistantService
 
     private readonly HttpClient _http;
     private readonly Queue<(string Question, string Answer)> _history = new();
-    private readonly List<object> _agentMessages = new();
+    private readonly List<AgentMessage> _agentMessages = new();
 
     public AiAssistantService(HttpClient? http = null) => _http = http ?? Client;
     public int HistoryCount => _history.Count;
@@ -44,7 +87,8 @@ internal sealed class AiAssistantService
     public void RecordReviewOutcome(string summary)
     {
         if (string.IsNullOrWhiteSpace(summary)) return;
-        _agentMessages.Add(new { role = "user", content = $"[审核台执行反馈] {summary}" });
+        _agentMessages.Add(new AgentMessage { Role = "user", Content = $"[审核台执行反馈] {summary}" });
+        _agentMessages.Add(new AgentMessage { Role = "assistant", Content = "已收到审核台执行结果。" });
         TrimAgentHistory();
     }
 
@@ -130,8 +174,10 @@ read_schedule: show body of one schedule by exact name
 6. 若任务需要鼠标交互选面或复杂 Excel 映射，可调用 open_dbv5_tool 打开对应面板。
 """;
 
-        _agentMessages.Add(new { role = "user", content = userInput });
+        // Trim at turn boundaries BEFORE starting a new turn, never mid-turn
         TrimAgentHistory();
+        int checkpointCount = _agentMessages.Count;
+        _agentMessages.Add(new AgentMessage { Role = "user", Content = userInput });
 
         var openAiTools = tools.Select(t => new
         {
@@ -148,10 +194,11 @@ read_schedule: show body of one schedule by exact name
         for (int round = 0; round < maxRounds; round++)
         {
             cancel.ThrowIfCancellationRequested();
-            onProgress?.Invoke(round == 0 ? Pick("AI 正在思考并分析需求…", "AI is thinking…") : Pick($"AI 正在结合模型数据继续推理（第 {round + 1} 轮）…", $"AI reasoning (step {round + 1})…"));
+            onProgress?.Invoke(round == 0
+                ? Pick("AI 正在思考并分析需求…", "AI is thinking…")
+                : Pick($"AI 正在结合模型数据继续推理（第 {round + 1} 轮）…", $"AI reasoning (step {round + 1})…"));
 
-            var reqMessages = new List<object> { new { role = "system", content = systemPrompt } };
-            reqMessages.AddRange(_agentMessages);
+            var reqMessages = BuildSanitizedRequestMessages(systemPrompt);
 
             string? responseBody;
             try
@@ -173,6 +220,7 @@ read_schedule: show body of one schedule by exact name
                 responseBody = await resp.Content.ReadAsStringAsync(cancel);
                 if (!resp.IsSuccessStatusCode)
                 {
+                    RollbackToCheckpoint(checkpointCount);
                     turn.Success = false;
                     turn.ReplyText = $"AI 接口返回错误 HTTP {(int)resp.StatusCode}：{(responseBody.Length > 320 ? responseBody[..320] : responseBody)}";
                     return turn;
@@ -180,124 +228,256 @@ read_schedule: show body of one schedule by exact name
             }
             catch (OperationCanceledException)
             {
+                RollbackToCheckpoint(checkpointCount);
                 turn.Success = false;
                 turn.ReplyText = Pick("请求已取消或超时。", "Cancelled or timed out.");
                 return turn;
             }
             catch (HttpRequestException ex)
             {
+                RollbackToCheckpoint(checkpointCount);
                 turn.Success = false;
                 turn.ReplyText = Pick($"网络连接失败：{ex.Message}", $"Network error: {ex.Message}");
                 return turn;
             }
 
-            using var doc = JsonDocument.Parse(responseBody);
-            if (!doc.RootElement.TryGetProperty("choices", out var choices) || choices.GetArrayLength() == 0)
+            JsonDocument doc;
+            try
             {
+                doc = JsonDocument.Parse(responseBody);
+            }
+            catch
+            {
+                RollbackToCheckpoint(checkpointCount);
                 turn.Success = false;
-                turn.ReplyText = "AI 接口返回空 choices，请检查模型配置。";
+                turn.ReplyText = "AI 接口返回了非 JSON 内容，请检查接口地址与模型名。";
                 return turn;
             }
 
-            var msgEl = choices[0].GetProperty("message");
-            var contentText = msgEl.TryGetProperty("content", out var cEl) && cEl.ValueKind == JsonValueKind.String
-                ? cEl.GetString() ?? string.Empty
-                : string.Empty;
-
-            var toolCalls = new List<(string Id, string Name, string Args)>();
-            if (msgEl.TryGetProperty("tool_calls", out var tcArr) && tcArr.ValueKind == JsonValueKind.Array)
+            using (doc)
             {
-                foreach (var tc in tcArr.EnumerateArray())
+                if (!doc.RootElement.TryGetProperty("choices", out var choices) || choices.GetArrayLength() == 0)
                 {
-                    var tcId = tc.TryGetProperty("id", out var idEl) ? idEl.GetString() ?? $"call_{Guid.NewGuid():N}" : $"call_{Guid.NewGuid():N}";
-                    if (tc.TryGetProperty("function", out var fnEl))
+                    RollbackToCheckpoint(checkpointCount);
+                    turn.Success = false;
+                    turn.ReplyText = "AI 接口返回空 choices，请检查模型配置。";
+                    return turn;
+                }
+
+                var msgEl = choices[0].GetProperty("message");
+                var contentText = msgEl.TryGetProperty("content", out var cEl) && cEl.ValueKind == JsonValueKind.String
+                    ? cEl.GetString() ?? string.Empty
+                    : string.Empty;
+                var reasoningText = msgEl.TryGetProperty("reasoning_content", out var rEl) && rEl.ValueKind == JsonValueKind.String
+                    ? rEl.GetString()
+                    : null;
+
+                var toolCalls = new List<AgentToolCall>();
+                if (msgEl.TryGetProperty("tool_calls", out var tcArr) && tcArr.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var tc in tcArr.EnumerateArray())
                     {
-                        var fnName = fnEl.TryGetProperty("name", out var nEl) ? nEl.GetString() ?? "" : "";
-                        var fnArgs = fnEl.TryGetProperty("arguments", out var aEl)
-                            ? (aEl.ValueKind == JsonValueKind.String ? aEl.GetString() ?? "{}" : aEl.GetRawText())
-                            : "{}";
-                        if (!string.IsNullOrWhiteSpace(fnName))
-                            toolCalls.Add((tcId, fnName, fnArgs));
+                        var rawId = tc.TryGetProperty("id", out var idEl) && idEl.ValueKind == JsonValueKind.String
+                            ? idEl.GetString()
+                            : null;
+                        var tcId = string.IsNullOrWhiteSpace(rawId) ? $"call_{Guid.NewGuid():N}" : rawId.Trim();
+                        if (tc.TryGetProperty("function", out var fnEl))
+                        {
+                            var fnName = fnEl.TryGetProperty("name", out var nEl) && nEl.ValueKind == JsonValueKind.String
+                                ? nEl.GetString()?.Trim() ?? ""
+                                : "";
+                            var fnArgs = fnEl.TryGetProperty("arguments", out var aEl)
+                                ? (aEl.ValueKind == JsonValueKind.String ? aEl.GetString() ?? "{}" : aEl.GetRawText())
+                                : "{}";
+                            if (!string.IsNullOrWhiteSpace(fnName))
+                            {
+                                toolCalls.Add(new AgentToolCall
+                                {
+                                    Id = tcId,
+                                    Type = "function",
+                                    Function = new AgentToolFunction { Name = fnName, Arguments = string.IsNullOrWhiteSpace(fnArgs) ? "{}" : fnArgs }
+                                });
+                            }
+                        }
                     }
                 }
-            }
 
-            if (toolCalls.Count == 0)
-            {
-                _agentMessages.Add(new { role = "assistant", content = contentText });
-                TrimAgentHistory();
-                turn.ReplyText = string.IsNullOrWhiteSpace(contentText)
-                    ? "已完成分析（模型未返回额外文字说明）。"
-                    : contentText.Trim();
-                return turn;
-            }
-
-            _agentMessages.Add(new
-            {
-                role = "assistant",
-                content = string.IsNullOrWhiteSpace(contentText) ? (string?)null : contentText,
-                tool_calls = toolCalls.Select(tc => new
+                if (toolCalls.Count == 0)
                 {
-                    id = tc.Id,
-                    type = "function",
-                    function = new { name = tc.Name, arguments = tc.Args }
-                }).ToArray()
-            });
-
-            bool pausedForReview = false;
-            foreach (var tc in toolCalls)
-            {
-                var spec = McpToolCatalog.Find(tc.Name);
-                var label = spec != null ? spec.TitleZh : tc.Name;
-                onProgress?.Invoke(Pick($"正在联动 Revit：{label}…", $"Running Revit tool: {label}…"));
-
-                var actionRes = await host.ExecuteToolAsync(tc.Name, tc.Args, autoRunCreate, isExternalClient: false, cancel);
-                if (actionRes.CanUndo) turn.HasUndoableCreate = true;
-
-                if (actionRes.RequiresReview)
-                {
-                    pausedForReview = true;
-                    turn.PendingReviews.Add(actionRes);
-                    turn.TraceLogs.Add($"[待审核] {label} → {actionRes.Summary}");
-                    _agentMessages.Add(new
-                    {
-                        role = "tool",
-                        tool_call_id = tc.Id,
-                        content = $"[已拦截进入人工审核台 · 模型尚未修改] {actionRes.Summary}\n共 {actionRes.DiffItems.Count} 项变更已展示给用户核对勾选。"
-                    });
+                    _agentMessages.Add(new AgentMessage { Role = "assistant", Content = contentText });
+                    TrimAgentHistory();
+                    turn.ReplyText = string.IsNullOrWhiteSpace(contentText)
+                        ? "已完成分析（模型未返回额外文字说明）。"
+                        : contentText.Trim();
+                    return turn;
                 }
-                else
+
+                // Append assistant(tool_calls) and ALL corresponding tool messages atomically as one group
+                var groupMessages = new List<AgentMessage>
                 {
-                    turn.TraceLogs.Add($"[已执行] {label} → {actionRes.Summary}");
-                    var modelOut = actionRes.FormatForModel();
-                    if (modelOut.Length > 6000) modelOut = modelOut[..6000] + "\n…(已截断)";
-                    _agentMessages.Add(new
+                    new()
                     {
-                        role = "tool",
-                        tool_call_id = tc.Id,
-                        content = modelOut
-                    });
+                        Role = "assistant",
+                        Content = contentText ?? string.Empty,
+                        ToolCalls = toolCalls,
+                        ReasoningContent = reasoningText
+                    }
+                };
+
+                bool pausedForReview = false;
+                try
+                {
+                    foreach (var tc in toolCalls)
+                    {
+                        var spec = McpToolCatalog.Find(tc.Function.Name);
+                        var label = spec != null ? spec.TitleZh : tc.Function.Name;
+                        onProgress?.Invoke(Pick($"正在联动 Revit：{label}…", $"Running Revit tool: {label}…"));
+
+                        var actionRes = await host.ExecuteToolAsync(tc.Function.Name, tc.Function.Arguments, autoRunCreate, isExternalClient: false, cancel);
+                        if (actionRes.CanUndo) turn.HasUndoableCreate = true;
+
+                        if (actionRes.RequiresReview)
+                        {
+                            pausedForReview = true;
+                            turn.PendingReviews.Add(actionRes);
+                            turn.TraceLogs.Add($"[待审核] {label} → {actionRes.Summary}");
+                            groupMessages.Add(new AgentMessage
+                            {
+                                Role = "tool",
+                                ToolCallId = tc.Id,
+                                Content = $"[已拦截进入人工审核台 · 模型尚未修改] {actionRes.Summary}\n共 {actionRes.DiffItems.Count} 项变更已展示给用户核对勾选。"
+                            });
+                        }
+                        else
+                        {
+                            turn.TraceLogs.Add($"[已执行] {label} → {actionRes.Summary}");
+                            var modelOut = actionRes.FormatForModel();
+                            if (modelOut.Length > 6000) modelOut = modelOut[..6000] + "\n…(已截断)";
+                            groupMessages.Add(new AgentMessage
+                            {
+                                Role = "tool",
+                                ToolCallId = tc.Id,
+                                Content = modelOut
+                            });
+                        }
+                    }
                 }
-            }
+                catch
+                {
+                    RollbackToCheckpoint(checkpointCount);
+                    throw;
+                }
 
-            TrimAgentHistory();
+                _agentMessages.AddRange(groupMessages);
 
-            if (pausedForReview)
-            {
-                turn.ReplyText = string.IsNullOrWhiteSpace(contentText)
-                    ? "已生成变更前后对比审核卡（模型尚未修改）。请核对下方列表，可点击「在视图中高亮待改项」或双击单行定位复核，取消不需要改的条目后再点「确认执行」。"
-                    : contentText.Trim();
-                return turn;
+                if (pausedForReview)
+                {
+                    var reviewReply = string.IsNullOrWhiteSpace(contentText)
+                        ? "已生成变更前后对比审核卡（模型尚未修改）。请核对下方列表，可点击「在视图中高亮待改项」或双击单行定位复核，取消不需要改的条目后再点「确认执行」。"
+                        : contentText.Trim();
+                    // Close the tool turn cleanly with an assistant text message
+                    _agentMessages.Add(new AgentMessage { Role = "assistant", Content = reviewReply });
+                    TrimAgentHistory();
+                    turn.ReplyText = reviewReply;
+                    return turn;
+                }
             }
         }
 
-        turn.ReplyText = "已完成多轮工具查询，如需继续处理请补充具体指示。";
+        const string maxReply = "已完成多轮工具查询，如需继续处理请补充具体指示。";
+        _agentMessages.Add(new AgentMessage { Role = "assistant", Content = maxReply });
+        TrimAgentHistory();
+        turn.ReplyText = maxReply;
         return turn;
     }
 
+    private void RollbackToCheckpoint(int checkpointCount)
+    {
+        if (checkpointCount >= 0 && checkpointCount < _agentMessages.Count)
+            _agentMessages.RemoveRange(checkpointCount, _agentMessages.Count - checkpointCount);
+    }
+
+    /// <summary>
+    /// 按完整的 user 轮次边界裁剪历史，绝不从 assistant(tool_calls) 与 tool 之间拦腰截断。
+    /// </summary>
     private void TrimAgentHistory()
     {
-        while (_agentMessages.Count > 24)
+        const int maxMessages = 24;
+        if (_agentMessages.Count > maxMessages)
+        {
+            int removeTo = _agentMessages.Count - maxMessages;
+            while (removeTo < _agentMessages.Count && _agentMessages[removeTo].Role != "user")
+                removeTo++;
+
+            if (removeTo > 0 && removeTo < _agentMessages.Count)
+                _agentMessages.RemoveRange(0, removeTo);
+            else if (removeTo >= _agentMessages.Count)
+            {
+                int lastUser = _agentMessages.FindLastIndex(m => m.Role == "user");
+                if (lastUser > 0) _agentMessages.RemoveRange(0, lastUser);
+            }
+        }
+
+        // Guard: history must always begin with a user message
+        while (_agentMessages.Count > 0 && _agentMessages[0].Role != "user")
             _agentMessages.RemoveAt(0);
+    }
+
+    /// <summary>
+    /// 每次发请求前对消息序列做结构级校验，彻底杜绝孤立 role="tool" 或未配对 tool_calls 导致的 HTTP 400。
+    /// </summary>
+    private List<AgentMessage> BuildSanitizedRequestMessages(string systemPrompt)
+    {
+        var result = new List<AgentMessage>
+        {
+            new() { Role = "system", Content = systemPrompt }
+        };
+
+        int i = 0;
+        while (i < _agentMessages.Count)
+        {
+            var m = _agentMessages[i];
+            if (m.Role == "user")
+            {
+                result.Add(m);
+                i++;
+                continue;
+            }
+
+            if (m.Role == "assistant" && m.ToolCalls is { Count: > 0 })
+            {
+                var expectedIds = m.ToolCalls.Select(tc => tc.Id).ToHashSet(StringComparer.Ordinal);
+                var matchedTools = new List<AgentMessage>();
+                int j = i + 1;
+                while (j < _agentMessages.Count && _agentMessages[j].Role == "tool")
+                {
+                    var tm = _agentMessages[j];
+                    if (!string.IsNullOrWhiteSpace(tm.ToolCallId) && expectedIds.Contains(tm.ToolCallId))
+                        matchedTools.Add(tm);
+                    j++;
+                }
+
+                // Only include assistant(tool_calls) + tool group if EVERY call id has a matching tool response
+                if (matchedTools.Count == expectedIds.Count && result.Count > 1)
+                {
+                    result.Add(m);
+                    result.AddRange(matchedTools);
+                }
+                i = j;
+                continue;
+            }
+
+            if (m.Role == "assistant")
+            {
+                if (result.Count > 1) result.Add(m);
+                i++;
+                continue;
+            }
+
+            // Orphaned role == "tool" without preceding assistant(tool_calls): drop safely
+            i++;
+        }
+
+        return result;
     }
 }

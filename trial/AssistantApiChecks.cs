@@ -39,8 +39,43 @@ internal sealed class AssistantApiChecks : HttpMessageHandler
     private sealed class MockAgentHandler : HttpMessageHandler
     {
         private int _step;
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
+        public string? ValidationError { get; private set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)
         {
+            // Strictly validate OpenAI tool_calls -> tool pairing on EVERY outgoing request
+            var reqBody = await request.Content!.ReadAsStringAsync(token);
+            using (var doc = JsonDocument.Parse(reqBody))
+            {
+                var msgs = doc.RootElement.GetProperty("messages");
+                HashSet<string>? expectingToolIds = null;
+                for (int i = 0; i < msgs.GetArrayLength(); i++)
+                {
+                    var m = msgs[i];
+                    var role = m.GetProperty("role").GetString();
+                    if (role == "tool")
+                    {
+                        var tcid = m.TryGetProperty("tool_call_id", out var idEl) ? idEl.GetString() : null;
+                        if (expectingToolIds == null || string.IsNullOrEmpty(tcid) || !expectingToolIds.Remove(tcid))
+                            ValidationError = $"Orphaned tool message at index {i}";
+                        if (expectingToolIds != null && expectingToolIds.Count == 0)
+                            expectingToolIds = null;
+                    }
+                    else
+                    {
+                        if (expectingToolIds != null && expectingToolIds.Count > 0)
+                            ValidationError = $"Unanswered tool_calls before index {i}";
+                        expectingToolIds = null;
+                        if (role == "assistant" && m.TryGetProperty("tool_calls", out var tcs) && tcs.ValueKind == JsonValueKind.Array && tcs.GetArrayLength() > 0)
+                        {
+                            expectingToolIds = new HashSet<string>(StringComparer.Ordinal);
+                            foreach (var tc in tcs.EnumerateArray())
+                                expectingToolIds.Add(tc.GetProperty("id").GetString()!);
+                        }
+                    }
+                }
+            }
+
             int s = _step++;
             object msg = s switch
             {
@@ -60,10 +95,18 @@ internal sealed class AssistantApiChecks : HttpMessageHandler
                         new { id = "call_2", type = "function", function = new { name = "modify_elements", arguments = """{"category":"墙","target_type_name":"Wall_200"}""" } }
                     }
                 },
-                _ => new { content = "Done", tool_calls = (object?)null }
+                _ when s % 2 == 0 => new
+                {
+                    content = (string?)null,
+                    tool_calls = new[]
+                    {
+                        new { id = $"call_{s}", type = "function", function = new { name = "query_elements", arguments = """{"category":"墙"}""" } }
+                    }
+                },
+                _ => new { content = $"Done #{s}", tool_calls = (object?)null }
             };
             var payload = JsonSerializer.Serialize(new { choices = new[] { new { message = msg } } });
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(payload) });
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(payload) };
         }
     }
 
@@ -122,6 +165,15 @@ internal sealed class AssistantApiChecks : HttpMessageHandler
         var turn = await agentAi.RunAgentTurnAsync(url, "test-only", "mock", "把墙改成200", mockHost, true, null, CancellationToken.None);
         if (!turn.Success || turn.TraceLogs.Count != 2 || turn.PendingReviews.Count != 1 || turn.PendingReviews[0].DiffItems.Count != 2)
             throw new InvalidDataException("Agent ReAct + Review gate check failed");
+
+        // Stress-test 12 consecutive multi-tool turns (>24 msgs) to verify TrimAgentHistory never orphans role=tool
+        agentAi.RecordReviewOutcome("已取消本次待审修改");
+        for (int i = 0; i < 12; i++)
+        {
+            var nextTurn = await agentAi.RunAgentTurnAsync(url, "test-only", "mock", $"查第 {i} 轮墙", mockHost, true, null, CancellationToken.None);
+            if (!nextTurn.Success || agentHandler.ValidationError != null)
+                throw new InvalidDataException(agentHandler.ValidationError ?? $"Turn {i} failed");
+        }
 
         // Verify LocalMcpServer JSON-RPC 2.0 handling & external review interception
         using var mcp = new LocalMcpServer();

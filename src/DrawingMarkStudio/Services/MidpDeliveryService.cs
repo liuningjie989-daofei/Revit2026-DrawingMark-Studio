@@ -11,7 +11,7 @@ namespace DrawingMarkStudio.Services;
 
 public sealed class MidpDeliveryService
 {
-    public const string PluginVersion = "5.1.0";
+    public const string PluginVersion = "5.1.1";
     public const string ProofFolderName = "DeliverBIM_Proof";
 
     private static readonly JsonSerializerOptions ProofJsonOptions = new()

@@ -16,7 +16,7 @@ copy /Y "%DLL%" "%TARGET%\DeliverBIM.Team\DeliverBIM.Team.dll" >nul || goto fail
 if exist "%TARGET%\DeliverBIM.addin" del /F /Q "%TARGET%\DeliverBIM.addin"
 if exist "%TARGET%\DrawingMarkStudio.addin" del /F /Q "%TARGET%\DrawingMarkStudio.addin"
 copy /Y "DeliverBIM.addin" "%TARGET%\DeliverBIM.Team.addin" >nul || goto failed
-echo Installed DeliverBIM V5.1.0 for the current user. Restart Revit 2026.
+echo Installed DeliverBIM V5.1.1 for the current user. Restart Revit 2026.
 pause
 exit /b 0
 :failed
