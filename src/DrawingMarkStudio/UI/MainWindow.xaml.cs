@@ -67,7 +67,7 @@ public partial class MainWindow : Window
         _externalEvent = externalEvent;
         _settings = UserSettingsService.Load();
         ApplySavedSettingsToUi();
-        Closed += (_, _) => SaveUiSettings();
+        Closed += (_, _) => { var bar = _review; _review = null; bar?.Close(); SaveUiSettings(); };
         RefreshContext(uiApp, initialTabIndex);
     }
 
@@ -1348,16 +1348,75 @@ public partial class MainWindow : Window
         }
     }
 
+    private StudioClashReview? _review;
+
+    private double ClashMargin() =>
+        double.TryParse(TxtClashMargin.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value)
+        && double.IsFinite(value) ? Math.Max(50, value) : 500;
+
+    private void BtnClashReview_Click(object sender, RoutedEventArgs e)
+    {
+        if (_review != null) { _review.Activate(); return; }
+        var initial = System.Diagnostics.Stopwatch.StartNew();
+        var ids = ClashViewBatchService.ExtractUniqueIds(TxtClashIds.Text);
+        if (ids.Count == 0)
+        {
+            SetStatus(StudioText.Pick("请先导入报告或粘贴有效 ID。","Import a report or paste valid IDs."), true);
+            return;
+        }
+        var origin = _contextDoc;
+        var margin = ClashMargin();
+        var hideBox = ChkClashHideBox.IsChecked == true;
+        var bar = new StudioClashReview(this, ids, (panel,id,clock) =>
+        {
+            if (!_handler.TryRaise(_externalEvent, app =>
+            {
+                if (!panel.IsLoaded) return;
+                try
+                {
+                    var ui = app.ActiveUIDocument;
+                    if (ui == null || ui.Document.IsFamilyDocument || !Equals(origin, ui.Document))
+                        throw new InvalidOperationException(StudioText.Pick("请切回原项目后重试。","Return to the original project and retry."));
+                    var detail = ClashReviewService.Focus(ui,id,margin,hideBox,clock);
+                    panel.Report(true,detail);
+                }
+                catch (Exception ex) { panel.Report(false,ex.Message); return; }
+
+                // One sample only. Idle is a responsiveness estimate, not a GPU rendering fence.
+                void OnIdle(object? source, Autodesk.Revit.UI.Events.IdlingEventArgs args)
+                {
+                    app.Idling -= OnIdle;
+                    panel.ReportIdle(clock);
+                }
+                try { app.Idling += OnIdle; }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+            }))
+                panel.Report(false,StudioText.Pick("Revit 正忙，请重试。","Revit is busy. Please retry."));
+        }, initial);
+        var owner = new System.Windows.Interop.WindowInteropHelper(this).Owner;
+        if (owner != IntPtr.Zero) new System.Windows.Interop.WindowInteropHelper(bar).Owner = owner;
+        bar.Closed += (_,_) =>
+        {
+            if (_review != bar) return;
+            _review = null;
+            Show();
+            Activate();
+        };
+        _review = bar;
+        bar.Show();
+        Hide();
+    }
+
     private void BtnClashCreate_Click(object sender, RoutedEventArgs e)
     {
-        if (!double.TryParse((TxtClashMargin.Text ?? "500").Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var marginMm))
-            marginMm = 500;
+        var marginMm = ClashMargin();
         var opt = new ClashViewBatchOptions
         {
             RawInputText = TxtClashIds.Text ?? string.Empty,
             ViewPrefix = TxtClashPrefix.Text ?? "Clash_",
             MarginMm = marginMm,
             ViewTemplateId = (CmbClashTpl.SelectedItem as SheetOption)?.SheetId ?? ElementId.InvalidElementId,
+            CopyViewSettings = ChkClashCopy.IsChecked == true,
             HideSectionBox = ChkClashHideBox.IsChecked == true
         };
         DispatchToRevit(uiDoc =>

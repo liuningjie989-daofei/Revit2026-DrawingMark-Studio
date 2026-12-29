@@ -196,13 +196,18 @@ public partial class IdLocatorWindow : Window
     private void LocateCurrent()
     {
         if (_currentIndex < 0 || _currentIndex >= _ids.Count) return;
-        SaveLocatorPrefs();
-
         var targetVal = _ids[_currentIndex];
         var zoom = ChkZoomTo.IsChecked == true;
         var focus3d = Chk3DFocus.IsChecked == true;
-        _visited.Add(targetVal);
-        RefreshListDisplay();
+        _suppressListSelect = true;
+        try
+        {
+            if (_visited.Add(targetVal))
+                LstIds.Items[_currentIndex] = $"✓  [{_currentIndex+1:D2}]  ID {targetVal}";
+            LstIds.SelectedIndex = _currentIndex;
+            LstIds.ScrollIntoView(LstIds.SelectedItem);
+        }
+        finally { _suppressListSelect = false; }
         TxtProgress.Text = $"第 {_currentIndex + 1} / {_ids.Count} 个 · 已查 {_visited.Count}";
 
         Dispatch(uiDoc =>
@@ -341,7 +346,9 @@ public partial class IdLocatorWindow : Window
             Max = new XYZ(maxX + SectionBoxPaddingFt, maxY + SectionBoxPaddingFt, maxZ + SectionBoxPaddingFt)
         };
 
-        View3D? focusView = new FilteredElementCollector(doc)
+        View3D? focusView = uiDoc.ActiveView is View3D active &&
+            active.Name.Equals(Focus3DViewName, StringComparison.OrdinalIgnoreCase)
+            ? active : new FilteredElementCollector(doc)
             .OfClass(typeof(View3D))
             .Cast<View3D>()
             .FirstOrDefault(v => !v.IsTemplate && v.Name.Equals(Focus3DViewName, StringComparison.OrdinalIgnoreCase));
@@ -369,27 +376,17 @@ public partial class IdLocatorWindow : Window
                 try { focusView.Unlock(); } catch { }
             }
 
-            focusView.IsSectionBoxActive = true;
-            focusView.SetSectionBox(sectionBox);
-            tr.Commit();
+            ClashViewBatchService.ApplyBox(focusView,sectionBox);
+            if (tr.Commit() != TransactionStatus.Committed) return false;
         }
 
-        // Switch active view outside Transaction (Revit API requirement)
         try
         {
-            uiDoc.ActiveView = focusView;
+            if (uiDoc.ActiveView.Id != focusView.Id) uiDoc.ActiveView = focusView;
             uiDoc.Selection.SetElementIds(elementIds);
-            var uiView = uiDoc.GetOpenUIViews().FirstOrDefault(v => v.ViewId == focusView.Id);
-            if (uiView != null)
-                uiView.ZoomToFit();
-            else
-                uiDoc.ShowElements(elementIds);
+            ClashReviewService.ZoomToBox(uiDoc,focusView,sectionBox);
+            return true;
         }
-        catch
-        {
-            try { uiDoc.ShowElements(elementIds); } catch { }
-        }
-
-        return true;
+        catch { return false; }
     }
 }

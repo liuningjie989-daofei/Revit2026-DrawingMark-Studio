@@ -1156,12 +1156,12 @@
                         <Border x:Name="PanelClash3D" Style="{StaticResource WorkspacePanel}" Visibility="Collapsed">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource SectionHeading}" Text="碰撞 ID 批量生成 3D 剖切视图"/>
-                                <TextBlock Text="导入 Navisworks HTML 报告或粘贴 ID，自动去重并批量生成独立 3D 剖面框视图，方便整改与截图反馈。"
+                                <TextBlock Text="逐个核查共用一个中等精度线框视图，沿用外扩余量和边框选项。命名前缀和样板仅用于批量生成。"
                                            Foreground="{StaticResource TextMuted}" FontSize="13" Margin="0,6,0,18" TextWrapping="Wrap" LineHeight="21"/>
 
                                 <DockPanel Margin="0,0,0,6">
-                                    <TextBlock Style="{StaticResource FieldLabel}" Text="纯数字清单或含 Element ID 标记的 HTML 报告" VerticalAlignment="Center" Margin="0"/>
                                     <Button AutomationProperties.AutomationId="glyph.import" DockPanel.Dock="Right" Style="{StaticResource SecondaryButton}" Content="导入 HTML 报告" Padding="10,4" FontSize="13" Click="BtnClashImportHtml_Click"/>
+                                    <TextBlock Style="{StaticResource FieldLabel}" Text="纯数字清单或含 Element ID 标记的 HTML 报告" VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap"/>
                                 </DockPanel>
                                 <TextBox x:Name="TxtClashIds" Height="82" AcceptsReturn="True" TextBlock.LineHeight="22" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Margin="0,0,0,15"/>
 
@@ -1184,10 +1184,14 @@
                                 <TextBlock Style="{StaticResource FieldLabel}" Text="套用 3D 视图样板（可选）"/>
                                 <ComboBox x:Name="CmbClashTpl" DisplayMemberPath="DisplayName" Margin="0,0,0,15"/>
 
-                                <CheckBox x:Name="ChkClashHideBox" Style="{StaticResource ToggleSwitch}" Content="隐藏剖面框边框线（画面干净方便截图）" IsChecked="True" Margin="0,0,0,14"/>
+                                <WrapPanel Margin="0,0,0,10">
+                                    <CheckBox x:Name="ChkClashHideBox" Style="{StaticResource ToggleSwitch}" Content="隐藏剖面框边框线" IsChecked="True" Margin="0,0,18,6"/>
+                                    <CheckBox x:Name="ChkClashCopy" Style="{StaticResource ToggleSwitch}" Content="批量时复制首张视图设置" IsChecked="True" Margin="0,0,0,6"/>
+                                </WrapPanel>
 
                                 <WrapPanel>
-                                    <Button AutomationProperties.AutomationId="glyph.clash" Style="{StaticResource PrimaryButton}" Content="批量生成 3D 剖切视图" Margin="0,0,10,6" Click="BtnClashCreate_Click"/>
+                                    <Button x:Name="BtnClashReview" AutomationProperties.AutomationId="glyph.play" Style="{StaticResource PrimaryButton}" Content="快速逐个核查" Margin="0,0,10,6" Click="BtnClashReview_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.clash" Style="{StaticResource SecondaryButton}" Content="批量生成 3D 剖切视图" Margin="0,0,10,6" Click="BtnClashCreate_Click"/>
                                     <Button AutomationProperties.AutomationId="glyph.trash" Style="{StaticResource SecondaryButton}" Content="清理本次创建且未上图的视图…" Margin="0,0,0,6" Click="BtnClashClean_Click"/>
                                 </WrapPanel>
                             </StackPanel>

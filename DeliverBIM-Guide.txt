@@ -235,11 +235,12 @@ Run OfflineTrial\Start-Trial.cmd and use Favorites > Edit. Saved choices are sha
 
 23    碰撞 3D 剖切    /    Clash views
 
-  1.  导入 Navisworks HTML 或粘贴构件 ID。
-  2.  设置前缀、外扩余量与可选样板，生成剖切视图。
-  3.  清理前核对本次新建且未上图的视图。
+  1.  导入 Navisworks HTML 或粘贴构件 ID，设置外扩余量。
+  2.  点“快速逐个核查”，用上一个、下一个切换，点“复制耗时”保存分段记录。关闭浮窗返回工作台。
+  3.  专用线框视图保留在项目中，不套用批量样板。找不到唯一位置的 ID 可跳过。
+  4.  需要独立视图时，设置前缀和样板，点“批量生成 3D 剖切视图”。清理前核对本次新建且未上图的视图。
 
-  Import Navisworks HTML or paste IDs. Set prefix, margin and optional template. Generate sections. Review new unplaced views before cleanup.
+  Import Navisworks HTML or paste IDs and set padding. Quick review uses one wireframe view without the batch template. Use Back, Next and Copy log. Closing returns to the workspace and keeps the review view. For individual views set a prefix and template, then click Create 3D views. Check unplaced views before cleanup.
 
 
 24    MIDP 建图与视图    /    Create MIDP sheets

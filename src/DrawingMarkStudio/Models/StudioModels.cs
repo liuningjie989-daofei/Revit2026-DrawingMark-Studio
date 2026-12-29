@@ -222,6 +222,7 @@ public sealed class ClashViewBatchOptions
     public string ViewPrefix { get; set; } = "Clash_";
     public double MarginMm { get; set; } = 500.0;
     public ElementId ViewTemplateId { get; set; } = ElementId.InvalidElementId;
+    public bool CopyViewSettings { get; set; }
     public bool HideSectionBox { get; set; } = true;
 }
 

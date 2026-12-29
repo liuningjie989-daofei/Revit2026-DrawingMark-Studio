@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using DrawingMarkStudio.Coordination;
 using DrawingMarkStudio.Exporting;
 using DrawingMarkStudio.Midp;
 
@@ -6,6 +7,24 @@ static void Check(bool ok, string scenario)
 {
     if (!ok) throw new Exception("Failed: " + scenario);
     Console.WriteLine("PASS " + scenario);
+}
+
+{
+    var hits = new string?[] { null, "link", null };
+    Check(ClashPlanning.Unique<string,string?>(null,hits,v=>v)=="link", "single link hit");
+    Check(ClashPlanning.Unique("host",hits,v=>v)==null, "host and link conflict");
+    Check(ClashPlanning.Unique<string,int>(null,new[]{1,2,3},i=>i<3?"same":throw new Exception())==null,
+        "multiple placements rejected early");
+    Check(ClashPlanning.Unique("host",Array.Empty<string>(),v=>v)=="host", "host only");
+    Check(ClashPlanning.Unique<string,string>(null,Array.Empty<string>(),v=>v)==null, "missing element");
+    var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase){"clash_001_ID9000000000","Clash_002_ID9000000000"};
+    Check(ClashPlanning.NextName("Clash_",1,9000000000,used)==("Clash_003_ID9000000000",4), "skip used 64-bit clash names");
+    foreach (var (x,y,z) in new[] {(-.6,.8,0.0),(0.0,0.0,-1.0),(-.48,-.64,.6),(1.0,0.0,0.0)})
+    {
+        var signs = new[] {-1,1};
+        var expected = (from a in signs from b in signs from c in signs select 2*a*x + 3*b*y + 4*c*z).Max();
+        Check(Math.Abs(ClashPlanning.Project(2,3,4,x,y,z)-expected)<1e-10, $"project box onto {x},{y},{z}");
+    }
 }
 
 Check(CreationTable.Parse("Sheet Number,Sheet Name\nA1,\"Lobby, East\"")[1][1] == "Lobby, East", "quoted CSV");

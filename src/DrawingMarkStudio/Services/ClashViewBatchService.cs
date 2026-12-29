@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using DrawingMarkStudio.Coordination;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using DrawingMarkStudio.Models;
@@ -31,99 +33,107 @@ public sealed class ClashViewBatchService
 
     public ExecutionResult CreateBatchViews(UIDocument uiDoc, ClashViewBatchOptions options)
     {
+        var clock = Stopwatch.StartNew();
         var doc = uiDoc.Document;
         var ids = ExtractUniqueIds(options.RawInputText);
         if (ids.Count == 0)
-            return new ExecutionResult { Success = false, Summary = "未提取到有效数字 ID，请粘贴碰撞 ID 或导入 HTML 报告。", Logs = new() { "无有效 ID。" } };
+            return new ExecutionResult { Success = false, Summary = "未提取到有效数字 ID，请粘贴碰撞 ID 或导入 HTML 报告。" };
 
-        var vft = new FilteredElementCollector(doc)
-            .OfClass(typeof(ViewFamilyType))
-            .Cast<ViewFamilyType>()
-            .FirstOrDefault(t => t.ViewFamily == ViewFamily.ThreeDimensional);
-
-        if (vft == null)
-            return new ExecutionResult { Success = false, Summary = "当前项目缺少三维视图类型。", Logs = new() { "未找到 ViewFamily.ThreeDimensional。" } };
-
+        var vft = ViewType3D(doc);
         var prefix = string.IsNullOrWhiteSpace(options.ViewPrefix) ? "Clash_" : options.ViewPrefix.Trim();
-        var marginFt = Math.Max(50, options.MarginMm) * MmToFt;
-        var existingNames = new FilteredElementCollector(doc)
-            .OfClass(typeof(View3D))
-            .Cast<View3D>()
-            .Select(v => v.Name)
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-        var logs = new List<string> { $"去重后共 {ids.Count} 个独立 ID，开始批量生成 3D 剖切视图..." };
-        int created = 0, skipped = 0;
-
-        using var tx = new Transaction(doc, "DeliverBIM - 碰撞 ID 批量生成 3D 剖切视图");
-        tx.Start();
-
-        var createdIds = new List<string>();
-        int idx = 1;
-        foreach (var rawId in ids)
+        var margin = Math.Max(50, options.MarginMm) * MmToFt;
+        var existingNames = new FilteredElementCollector(doc).OfClass(typeof(View3D))
+            .Cast<View3D>().Select(v => v.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var links = LoadedLinks(doc);
+        var hiddenCategory = options.HideSectionBox ? Category.GetCategory(doc, BuiltInCategory.OST_SectionBox)?.Id : null;
+        var logs = new List<string> { $"去重后 {ids.Count} 个 ID，已加载的链接实例 {links.Count} 个。" };
+        var jobs = new List<(long Id, BoundingBoxXYZ Box)>();
+        // Snapshot link placements only for this command. Resolve boxes before changing the model.
+        foreach (var id in ids)
         {
-            var bb = FindElementBoundingBox(doc, rawId);
-            if (bb == null)
-            {
-                skipped++;
-                logs.Add($"  [跳过] ID:{rawId} 在当前项目与链接中没有唯一有效几何。");
-                continue;
-            }
-
-            var viewName = $"{prefix}{idx:D3}_ID{rawId}";
-            while (existingNames.Contains(viewName))
-            {
-                idx++;
-                viewName = $"{prefix}{idx:D3}_ID{rawId}";
-            }
-
             try
             {
-                using var row = new SubTransaction(doc);
-                row.Start();
-                var v3d = View3D.CreateIsometric(doc, vft.Id);
-                v3d.Name = viewName;
-                existingNames.Add(viewName);
-
-                var box = new BoundingBoxXYZ
-                {
-                    Min = new XYZ(bb.Min.X - marginFt, bb.Min.Y - marginFt, bb.Min.Z - marginFt),
-                    Max = new XYZ(bb.Max.X + marginFt, bb.Max.Y + marginFt, bb.Max.Z + marginFt)
-                };
-                v3d.SetSectionBox(box);
-                v3d.IsSectionBoxActive = true;
-
-                if (options.HideSectionBox)
-                {
-                    var sbCat = Category.GetCategory(doc, BuiltInCategory.OST_SectionBox);
-                    if (sbCat != null && v3d.CanCategoryBeHidden(sbCat.Id))
-                        v3d.SetCategoryHidden(sbCat.Id, true);
-                }
-
-                if (options.ViewTemplateId != ElementId.InvalidElementId)
-                    v3d.ViewTemplateId = options.ViewTemplateId;
-
-                var uid = v3d.UniqueId;
-                if (row.Commit() != TransactionStatus.Committed) throw new InvalidOperationException("视图未提交");
-                createdIds.Add(uid);
-                created++;
-                idx++;
-                logs.Add($"  [已生成] {viewName} (ID:{rawId})");
+                var box = ResolveBox(doc, links, id, margin);
+                if (box == null) logs.Add($"  [跳过] ID:{id} 在当前项目与链接中没有唯一有效几何。");
+                else jobs.Add((id,box));
             }
-            catch (Exception ex)
+            catch (Autodesk.Revit.Exceptions.RegenerationFailedException) { throw; }
+            catch (Exception ex) { logs.Add($"  [查找失败] ID:{id} -> {ex.Message}"); }
+        }
+        var lookup = clock.Elapsed.TotalSeconds;
+        if (jobs.Count == 0)
+            return new ExecutionResult { Success = false, Summary = $"无可生成的视图。查找用时 {lookup:F2}s。", Logs = logs };
+
+        var createdIds = new List<string>();
+        int idx = 1, copied = 0;
+        View3D? seed = null;
+        bool allowCopy = options.CopyViewSettings;
+        using var tx = new Transaction(doc, "DeliverBIM - 碰撞 ID 批量生成 3D 剖切视图");
+        tx.Start();
+        foreach (var (rawId, box) in jobs)
+        {
+            var (name,nextIndex) = ClashPlanning.NextName(prefix,idx,rawId,existingNames);
+            var start = clock.Elapsed.TotalSeconds;
+            // Retry once with the original creation path if duplication is unavailable in this model.
+            while (true)
             {
-                skipped++;
-                logs.Add($"  [失败] ID:{rawId} -> {ex.Message}");
+                var copy = allowCopy && seed != null;
+                try
+                {
+                    using var row = new SubTransaction(doc);
+                    row.Start();
+                    var view = copy
+                        ? (View3D)doc.GetElement(seed!.Duplicate(ViewDuplicateOption.Duplicate))
+                        : View3D.CreateIsometric(doc, vft.Id);
+                    view.Name = name;
+                    ApplyBox(view, box);
+                    if (!copy)
+                    {
+                        if (hiddenCategory != null && view.CanCategoryBeHidden(hiddenCategory))
+                            view.SetCategoryHidden(hiddenCategory, true);
+                        if (options.ViewTemplateId != ElementId.InvalidElementId)
+                            view.ViewTemplateId = options.ViewTemplateId;
+                    }
+                    else if (view.ViewTemplateId != seed!.ViewTemplateId ||
+                             (hiddenCategory != null && view.GetCategoryHidden(hiddenCategory) != seed.GetCategoryHidden(hiddenCategory)))
+                        throw new InvalidOperationException("复制后视图设置不一致");
+                    if (!view.IsSectionBoxActive) throw new InvalidOperationException("样板未启用剖面框");
+                    var uid = view.UniqueId;
+                    if (row.Commit() != TransactionStatus.Committed) throw new InvalidOperationException("视图未提交");
+                    createdIds.Add(uid);
+                    if (copy) copied++;
+                    seed ??= view;
+                    idx = nextIndex;
+                    existingNames.Add(name);
+                    logs.Add($"  [已生成] {name} (ID:{rawId})  {(copy ? "复制" : "新建")} {clock.Elapsed.TotalSeconds-start:F2}s");
+                    break;
+                }
+                catch (Autodesk.Revit.Exceptions.RegenerationFailedException) { throw; }
+                catch (Exception ex)
+                {
+                    if (copy)
+                    {
+                        allowCopy = false;
+                        logs.Add($"  [改用逐张新建] {ex.Message}");
+                        continue;
+                    }
+                    logs.Add($"  [失败] ID:{rawId} -> {ex.Message}");
+                    break;
+                }
             }
         }
-
+        var built = clock.Elapsed.TotalSeconds;
         if (tx.Commit() != TransactionStatus.Committed)
             return new ExecutionResult { Success = false, Summary = "视图事务未提交。" };
         Owned.GetOrCreateValue(doc).UnionWith(createdIds);
+        double total = clock.Elapsed.TotalSeconds;
+        int created = createdIds.Count;
+        logs.Insert(0,$"准备与查找 {lookup:F2}s · 创建 {built-lookup:F2}s（复制 {copied} 张）· 事务提交 {total-built:F2}s");
         return new ExecutionResult
         {
             Success = created > 0,
-            Summary = $"批量建视图完成：成功 {created} 个，跳过 {skipped} 个（可在项目浏览器三维视图中查看）。",
+            Summary = $"创建 {created} 张，跳过 {ids.Count-created} 张 · 总计 {total:F2}s" +
+                (created > 0 ? $" · 平均 {total/created:F2}s/张" : ""),
             Logs = logs
         };
     }
@@ -169,26 +179,56 @@ public sealed class ClashViewBatchService
         };
     }
 
-    private static BoundingBoxXYZ? FindElementBoundingBox(Document doc, long rawId)
+    internal static ViewFamilyType ViewType3D(Document doc) =>
+        new FilteredElementCollector(doc).OfClass(typeof(ViewFamilyType)).Cast<ViewFamilyType>()
+            .FirstOrDefault(t => t.ViewFamily == ViewFamily.ThreeDimensional)
+            ?? throw new InvalidOperationException("当前项目缺少三维视图类型。");
+
+    internal static void ApplyBox(View3D view, BoundingBoxXYZ box)
+    {
+        if (!view.IsSectionBoxActive) view.IsSectionBoxActive = true;
+        view.SetSectionBox(box);
+    }
+
+    internal sealed class LinkSource(Document doc, RevitLinkInstance instance)
+    {
+        private Transform? _placement;
+        internal Document Doc { get; } = doc;
+        internal Transform Placement => _placement ??= instance.GetTotalTransform();
+    }
+
+    internal static List<LinkSource> LoadedLinks(Document doc)
+    {
+        var sources = new List<LinkSource>();
+        foreach (var link in new FilteredElementCollector(doc).OfClass(typeof(RevitLinkInstance)).Cast<RevitLinkInstance>())
+            if (link.GetLinkDocument() is Document linked)
+                sources.Add(new LinkSource(linked, link));
+        return sources;
+    }
+
+    internal static BoundingBoxXYZ? ResolveBox(Document doc, List<LinkSource> sources, long rawId, double margin)
     {
         var id = new ElementId(rawId);
-        var found = doc.GetElement(id)?.get_BoundingBox(null);
-        foreach (var link in new FilteredElementCollector(doc).OfClass(typeof(RevitLinkInstance)).Cast<RevitLinkInstance>())
+        var found = ClashPlanning.Unique(doc.GetElement(id)?.get_BoundingBox(null), sources, link =>
         {
-            var box = link.GetLinkDocument()?.GetElement(id)?.get_BoundingBox(null);
-            if (box == null) continue;
-            if (found != null) return null; // One ID, multiple possible locations.
-            var tr = link.GetTotalTransform().Multiply(box.Transform);
-            var points = (from x in new[] { box.Min.X, box.Max.X }
-                          from y in new[] { box.Min.Y, box.Max.Y }
-                          from z in new[] { box.Min.Z, box.Max.Z }
-                          select tr.OfPoint(new XYZ(x, y, z))).ToList();
-            found = new BoundingBoxXYZ
-            {
-                Min = new XYZ(points.Min(p => p.X), points.Min(p => p.Y), points.Min(p => p.Z)),
-                Max = new XYZ(points.Max(p => p.X), points.Max(p => p.Y), points.Max(p => p.Z))
-            };
-        }
-        return found;
+            var box = link.Doc.GetElement(id)?.get_BoundingBox(null);
+            if (box == null) return null;
+            var tr = link.Placement.Multiply(box.Transform);
+            var min = box.Min;
+            var max = box.Max;
+            var center = tr.OfPoint((min + max) * .5);
+            var h = (max - min) * .5;
+            var x = tr.BasisX;
+            var y = tr.BasisY;
+            var z = tr.BasisZ;
+            var extent = new XYZ(
+                ClashPlanning.Project(h.X,h.Y,h.Z,x.X,y.X,z.X),
+                ClashPlanning.Project(h.X,h.Y,h.Z,x.Y,y.Y,z.Y),
+                ClashPlanning.Project(h.X,h.Y,h.Z,x.Z,y.Z,z.Z));
+            return new BoundingBoxXYZ { Min = center - extent, Max = center + extent };
+        });
+        if (found == null) return null;
+        var padding = new XYZ(margin, margin, margin);
+        return new BoundingBoxXYZ { Min = found.Min - padding, Max = found.Max + padding };
     }
 }

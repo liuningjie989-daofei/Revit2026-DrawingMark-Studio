@@ -117,6 +117,12 @@ internal static class WorkspacePreview
                         assistant.WindowState=WindowState.Normal;
                         assistant.Activate();
                         break;
+                    case "BtnClashReview_Click":
+                        var ids = Coordination.CoordinationIds.Parse(Find<TextBox>("TxtClashIds").Text);
+                        if (ids.Count == 0)
+                            status.Text = Pick("请先粘贴有效 ID。","Paste valid IDs first.");
+                        else new StudioClashReview(win,ids,null) { Owner = win, Opacity = win.Opacity, ShowActivated = win.ShowActivated }.Show();
+                        break;
                     case "BtnVerify_Click": review();break;
                     case "BtnFreeExport_Click": var preview=export();preview.Owner=win;preview.ShowDialog();break;
                     case "BtnOpenIdLocator_Click": StudioGuide.Show(win,"id_locator");break;

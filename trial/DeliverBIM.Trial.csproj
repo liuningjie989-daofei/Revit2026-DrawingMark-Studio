@@ -12,6 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../src/DrawingMarkStudio/Midp/*.cs;../src/DrawingMarkStudio/Exporting/BatchFiles.cs" />
+    <Compile Include="../src/DrawingMarkStudio/Coordination/CoordinationIds.cs" />
     <Compile Include="$(UI)/Studio*.cs;$(UI)/AssistantWindow.xaml.cs" />
     <Compile Include="../src/DrawingMarkStudio/Services/AiAssistantService.cs;../src/DrawingMarkStudio/Services/UserSettingsService.cs"/>
     <Compile Include="$(UI)/MidpWindow.xaml.cs;$(UI)/BatchExportWindow.xaml.cs" />

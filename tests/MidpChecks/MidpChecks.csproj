@@ -7,7 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../src/DrawingMarkStudio/Midp/*.cs" />
-    <Compile Include="../../src/DrawingMarkStudio/Coordination/CoordinationIds.cs" />
+    <Compile Include="../../src/DrawingMarkStudio/Coordination/*.cs" />
     <Compile Include="../../src/DrawingMarkStudio/Exporting/BatchFiles.cs" />
   </ItemGroup>
 </Project>

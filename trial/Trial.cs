@@ -159,6 +159,24 @@ public partial class MidpWindow
             studio.ShowInTaskbar=false;
             studio.ShowActivated=false;
             studio.Show();
+            ((System.Windows.Controls.RadioButton)studio.FindName("NavClash3D")).IsChecked = true;
+            var idInput = (System.Windows.Controls.TextBox)studio.FindName("TxtClashIds");
+            idInput.Text = "111,111,222";
+            ((System.Windows.Controls.Button)studio.FindName("BtnClashReview")).RaiseEvent(
+                new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            var reviewBar = studio.OwnedWindows.OfType<StudioClashReview>().Single();
+            var reviewPanel = (System.Windows.Controls.StackPanel)((System.Windows.Controls.Border)reviewBar.Content).Child;
+            var controls = (System.Windows.Controls.WrapPanel)reviewPanel.Children[3];
+            var prev = (System.Windows.Controls.Button)controls.Children[0];
+            var next = (System.Windows.Controls.Button)controls.Children[1];
+            if (prev.IsEnabled || !next.IsEnabled) throw new InvalidDataException("Review start");
+            next.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            if (next.IsEnabled || !prev.IsEnabled || !((System.Windows.Controls.TextBlock)reviewPanel.Children[0]).Text.Contains("222"))
+                throw new InvalidDataException("Review next");
+            prev.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+            if (prev.IsEnabled || !next.IsEnabled) throw new InvalidDataException("Review previous");
+            reviewBar.Close();
+            Console.WriteLine("PASS WPF: clash review next, previous and list boundaries");
             var category=(System.Windows.Controls.CheckBox)studio.FindName("ChkCatMech");
             category.IsChecked=true;
             if (!((System.Windows.Controls.TextBlock)studio.FindName("BindingSummary")).Text.Contains("3 个类别")) throw new InvalidDataException("Categories");
