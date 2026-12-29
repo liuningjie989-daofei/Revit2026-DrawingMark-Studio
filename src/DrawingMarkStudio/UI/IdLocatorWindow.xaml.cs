@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -27,6 +26,7 @@ public partial class IdLocatorWindow : Window
     public IdLocatorWindow(StudioExternalEventHandler handler, ExternalEvent externalEvent)
     {
         InitializeComponent();
+        StudioUi.Attach(this);
         _handler = handler;
         _externalEvent = externalEvent;
 
@@ -58,7 +58,7 @@ public partial class IdLocatorWindow : Window
 
     private void Dispatch(Action<UIDocument> work)
     {
-        _handler.SetAction(app =>
+        if (!_handler.TryRaise(_externalEvent, app =>
         {
             try
             {
@@ -70,8 +70,7 @@ public partial class IdLocatorWindow : Window
             {
                 Dispatcher.Invoke(() => TxtCurrentDetail.Text = $"执行异常：{ex.Message}");
             }
-        });
-        _externalEvent.Raise();
+        })) TxtCurrentDetail.Text = StudioText.Pick("Revit 正忙，请稍后重试。","Revit is busy. Try again.");
     }
 
     private void BtnReadSelected_Click(object sender, RoutedEventArgs e)
@@ -85,7 +84,7 @@ public partial class IdLocatorWindow : Window
                 Dispatcher.Invoke(() =>
                 {
                     _lastSelectedIdsText = string.Empty;
-                    TxtSelectedInfo.Text = "当前未选中任何构件。";
+                    TxtSelectedInfo.Text = StudioText.Pick("当前未选中任何构件。","No elements selected.");
                 });
                 return;
             }
@@ -113,7 +112,8 @@ public partial class IdLocatorWindow : Window
         if (!string.IsNullOrEmpty(_lastSelectedIdsText))
         {
             Clipboard.SetText(_lastSelectedIdsText);
-            TxtCurrentDetail.Text = "已将当前选中构件的 ID 复制到剪贴板。";
+            StudioUi.Confirm(CopyIds);
+            TxtCurrentDetail.Text = StudioText.Pick("已将当前选中构件的 ID 复制到剪贴板。","Selection IDs copied.");
         }
     }
 
@@ -139,24 +139,18 @@ public partial class IdLocatorWindow : Window
         _visited.Clear();
         _currentIndex = -1;
 
-        var matches = Regex.Matches(TxtRawIds.Text ?? string.Empty, @"\b\d{4,12}\b");
-        var seen = new HashSet<long>();
-        foreach (Match m in matches)
-        {
-            if (long.TryParse(m.Value, out var val) && seen.Add(val))
-                _ids.Add(val);
-        }
-
+        _ids.AddRange(Coordination.CoordinationIds.Parse(TxtRawIds.Text ?? string.Empty));
         RefreshListDisplay();
         if (_ids.Count == 0)
         {
-            TxtProgress.Text = "清单：0 个 ID";
-            TxtCurrentDetail.Text = "未识别到有效数字 ID（4–12 位整数），请粘贴后重试。";
+            TxtProgress.Text = StudioText.Pick("清单：0 个 ID","0 IDs");
+            TxtCurrentDetail.Text = StudioText.Pick("请粘贴纯数字 ID 列或含 Element ID 标签的文本。","Paste IDs or text with Element ID labels.");
         }
         else
         {
-            TxtProgress.Text = $"清单：共 {_ids.Count} 个 ID";
-            TxtCurrentDetail.Text = $"已提取 {_ids.Count} 个唯一 ID，点击「下一个」开始逐个定位。";
+            StudioUi.Confirm(ParseList);
+            TxtProgress.Text = StudioText.Pick($"清单：共 {_ids.Count} 个 ID",$"{_ids.Count} IDs");
+            TxtCurrentDetail.Text = StudioText.Pick($"已提取 {_ids.Count} 个唯一 ID，点击「下一个」开始逐个定位。",$"{_ids.Count} unique IDs. Click Next to locate.");
         }
     }
 

@@ -30,15 +30,14 @@ public partial class MainWindow : Window
     private readonly GeneralParamToolsService _generalParamService = new();
     private readonly FamilyRenameService _familyRenameService = new();
     private readonly MidpDeliveryService _midpService = new();
+    private MidpExecutionPlan? _currentMidpPlan;
+    private bool _suppressMidpInvalidate;
     private readonly MepOpeningService _mepOpenService = new();
     private readonly ViewportAlignService _vpAlignService = new();
-    private readonly BatchPublishService _publishService = new();
     private readonly DeliveryQaService _qaService = new();
     private readonly ClashViewBatchService _clashService = new();
     private readonly ViewUtilsService _viewUtilsService = new();
     private readonly CloudFamilyService _cloudService = new();
-    private readonly AiAssistantService _aiService = new();
-    private readonly PipelineService _pipelineService = new();
     private readonly PipeSpotElevationService _pipeElevService = new();
     private readonly QuickDimensionService _quickDimService = new();
     private readonly LinkTypeHideService _linkHideService = new();
@@ -50,6 +49,20 @@ public partial class MainWindow : Window
     public MainWindow(UIApplication uiApp, StudioExternalEventHandler handler, ExternalEvent externalEvent, int initialTabIndex)
     {
         InitializeComponent();
+        var updateSummary = StudioUi.BindParameterSummary(TxtCpLines, CategoryGrid, BindingSummary);
+        StudioUi.Attach(this, () =>
+        {
+            updateSummary();
+            VcMode_Changed(this, null!);
+            CmbVcShape_Changed(this, null!);
+            CmbMpMode_Changed(this, null!);
+            CmbRfRule_Changed(this, null!);
+            BtnToggleLog.Content = StudioText.Get(LogDrawer.Visibility == System.Windows.Visibility.Visible ? "收起明细" : "展开明细");
+        }, CurrentTopic);
+        // Keep the footer reachable at laptop display scaling without limiting manual resize.
+        var workArea = System.Windows.SystemParameters.WorkArea;
+        Width = Math.Clamp(Width, MinWidth, Math.Max(MinWidth, workArea.Width - 24));
+        Height = Math.Clamp(Height, MinHeight, Math.Max(MinHeight, workArea.Height - 24));
         _handler = handler;
         _externalEvent = externalEvent;
         _settings = UserSettingsService.Load();
@@ -110,9 +123,6 @@ public partial class MainWindow : Window
 
             ChkMidpCreateView.IsChecked = _settings.MidpCreateView;
             ChkMidpUpdate.IsChecked = _settings.MidpUpdate;
-            TxtAiBaseUrl.Text = string.IsNullOrWhiteSpace(_settings.AiBaseUrl) ? "https://api.deepseek.com/v1" : _settings.AiBaseUrl;
-            TxtAiModel.Text = string.IsNullOrWhiteSpace(_settings.AiModel) ? "deepseek-chat" : _settings.AiModel;
-            TxtAiApiKey.Text = _settings.AiApiKey ?? string.Empty;
         }
         catch { }
     }
@@ -181,16 +191,23 @@ public partial class MainWindow : Window
         catch { }
     }
 
+    private Document? _contextDoc;
+
     public void RefreshContext(UIApplication uiApp, int tabIndex)
     {
         var uiDoc = uiApp.ActiveUIDocument;
         if (uiDoc != null)
         {
             var doc = uiDoc.Document;
-            TxtActiveView.Text = $"当前视图：{uiDoc.ActiveView?.Name ?? "无"}";
+            var changedProject = !Equals(_contextDoc, doc);
+            if (changedProject)
+            {
+                InvalidateMidpPlan();
+                _contextDoc = doc;
+            }
 
             // Symbols
-            var prevId = SelectedSymbol?.SymbolId;
+            var prevId = changedProject ? null : SelectedSymbol?.SymbolId;
             _symbols = SymbolCatalogService.GetViewBasedSymbols(doc);
             CmbSymbol.ItemsSource = _symbols;
             var keep = prevId != null ? _symbols.FirstOrDefault(s => s.SymbolId == prevId) : null;
@@ -206,22 +223,28 @@ public partial class MainWindow : Window
             BindCategoryCombo(CmbRfCategory, _settings.RfCategoryBic, BuiltInCategory.OST_GenericModel);
 
             // Title blocks & reference sheets for MIDP
-            var prevTb = (CmbMidpTitleBlock.SelectedItem as SymbolOption)?.SymbolId;
-            _titleBlocks = MidpDeliveryService.GetTitleBlocks(doc);
-            CmbMidpTitleBlock.ItemsSource = _titleBlocks;
-            CmbMidpTitleBlock.SelectedItem = (prevTb != null ? _titleBlocks.FirstOrDefault(t => t.SymbolId == prevTb) : null)
-                                             ?? _titleBlocks.FirstOrDefault();
+            _suppressMidpInvalidate = true;
+            try
+            {
+                var prevTb = changedProject ? null : (CmbMidpTitleBlock.SelectedItem as SymbolOption)?.SymbolId;
+                _titleBlocks = MidpDeliveryService.GetTitleBlocks(doc);
+                CmbMidpTitleBlock.ItemsSource = _titleBlocks;
+                CmbMidpTitleBlock.SelectedItem = (prevTb != null ? _titleBlocks.FirstOrDefault(t => t.SymbolId == prevTb) : null)
+                                                 ?? _titleBlocks.FirstOrDefault();
 
-            var prevRef = (CmbMidpRefSheet.SelectedItem as SheetOption)?.SheetId;
-            _refSheets = MidpDeliveryService.GetReferenceSheets(doc);
-            CmbMidpRefSheet.ItemsSource = _refSheets;
-            CmbMidpRefSheet.SelectedItem = (prevRef != null ? _refSheets.FirstOrDefault(r => r.SheetId == prevRef) : null)
-                                           ?? _refSheets.FirstOrDefault();
+                var prevRef = changedProject ? null : (CmbMidpRefSheet.SelectedItem as SheetOption)?.SheetId;
+                _refSheets = MidpDeliveryService.GetReferenceSheets(doc);
+                CmbMidpRefSheet.ItemsSource = _refSheets;
+                CmbMidpRefSheet.SelectedItem = (prevRef != null ? _refSheets.FirstOrDefault(r => r.SheetId == prevRef) : null)
+                                               ?? _refSheets.FirstOrDefault();
+            }
+            finally
+            {
+                _suppressMidpInvalidate = false;
+            }
             var realSheets = _refSheets.Where(r => r.SheetId != ElementId.InvalidElementId).ToList();
             CmbVaMasterSheet.ItemsSource = realSheets;
             if (CmbVaMasterSheet.SelectedItem == null) CmbVaMasterSheet.SelectedItem = realSheets.FirstOrDefault();
-            CmbPipeMasterSheet.ItemsSource = realSheets;
-            if (CmbPipeMasterSheet.SelectedItem == null) CmbPipeMasterSheet.SelectedItem = realSheets.FirstOrDefault();
             var tpls3d = ClashViewBatchService.Get3DViewTemplates(doc);
             CmbClashTpl.ItemsSource = tpls3d;
             if (CmbClashTpl.SelectedItem == null) CmbClashTpl.SelectedItem = tpls3d.FirstOrDefault();
@@ -245,28 +268,47 @@ public partial class MainWindow : Window
             }
         }
 
-        switch (tabIndex)
-        {
-            case 0: DrawerGeneral.IsExpanded = true; NavCreateParam.IsChecked = true; break;
-            case 1: DrawerGeneral.IsExpanded = true; NavModifyParam.IsChecked = true; break;
-            case 2: DrawerGeneral.IsExpanded = true; NavRenameFam.IsChecked = true; break;
-            case 3: DrawerModel.IsExpanded = true; NavVoidCut.IsChecked = true; break;
-            case 4: DrawerDrafting.IsExpanded = true; NavPointMark.IsChecked = true; break;
-            case 5: DrawerDrafting.IsExpanded = true; NavSurveyCoord.IsChecked = true; break;
-            case 6: DrawerDrafting.IsExpanded = true; NavTagAvoid.IsChecked = true; break;
-            case 7: DrawerDrafting.IsExpanded = true; NavSpotQuick.IsChecked = true; break;
-            case 8: DrawerDelivery.IsExpanded = true; NavMidp.IsChecked = true; break;
-            case 12: DrawerDelivery.IsExpanded = true; NavQa.IsChecked = true; break;
-            case 13: DrawerGeneral.IsExpanded = true; NavClash3D.IsChecked = true; break;
-            case 14: DrawerGeneral.IsExpanded = true; NavViewRename.IsChecked = true; break;
-            case 15: DrawerGeneral.IsExpanded = true; NavViewSync.IsChecked = true; break;
-            case 16: DrawerModel.IsExpanded = true; NavCloudFamily.IsChecked = true; break;
-            case 17: DrawerDelivery.IsExpanded = true; NavPipeline.IsChecked = true; break;
-            case 18: DrawerDrafting.IsExpanded = true; NavPipeElev.IsChecked = true; break;
-            case 19: DrawerDrafting.IsExpanded = true; NavQuickDim.IsChecked = true; break;
-            case 20: DrawerGeneral.IsExpanded = true; NavLinkHide.IsChecked = true; break;
-            default: DrawerGeneral.IsExpanded = true; NavCreateParam.IsChecked = true; break;
-        }
+        SelectWorkspaceTool(tabIndex);
+    }
+
+    // Existing ribbon entry points and the guide use these same tab numbers.
+    private (Expander Group, RadioButton Item)[] ToolTabs => new[]
+    {
+        (DrawerGeneral, NavCreateParam), // 0
+        (DrawerGeneral, NavModifyParam), // 1
+        (DrawerGeneral, NavRenameFam), // 2
+        (DrawerModel, NavVoidCut), // 3
+        (DrawerDrafting, NavPointMark), // 4
+        (DrawerDrafting, NavSurveyCoord), // 5
+        (DrawerDrafting, NavTagAvoid), // 6
+        (DrawerDrafting, NavSpotQuick), // 7
+        (DrawerDelivery, NavMidp), // 8
+        (DrawerModel, NavMepOpen), // 9
+        (DrawerDrafting, NavVpAlign), // 10
+        (DrawerDelivery, NavPublish), // 11
+        (DrawerDelivery, NavQa), // 12
+        (DrawerCoord, NavClash3D), // 13
+        (DrawerGeneral, NavViewRename), // 14
+        (DrawerGeneral, NavViewSync), // 15
+        (DrawerModel, NavCloudFamily), // 16
+        (DrawerDelivery, NavPipeline), // 17
+        (DrawerDrafting, NavPipeElev), // 18
+        (DrawerDrafting, NavQuickDim), // 19
+        (DrawerCoord, NavLinkHide), // 20
+    };
+
+    private void SelectWorkspaceTool(int tabIndex)
+    {
+        var tabs = ToolTabs;
+        var tab = tabs[tabIndex >= 0 && tabIndex < tabs.Length ? tabIndex : 0];
+        tab.Group.IsExpanded = true;
+        tab.Item.IsChecked = true;
+    }
+
+    private string CurrentTopic()
+    {
+        int index = Array.FindIndex(ToolTabs, tab => tab.Item.IsChecked == true);
+        return index < 0 ? "start" : StudioTools.Actions.Single(t => t.Tab == index).Key;
     }
 
     private void BindCategoryCombo(System.Windows.Controls.ComboBox cmb, string savedBic, BuiltInCategory fallback)
@@ -347,7 +389,7 @@ public partial class MainWindow : Window
 
     private void Drawer_Expanded(object sender, RoutedEventArgs e)
     {
-        if (_isSwitchingDrawer || DrawerGeneral == null || DrawerModel == null || DrawerDrafting == null || DrawerDelivery == null)
+        if (_isSwitchingDrawer || DrawerGeneral == null || DrawerModel == null || DrawerDrafting == null || DrawerDelivery == null || DrawerCoord == null)
             return;
 
         _isSwitchingDrawer = true;
@@ -357,6 +399,7 @@ public partial class MainWindow : Window
             if (current != DrawerGeneral) DrawerGeneral.IsExpanded = false;
             if (current != DrawerModel) DrawerModel.IsExpanded = false;
             if (current != DrawerDrafting) DrawerDrafting.IsExpanded = false;
+            if (current != DrawerCoord) DrawerCoord.IsExpanded = false;
             if (current != DrawerDelivery) DrawerDelivery.IsExpanded = false;
         }
         finally
@@ -374,6 +417,12 @@ public partial class MainWindow : Window
             PanelClash3D == null || PanelViewRename == null || PanelViewSync == null ||
             PanelCloudFamily == null || PanelPipeline == null || PanelPipeElev == null || PanelQuickDim == null || PanelLinkHide == null)
             return;
+
+        // Collapsed expanders can have separate visual roots, so their radio groups
+        // do not always clear each other when switching tabs programmatically.
+        if (sender is RadioButton selected)
+            foreach (var tab in ToolTabs)
+                if (tab.Item != selected && tab.Item.IsChecked == true) tab.Item.IsChecked = false;
 
         var isPm = NavPointMark.IsChecked == true;
         var isSc = NavSurveyCoord.IsChecked == true;
@@ -411,6 +460,12 @@ public partial class MainWindow : Window
         PanelPipeElev.Visibility = NavPipeElev.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
         PanelQuickDim.Visibility = NavQuickDim.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
         PanelLinkHide.Visibility = NavLinkHide.IsChecked == true ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
+        if (ToolsScroll?.Content is StackPanel panels)
+        {
+            ToolsScroll.ScrollToHome();
+            StudioUi.Reveal(panels.Children.OfType<Border>().FirstOrDefault(b =>
+                b.Visibility == System.Windows.Visibility.Visible && b.Name.StartsWith("Panel", StringComparison.Ordinal)));
+        }
     }
 
     private void CmbPmScope_Changed(object sender, SelectionChangedEventArgs e)
@@ -430,21 +485,21 @@ public partial class MainWindow : Window
             GridVcRegularDims.Visibility = System.Windows.Visibility.Visible;
             PnlVcOutExt.Visibility = System.Windows.Visibility.Visible;
             ChkVcLinkFace.Visibility = System.Windows.Visibility.Visible;
-            TxtVcHint.Text = "步骤：选目标构件 → 点表面；自动复用参数化母族，切完后可在属性栏随时改 Void_Width / Void_Height / Void_Depth。";
+            TxtVcHint.Text = StudioText.Pick("步骤：选目标构件 → 点表面；自动复用参数化母族，切完后可在属性栏随时改 Void_Width / Void_Height / Void_Depth。", "Pick an element, then a face. Adjust Void_Width, Void_Height and Void_Depth in Properties after cutting.");
         }
         else if (ModeVcFlush.IsChecked == true)
         {
             GridVcRegularDims.Visibility = System.Windows.Visibility.Collapsed;
             PnlVcOutExt.Visibility = System.Windows.Visibility.Collapsed;
             ChkVcLinkFace.Visibility = System.Windows.Visibility.Visible;
-            TxtVcHint.Text = "适用场景（如硬质造型嵌入幕墙）：先选要修剪的构件 → 再点幕墙/参考构件的齐平面，自动沿该面切齐突出部分。";
+            TxtVcHint.Text = StudioText.Pick("适用场景（如硬质造型嵌入幕墙）：先选要修剪的构件 → 再点幕墙/参考构件的齐平面，自动沿该面切齐突出部分。", "Pick the element to trim, then the face to trim against.");
         }
         else
         {
             GridVcRegularDims.Visibility = System.Windows.Visibility.Collapsed;
             PnlVcOutExt.Visibility = System.Windows.Visibility.Visible;
             ChkVcLinkFace.Visibility = System.Windows.Visibility.Collapsed;
-            TxtVcHint.Text = "步骤：先在视图中画好闭合模型线/详图线 → 框选该闭合轮廓 → 再选择要剪切的目标构件即可生成异形空心剪切。";
+            TxtVcHint.Text = StudioText.Pick("步骤：先在视图中画好闭合模型线/详图线 → 框选该闭合轮廓 → 再选择要剪切的目标构件即可生成异形空心剪切。", "Draw a closed boundary with model or detail lines, select it and pick the element to cut.");
         }
     }
 
@@ -452,7 +507,7 @@ public partial class MainWindow : Window
     {
         if (LblVcWidth == null || PnlVcHeight == null) return;
         var isCircle = CmbVcShape.SelectedIndex == 1;
-        LblVcWidth.Text = isCircle ? "洞口直径 D (mm)" : "洞口宽度 W (mm)";
+        LblVcWidth.Text = isCircle ? StudioText.Pick("洞口直径 D (mm)","Diameter (mm)") : StudioText.Get("洞口宽度 W (mm)");
         PnlVcHeight.Visibility = isCircle ? System.Windows.Visibility.Collapsed : System.Windows.Visibility.Visible;
     }
 
@@ -462,25 +517,25 @@ public partial class MainWindow : Window
         switch (CmbMpMode.SelectedIndex)
         {
             case 1:
-                LblMpValA.Text = "添加前缀";
-                LblMpValB.Text = "添加后缀";
+                LblMpValA.Text = StudioText.Get("添加前缀");
+                LblMpValB.Text = StudioText.Get("添加后缀");
                 PnlMpValB.Visibility = System.Windows.Visibility.Visible;
                 GridMpSeq.Visibility = System.Windows.Visibility.Collapsed;
                 break;
             case 2:
-                LblMpValA.Text = "查找文字";
-                LblMpValB.Text = "替换为";
+                LblMpValA.Text = StudioText.Get("查找文字");
+                LblMpValB.Text = StudioText.Get("替换为");
                 PnlMpValB.Visibility = System.Windows.Visibility.Visible;
                 GridMpSeq.Visibility = System.Windows.Visibility.Collapsed;
                 break;
             case 3:
-                LblMpValA.Text = "编号前缀 (如 FD-)";
-                LblMpValB.Text = "编号后缀 (可选)";
+                LblMpValA.Text = StudioText.Get("编号前缀 (如 FD-)");
+                LblMpValB.Text = StudioText.Get("编号后缀 (可选)");
                 PnlMpValB.Visibility = System.Windows.Visibility.Visible;
                 GridMpSeq.Visibility = System.Windows.Visibility.Visible;
                 break;
             default:
-                LblMpValA.Text = "写入值";
+                LblMpValA.Text = StudioText.Get("写入值");
                 PnlMpValB.Visibility = System.Windows.Visibility.Collapsed;
                 GridMpSeq.Visibility = System.Windows.Visibility.Collapsed;
                 break;
@@ -505,13 +560,25 @@ public partial class MainWindow : Window
     {
         var dlg = new OpenFileDialog
         {
-            Title = "导入 MIDP CSV 表格",
-            Filter = "CSV / TSV 文件 (*.csv;*.tsv;*.txt)|*.csv;*.tsv;*.txt|所有文件 (*.*)|*.*"
+            Title = "导入 MIDP 表格",
+            Filter = "MIDP (*.xlsx;*.csv;*.tsv;*.txt)|*.xlsx;*.csv;*.tsv;*.txt"
         };
         if (dlg.ShowDialog(this) == true)
         {
-            TxtMidpTable.Text = File.ReadAllText(dlg.FileName);
-            SetStatus($"已加载 MIDP 文件：{Path.GetFileName(dlg.FileName)}（建议先点「执行前预检」）", isError: false);
+            try
+            {
+                if (Path.GetExtension(dlg.FileName).Equals(".xlsx", StringComparison.OrdinalIgnoreCase))
+                {
+                    var picker = new MidpWindow("", new List<Midp.ProjectSheet>()) { Owner = this };
+                    picker.PrepareImport(dlg.FileName);
+                    if (picker.ShowDialog() != true) return;
+                    TxtMidpTable.Text = picker.CreationText;
+                }
+                else TxtMidpTable.Text = File.ReadAllText(dlg.FileName);
+            }
+            catch (Exception ex) { SetStatus(ex.Message, isError: true); return; }
+            InvalidateMidpPlan();
+            SetStatus($"已加载 MIDP 文件：{Path.GetFileName(dlg.FileName)}，请点击「① 生成执行计划」进行预览审批。", isError: false);
         }
     }
 
@@ -527,9 +594,12 @@ public partial class MainWindow : Window
 
         SaveUiSettings();
         _isBusy = true;
+        SetStatus(StudioText.Pick("已提交，等待 Revit 响应…", "Waiting for Revit…"), isError: false);
+        StatusDot.Fill = (System.Windows.Media.Brush)FindResource("ReviewInk");
         if (hideDuringWork) Hide();
 
-        _handler.SetAction(app =>
+        var origin = _contextDoc;
+        if (!_handler.TryRaise(_externalEvent, app =>
         {
             try
             {
@@ -544,7 +614,8 @@ public partial class MainWindow : Window
                     return;
                 }
 
-                Dispatcher.Invoke(() => TxtActiveView.Text = $"当前视图：{uiDoc.ActiveView?.Name ?? "无"}");
+                if (!Equals(origin, uiDoc.Document))
+                    throw new InvalidOperationException("活动项目已切换，请从功能区重新打开工具并核对输入。");
                 work(uiDoc);
             }
             catch (Autodesk.Revit.Exceptions.OperationCanceledException)
@@ -565,6 +636,8 @@ public partial class MainWindow : Window
                 Dispatcher.Invoke(() =>
                 {
                     _isBusy = false;
+                    if (TxtStatus.Text == StudioText.Pick("已提交，等待 Revit 响应…", "Waiting for Revit…"))
+                        SetStatus(StudioText.Get("就绪"), isError: false);
                     if (hideDuringWork)
                     {
                         Show();
@@ -572,9 +645,12 @@ public partial class MainWindow : Window
                     }
                 });
             }
-        });
-
-        _externalEvent.Raise();
+        }))
+        {
+            _isBusy = false;
+            if (hideDuringWork) Show();
+            SetStatus("Revit 正忙，请完成当前操作后重试。", isError: true);
+        }
     }
 
     private void BtnPickSymbol_Click(object sender, RoutedEventArgs e)
@@ -814,20 +890,84 @@ public partial class MainWindow : Window
         TitleBlockId = (CmbMidpTitleBlock.SelectedItem as SymbolOption)?.SymbolId ?? ElementId.InvalidElementId,
         ReferenceSheetId = (CmbMidpRefSheet.SelectedItem as SheetOption)?.SheetId ?? ElementId.InvalidElementId,
         CreateViewsIfMissing = ChkMidpCreateView.IsChecked == true,
+        WriteExtra = ChkMidpExtra.IsChecked == true,
         UpdateExistingSheets = ChkMidpUpdate.IsChecked == true
     };
+
+    private void MidpInput_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_suppressMidpInvalidate || _currentMidpPlan == null) return;
+        InvalidateMidpPlan();
+    }
+
+    private void MidpCombo_Changed(object sender, SelectionChangedEventArgs e) => MidpInput_Changed(sender, e);
+    private void MidpText_Changed(object sender, TextChangedEventArgs e) => MidpInput_Changed(sender, e);
+
+    private void InvalidateMidpPlan()
+    {
+        _currentMidpPlan = null;
+        if (DgMidpPlan != null) DgMidpPlan.ItemsSource = null;
+        if (PnlMidpPlanPreview != null) PnlMidpPlanPreview.Visibility = System.Windows.Visibility.Collapsed;
+        if (BtnMidpRun != null) BtnMidpRun.IsEnabled = false;
+        if (TxtMidpPlanSummary != null) TxtMidpPlanSummary.Text = "输入已变更，请重新点击「① 生成执行计划」";
+    }
+
+    private void UpdateMidpApprovalSummary()
+    {
+        if (_currentMidpPlan == null || TxtMidpPlanSummary == null || BtnMidpRun == null) return;
+        var total = _currentMidpPlan.Items.Count;
+        var approved = _currentMidpPlan.Items.Count(x => x.IsApproved);
+        var issues = _currentMidpPlan.Items.Count(x => x.HasBlockingIssues);
+        TxtMidpPlanSummary.Text = $"计划 {_currentMidpPlan.PlanId}：已审批 {approved} / 共 {total} 项" + (issues > 0 ? $"（含缺依赖 {issues} 项）" : string.Empty);
+        BtnMidpRun.IsEnabled = approved > 0;
+    }
+
+    private void ChkMidpItemApprove_Click(object sender, RoutedEventArgs e) => UpdateMidpApprovalSummary();
+
+    private void BtnMidpSelectAll_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentMidpPlan == null) return;
+        foreach (var item in _currentMidpPlan.Items) item.IsApproved = !item.HasBlockingIssues && !item.SheetAlreadyExists;
+        UpdateMidpApprovalSummary();
+    }
+
+    private void BtnMidpSelectReady_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentMidpPlan == null) return;
+        foreach (var item in _currentMidpPlan.Items)
+            item.IsApproved = !item.HasBlockingIssues && item.StatusLabel != "跳过";
+        UpdateMidpApprovalSummary();
+    }
+
+    private void BtnMidpUnselectAll_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentMidpPlan == null) return;
+        foreach (var item in _currentMidpPlan.Items) item.IsApproved = false;
+        UpdateMidpApprovalSummary();
+    }
 
     private void BtnMidpPreCheck_Click(object sender, RoutedEventArgs e)
     {
         var opt = BuildMidpOptions();
         DispatchToRevit(uiDoc =>
         {
-            var res = _midpService.PreCheck(uiDoc, opt);
+            var (plan, res) = _midpService.BuildPlan(uiDoc, opt);
             Dispatcher.Invoke(() =>
             {
+                _currentMidpPlan = plan;
+                if (plan != null && plan.Items.Count > 0)
+                {
+                    DgMidpPlan.ItemsSource = plan.Items;
+                    PnlMidpPlanPreview.Visibility = System.Windows.Visibility.Visible;
+                    UpdateMidpApprovalSummary();
+                }
+                else
+                {
+                    InvalidateMidpPlan();
+                }
                 ShowResult(res);
                 LogDrawer.Visibility = System.Windows.Visibility.Visible;
-                BtnToggleLog.Content = "收起明细";
+                BtnToggleLog.Content = StudioText.Get("收起明细");
             });
         });
     }
@@ -835,10 +975,38 @@ public partial class MainWindow : Window
     private void BtnMidpRun_Click(object sender, RoutedEventArgs e)
     {
         var opt = BuildMidpOptions();
+        if (_currentMidpPlan == null || _currentMidpPlan.InputSignature != MidpDeliveryService.ComputeInputSignature(opt))
+        {
+            InvalidateMidpPlan();
+            SetStatus("表格或选项已变更，请先点击「① 生成执行计划」核对后再执行。", isError: true);
+            return;
+        }
+
+        var approvedCount = _currentMidpPlan.Items.Count(x => x.IsApproved);
+        if (approvedCount == 0)
+        {
+            SetStatus("请至少勾选 1 项计划条目后再确认执行。", isError: true);
+            return;
+        }
+
+        var planSnapshot = _currentMidpPlan;
+        var metadataCount = planSnapshot.Items.Where(item => item.IsApproved).Sum(item => item.ExtraMetadata.Count);
+        if (metadataCount > 0 && MessageBox.Show(this,
+            $"本次将额外写入 {metadataCount} 个文本参数值。请确认表中附加列均允许覆盖。",
+            "附加参数确认", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
+            return;
         DispatchToRevit(uiDoc =>
         {
-            var res = _midpService.Execute(uiDoc, opt);
-            Dispatcher.Invoke(() => ShowResult(res));
+            if (!ReferenceEquals(_currentMidpPlan, planSnapshot))
+                throw new InvalidOperationException("计划已失效，请重新预览。");
+            var res = _midpService.ExecuteApprovedPlan(uiDoc, planSnapshot);
+            Dispatcher.Invoke(() =>
+            {
+                InvalidateMidpPlan();
+                ShowResult(res);
+                LogDrawer.Visibility = System.Windows.Visibility.Visible;
+                BtnToggleLog.Content = StudioText.Get("收起明细");
+            });
         });
     }
 
@@ -855,13 +1023,13 @@ public partial class MainWindow : Window
         if (LblRfValA == null || LblRfValB == null) return;
         if (CmbRfRule.SelectedIndex == 1)
         {
-            LblRfValA.Text = "查找原字符";
-            LblRfValB.Text = "替换为新字符";
+            LblRfValA.Text = StudioText.Get("查找原字符");
+            LblRfValB.Text = StudioText.Get("替换为新字符");
         }
         else
         {
-            LblRfValA.Text = "添加前缀";
-            LblRfValB.Text = "添加后缀";
+            LblRfValA.Text = StudioText.Get("添加前缀");
+            LblRfValB.Text = StudioText.Get("添加后缀");
         }
     }
 
@@ -902,7 +1070,7 @@ public partial class MainWindow : Window
                 if (previewOnly && res.Success)
                 {
                     LogDrawer.Visibility = System.Windows.Visibility.Visible;
-                    BtnToggleLog.Content = "收起明细";
+                    BtnToggleLog.Content = StudioText.Get("收起明细");
                 }
             });
         }, hideDuringWork: scope == FamilyRenameScope.FreePickElements);
@@ -923,19 +1091,22 @@ public partial class MainWindow : Window
     {
         TxtStatus.Text = summary;
         StatusDot.Fill = new SolidColorBrush(isError
-            ? System.Windows.Media.Color.FromRgb(220, 38, 38)
-            : System.Windows.Media.Color.FromRgb(24, 24, 27));
+            ? System.Windows.Media.Color.FromRgb(160, 56, 50)
+            : System.Windows.Media.Color.FromRgb(40, 40, 43));
     }
 
     private void ShowResult(ExecutionResult res)
     {
-        SetStatus(res.Summary, !res.Success);
+        SetStatus(res.Summary, !res.Success || res.Issues.Count > 0);
+        if (res.Success && res.Issues.Count == 0)
+            StatusDot.Fill = (System.Windows.Media.Brush)FindResource("PassInk");
+        StudioUi.Reveal(TxtStatus);
         TxtLog.Text = string.Join(Environment.NewLine, res.Logs);
         TxtLog.ScrollToHome();
-        if (!res.Success && res.Logs.Count > 0)
+        if ((!res.Success || res.Issues.Count > 0) && res.Logs.Count > 0)
         {
             LogDrawer.Visibility = System.Windows.Visibility.Visible;
-            BtnToggleLog.Content = "收起明细";
+            BtnToggleLog.Content = StudioText.Get("收起明细");
         }
     }
 
@@ -943,7 +1114,7 @@ public partial class MainWindow : Window
     {
         var open = LogDrawer.Visibility != System.Windows.Visibility.Visible;
         LogDrawer.Visibility = open ? System.Windows.Visibility.Visible : System.Windows.Visibility.Collapsed;
-        BtnToggleLog.Content = open ? "收起明细" : "展开明细";
+        BtnToggleLog.Content = StudioText.Get(open ? "收起明细" : "展开明细");
     }
 
     private void BtnCopyLog_Click(object sender, RoutedEventArgs e)
@@ -951,7 +1122,8 @@ public partial class MainWindow : Window
         if (!string.IsNullOrEmpty(TxtLog.Text))
         {
             Clipboard.SetText(TxtLog.Text);
-            SetStatus("明细日志已复制到剪贴板。", isError: false);
+            StudioUi.Confirm(CopyReport);
+            SetStatus(StudioText.Pick("明细日志已复制到剪贴板。","Details copied."), isError: false);
         }
     }
 
@@ -1007,32 +1179,22 @@ public partial class MainWindow : Window
         });
     }
 
-    private void BtnPubBrowse_Click(object sender, RoutedEventArgs e)
-    {
-        var dlg = new Microsoft.Win32.OpenFolderDialog
+    private void BtnVerify_Click(object sender, RoutedEventArgs e) =>
+        DispatchToRevit(ui =>
         {
-            Title = "选择批量发图输出文件夹"
-        };
-        if (dlg.ShowDialog(this) == true)
-            TxtPubFolder.Text = dlg.FolderName;
-    }
+            string message = "";
+            if (MidpCommand.Show(ui.Application, ref message) == Result.Failed)
+                SetStatus(message, isError: true);
+        }, hideDuringWork: true);
 
-    private void BtnPubRun_Click(object sender, RoutedEventArgs e)
+    private void BtnFreeExport_Click(object sender, RoutedEventArgs e) =>
+        DispatchToRevit(ui => BatchExportCommand.Show(ui.Application,
+            BatchExportCommand.ReadSheets(ui.Document)), hideDuringWork: true);
+
+    private void BtnGoAlign_Click(object sender, RoutedEventArgs e)
     {
-        var opt = new BatchPublishOptions
-        {
-            OutputFolder = TxtPubFolder.Text ?? string.Empty,
-            SheetFilter = TxtPubFilter.Text ?? string.Empty,
-            ExportPdf = ChkPubPdf.IsChecked == true,
-            ExportDwg = ChkPubDwg.IsChecked == true,
-            AppendRevision = ChkPubRev.IsChecked == true,
-            GenerateTransmittal = ChkPubCsv.IsChecked == true
-        };
-        DispatchToRevit(uiDoc =>
-        {
-            var res = _publishService.Execute(uiDoc, opt);
-            Dispatcher.Invoke(() => ShowResult(res));
-        });
+        DrawerDrafting.IsExpanded = true;
+        NavVpAlign.IsChecked = true;
     }
 
     private void BtnQaRun_Click(object sender, RoutedEventArgs e)
@@ -1056,8 +1218,10 @@ public partial class MainWindow : Window
     // === v4.0 响应式宽度适配 & Ctrl+K 快捷键 ===
     private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        if (ColSidebar == null) return;
-        ColSidebar.Width = ActualWidth < 680 ? new GridLength(176) : new GridLength(222);
+        if (ColSidebar == null || CategoryGrid == null) return;
+        CategoryGrid.Columns = ActualWidth < 910 ? 2 : 4;
+        ToolsScroll.Padding = ActualWidth < 910 ? new Thickness(20, 14, 20, 16) : new Thickness(32, 18, 32, 20);
+        ColSidebar.Width = ActualWidth < 890 ? new GridLength(218) : new GridLength(248);
     }
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -1070,65 +1234,65 @@ public partial class MainWindow : Window
         }
     }
 
-    private void BtnQuickClash_Click(object sender, RoutedEventArgs e) { DrawerGeneral.IsExpanded = true; NavClash3D.IsChecked = true; }
-    private void BtnQuickVoid_Click(object sender, RoutedEventArgs e) { DrawerModel.IsExpanded = true; NavVoidCut.IsChecked = true; }
-    private void BtnQuickCloud_Click(object sender, RoutedEventArgs e) { DrawerModel.IsExpanded = true; NavCloudFamily.IsChecked = true; }
-
-    private void BtnToggleAiCfg_Click(object sender, RoutedEventArgs e)
-    {
-        PnlAiConfig.Visibility = PnlAiConfig.Visibility == System.Windows.Visibility.Visible
-            ? System.Windows.Visibility.Collapsed
-            : System.Windows.Visibility.Visible;
-    }
-
-    private void BtnSaveAiCfg_Click(object sender, RoutedEventArgs e)
-    {
-        var s = UserSettingsService.Load();
-        s.AiBaseUrl = TxtAiBaseUrl.Text?.Trim() ?? "https://api.deepseek.com/v1";
-        s.AiModel = TxtAiModel.Text?.Trim() ?? "deepseek-chat";
-        s.AiApiKey = TxtAiApiKey.Text?.Trim() ?? string.Empty;
-        UserSettingsService.Save(s);
-        PnlAiConfig.Visibility = System.Windows.Visibility.Collapsed;
-        SetStatus("AI 接口配置已保存到本地。", isError: false);
-    }
+    private void BtnChat_Click(object sender, RoutedEventArgs e) =>
+        DispatchToRevit(doc => AssistantCommand.Open(doc.Application));
 
     private void TxtCmdPalette_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter) BtnCmdGo_Click(sender, e);
     }
 
-    private async void BtnCmdGo_Click(object sender, RoutedEventArgs e)
+    private void BtnCmdGo_Click(object sender, RoutedEventArgs e)
     {
         var q = (TxtCmdPalette.Text ?? string.Empty).Trim();
         if (string.IsNullOrEmpty(q)) return;
 
         if (TryJumpLocalKeyword(q))
         {
-            SetStatus($"已直达功能：{q}", isError: false);
+            SetStatus(StudioText.Pick($"已直达功能：{q}", $"Opened {q}"), isError: false);
             return;
         }
 
-        SetStatus("AI 正在理解指令...", isError: false);
-        var plan = await _aiService.InterpretAsync(TxtAiBaseUrl.Text ?? "", TxtAiApiKey.Text ?? "", TxtAiModel.Text ?? "", q);
-        if (!plan.Success)
-        {
-            SetStatus(plan.Explanation, isError: true);
-            return;
-        }
-        RouteAiAction(plan.ActionKey);
-        SetStatus($"AI 已定位：{plan.Explanation}", isError: false);
+        SetStatus(StudioText.Pick("没有匹配的工具。可打开 AI 对话或按 F1 查指南。",
+            "No tool found. Open AI chat or press F1 for help."), isError: true);
     }
 
     private bool TryJumpLocalKeyword(string q)
     {
+        if (StudioPlan.MatchTool(q) is { } tool)
+        {
+            if (tool.Key == "id_locator") BtnOpenIdLocator_Click(this, new RoutedEventArgs());
+            else SelectWorkspaceTool(tool.Tab);
+            return true;
+        }
         var k = q.ToLowerInvariant();
+        if (StudioUi.English)
+        {
+            var target = new[] { NavCreateParam, NavModifyParam, NavRenameFam, NavViewRename, NavViewSync, NavVoidCut,
+                NavMepOpen, NavCloudFamily, NavPointMark, NavSurveyCoord, NavTagAvoid, NavSpotQuick, NavPipeElev,
+                NavQuickDim, NavVpAlign, NavLinkHide, NavClash3D, NavMidp, NavPublish, NavQa, NavPipeline }
+                .FirstOrDefault(n => n.Content is StackPanel box && box.Children.OfType<TextBlock>()
+                    .Any(label => label.Text.Contains(q, StringComparison.OrdinalIgnoreCase)));
+            if (target != null)
+            {
+                for (DependencyObject? parent = target; parent != null; parent = LogicalTreeHelper.GetParent(parent))
+                    if (parent is Expander section) section.IsExpanded = true;
+                target.IsChecked = true;
+                return true;
+            }
+        }
+        if (k.Contains("核对") || k.Contains("检查图号") || k.Contains("xlsx") || k.Contains("交付") ||
+            (k.Contains("midp") && !k.Contains("建图")))
+        { DrawerDelivery.IsExpanded = true; NavPipeline.IsChecked = true; return true; }
+        if (k.Contains("pdf") || k.Contains("dwg") || k.Contains("导出"))
+        { DrawerDelivery.IsExpanded = true; NavPublish.IsChecked = true; return true; }
         if (k.Contains("建参")) { DrawerGeneral.IsExpanded = true; NavCreateParam.IsChecked = true; return true; }
         if (k.Contains("改参")) { DrawerGeneral.IsExpanded = true; NavModifyParam.IsChecked = true; return true; }
         if (k.Contains("重命名族")) { DrawerGeneral.IsExpanded = true; NavRenameFam.IsChecked = true; return true; }
         if (k.Contains("重命名视图") || k.Contains("重命名图")) { DrawerGeneral.IsExpanded = true; NavViewRename.IsChecked = true; return true; }
-        if (k.Contains("隐藏") || k.Contains("eh") || (k.Contains("链接") && k.Contains("类型"))) { DrawerGeneral.IsExpanded = true; NavLinkHide.IsChecked = true; return true; }
+        if (k.Contains("隐藏") || k.Contains("eh") || (k.Contains("链接") && k.Contains("类型"))) { DrawerCoord.IsExpanded = true; NavLinkHide.IsChecked = true; return true; }
         if (k.Contains("显隐") || k.Contains("过滤器")) { DrawerGeneral.IsExpanded = true; NavViewSync.IsChecked = true; return true; }
-        if (k.Contains("碰撞") || k.Contains("剖切") || k.Contains("3d")) { DrawerGeneral.IsExpanded = true; NavClash3D.IsChecked = true; return true; }
+        if (k.Contains("碰撞") || k.Contains("剖切") || k.Contains("3d")) { DrawerCoord.IsExpanded = true; NavClash3D.IsChecked = true; return true; }
         if (k.Contains("空心") || k.Contains("剪切")) { DrawerModel.IsExpanded = true; NavVoidCut.IsChecked = true; return true; }
         if (k.Contains("开洞")) { DrawerModel.IsExpanded = true; NavMepOpen.IsChecked = true; return true; }
         if (k.Contains("云族") || k.Contains("族库")) { DrawerModel.IsExpanded = true; NavCloudFamily.IsChecked = true; return true; }
@@ -1144,34 +1308,6 @@ public partial class MainWindow : Window
         if (k.Contains("体检") || k.Contains("qa")) { DrawerDelivery.IsExpanded = true; NavQa.IsChecked = true; return true; }
         if (k.Contains("流水线")) { DrawerDelivery.IsExpanded = true; NavPipeline.IsChecked = true; return true; }
         return false;
-    }
-
-    private void RouteAiAction(string actionKey)
-    {
-        switch (actionKey)
-        {
-            case "create_param": DrawerGeneral.IsExpanded = true; NavCreateParam.IsChecked = true; break;
-            case "modify_param": DrawerGeneral.IsExpanded = true; NavModifyParam.IsChecked = true; break;
-            case "rename_fam": DrawerGeneral.IsExpanded = true; NavRenameFam.IsChecked = true; break;
-            case "rename_view": DrawerGeneral.IsExpanded = true; NavViewRename.IsChecked = true; break;
-            case "view_sync": DrawerGeneral.IsExpanded = true; NavViewSync.IsChecked = true; break;
-            case "link_hide": DrawerGeneral.IsExpanded = true; NavLinkHide.IsChecked = true; break;
-            case "clash_3d": DrawerGeneral.IsExpanded = true; NavClash3D.IsChecked = true; break;
-            case "void_cut": DrawerModel.IsExpanded = true; NavVoidCut.IsChecked = true; break;
-            case "mep_open": DrawerModel.IsExpanded = true; NavMepOpen.IsChecked = true; break;
-            case "cloud_family": DrawerModel.IsExpanded = true; NavCloudFamily.IsChecked = true; break;
-            case "point_mark": DrawerDrafting.IsExpanded = true; NavPointMark.IsChecked = true; break;
-            case "survey_coord": DrawerDrafting.IsExpanded = true; NavSurveyCoord.IsChecked = true; break;
-            case "tag_avoid": DrawerDrafting.IsExpanded = true; NavTagAvoid.IsChecked = true; break;
-            case "spot_quick": DrawerDrafting.IsExpanded = true; NavSpotQuick.IsChecked = true; break;
-            case "pipe_elev": DrawerDrafting.IsExpanded = true; NavPipeElev.IsChecked = true; break;
-            case "quick_dim": DrawerDrafting.IsExpanded = true; NavQuickDim.IsChecked = true; break;
-            case "vp_align": DrawerDrafting.IsExpanded = true; NavVpAlign.IsChecked = true; break;
-            case "midp": DrawerDelivery.IsExpanded = true; NavMidp.IsChecked = true; break;
-            case "publish": DrawerDelivery.IsExpanded = true; NavPublish.IsChecked = true; break;
-            case "qa": DrawerDelivery.IsExpanded = true; NavQa.IsChecked = true; break;
-            case "pipeline": DrawerDelivery.IsExpanded = true; NavPipeline.IsChecked = true; break;
-        }
     }
 
     private void TxtLog_DoubleClick(object sender, MouseButtonEventArgs e)
@@ -1293,7 +1429,7 @@ public partial class MainWindow : Window
     {
         var btn = new System.Windows.Controls.Button
         {
-            Content = label + " ↗",
+            Content = label, Tag = StudioIcons.Get("external"),
             ToolTip = $"{tip}\n{url}",
             Style = (Style)FindResource("SecondaryButton"),
             Margin = new Thickness(0, 0, 8, 8),
@@ -1347,34 +1483,7 @@ public partial class MainWindow : Window
         });
     }
 
-    private void BtnPipeBrowse_Click(object sender, RoutedEventArgs e)
-    {
-        var dlg = new Microsoft.Win32.OpenFolderDialog { Title = "选择流水线发图输出目录" };
-        if (dlg.ShowDialog(this) == true) TxtPipeFolder.Text = dlg.FolderName;
-    }
 
-    private void BtnPipeRun_Click(object sender, RoutedEventArgs e)
-    {
-        var opt = new PipelineOptions
-        {
-            RunQaFirst = ChkPipeQa.IsChecked == true,
-            StopOnQaIssues = ChkPipeStopQa.IsChecked == true,
-            RunViewportAlign = ChkPipeAlign.IsChecked == true,
-            MasterSheetId = (CmbPipeMasterSheet.SelectedItem as SheetOption)?.SheetId ?? ElementId.InvalidElementId,
-            RunBatchPublish = ChkPipePublish.IsChecked == true,
-            OutputFolder = TxtPipeFolder.Text ?? string.Empty,
-            ExportPdf = true,
-            ExportDwg = false
-        };
-        DispatchToRevit(uiDoc =>
-        {
-            var res = _pipelineService.Execute(uiDoc, opt);
-            Dispatcher.Invoke(() => ShowResult(res));
-        });
-    }
-
-
-    // === 机电管线智能标高快标 ===
     private void BtnPeRun_Click(object sender, RoutedEventArgs e)
     {
         var opt = new PipeSpotElevOptions

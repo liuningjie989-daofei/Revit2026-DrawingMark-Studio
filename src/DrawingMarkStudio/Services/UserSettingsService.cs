@@ -63,7 +63,7 @@ public sealed class DeliverBimSettings
 
     // 项目交付 - MIDP
     public bool MidpCreateView { get; set; } = true;
-    public bool MidpUpdate { get; set; } = true;
+    public bool MidpUpdate { get; set; } = false;
 
     // ID 定位浮窗
     public bool IdLocatorZoom { get; set; } = true;
@@ -71,7 +71,7 @@ public sealed class DeliverBimSettings
 
     // v4.0 AI 底座（OpenAI 兼容协议，默认 DeepSeek）
     public string AiBaseUrl { get; set; } = "https://api.deepseek.com/v1";
-    public string AiApiKey { get; set; } = string.Empty;
+
     public string AiModel { get; set; } = "deepseek-chat";
 
     // v4.0 自定义云族库网址
@@ -82,7 +82,7 @@ public static class UserSettingsService
 {
     private static readonly string SettingsDir = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "DeliverBIM");
+        "DeliverBIM.Team");
 
     private static readonly string SettingsPath = Path.Combine(SettingsDir, "settings.json");
 
@@ -109,7 +109,9 @@ public static class UserSettingsService
         return new DeliverBimSettings();
     }
 
-    public static void Save(DeliverBimSettings settings)
+    public static void Save(DeliverBimSettings settings) => TrySave(settings);
+
+    internal static bool TrySave(DeliverBimSettings settings)
     {
         try
         {
@@ -117,10 +119,11 @@ public static class UserSettingsService
                 Directory.CreateDirectory(SettingsDir);
             var json = JsonSerializer.Serialize(settings, JsonOpts);
             File.WriteAllText(SettingsPath, json);
+            return true;
         }
         catch
         {
-            // Never interrupt Revit workflow on IO errors
+            return false;
         }
     }
 }

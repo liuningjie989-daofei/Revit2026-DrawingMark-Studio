@@ -2,37 +2,114 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- 建筑美学 + 苹果工业风：高级灰 + 立体白 (macOS 克制感) -->
-    <SolidColorBrush x:Key="BgCanvas" Color="#F4F5F7"/>
-    <SolidColorBrush x:Key="BgSidebar" Color="#F9FAFB"/>
+    <SolidColorBrush x:Key="BgCanvas" Color="#E6E7EB"/>
+    <SolidColorBrush x:Key="BgSidebar" Color="#DADCE1"/>
     <SolidColorBrush x:Key="BgSurface" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="BgSubtle" Color="#EEF0F3"/>
-    <SolidColorBrush x:Key="BorderHairline" Color="#E5E7EB"/>
-    <SolidColorBrush x:Key="BorderStrong" Color="#D1D5DB"/>
+    <SolidColorBrush x:Key="BgSubtle" Color="#EAEAEC"/>
+    <SolidColorBrush x:Key="BorderHairline" Color="#DFDFE2"/>
+    <SolidColorBrush x:Key="BorderStrong" Color="#C6C8CE"/>
 
-    <SolidColorBrush x:Key="TextPrimary" Color="#111827"/>
-    <SolidColorBrush x:Key="TextSecondary" Color="#4B5563"/>
-    <SolidColorBrush x:Key="TextMuted" Color="#6B7280"/>
+    <SolidColorBrush x:Key="TextPrimary" Color="#1D1D1F"/>
+    <SolidColorBrush x:Key="TextSecondary" Color="#515156"/>
+    <SolidColorBrush x:Key="TextMuted" Color="#68686F"/>
 
-    <SolidColorBrush x:Key="BrandPrimary" Color="#18181B"/>
-    <SolidColorBrush x:Key="BrandHover" Color="#27272A"/>
-    <SolidColorBrush x:Key="BrandPressed" Color="#09090B"/>
-    <SolidColorBrush x:Key="BrandSoftBg" Color="#FFFFFF"/>
-    <SolidColorBrush x:Key="BrandSoftBorder" Color="#D4D4D8"/>
+    <SolidColorBrush x:Key="BrandPrimary" Color="#28282B"/>
+    <SolidColorBrush x:Key="BrandHover" Color="#404044"/>
+    <SolidColorBrush x:Key="BrandPressed" Color="#111113"/>
+    <SolidColorBrush x:Key="BrandSoftBg" Color="#E0E0E4"/>
+    <SolidColorBrush x:Key="BrandSoftBorder" Color="#DCDCE0"/>
 
-    <DropShadowEffect x:Key="CardShadow" BlurRadius="16" ShadowDepth="2" Direction="270" Color="#000000" Opacity="0.06"/>
-    <DropShadowEffect x:Key="WindowShadow" BlurRadius="26" ShadowDepth="6" Direction="270" Color="#000000" Opacity="0.16"/>
+    <DropShadowEffect x:Key="CardShadow" BlurRadius="5" ShadowDepth="1" Direction="270" Color="#000000" Opacity="0.045"/>
+    <DropShadowEffect x:Key="WindowShadow" BlurRadius="16" ShadowDepth="3" Direction="270" Color="#000000" Opacity="0.16"/>
+
+    <SolidColorBrush x:Key="PassInk" Color="#376352"/>
+    <SolidColorBrush x:Key="ReviewInk" Color="#815519"/>
+    <SolidColorBrush x:Key="ErrorInk" Color="#A03832"/>
+    <SolidColorBrush x:Key="SelectedRow" Color="#E5E6EA"/>
+
+    <!-- Layered neutral surfaces. The shadow belongs to the shell, never to text. -->
+    <LinearGradientBrush x:Key="Metal" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#EFF0F2" Offset="0"/>
+        <GradientStop Color="#E3E5E9" Offset=".58"/>
+        <GradientStop Color="#DCDEE2" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Porcelain" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#FFFFFF" Offset="0"/>
+        <GradientStop Color="#FDFDFE" Offset=".58"/>
+        <GradientStop Color="#F5F6F8" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="PearlButton" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="White" Offset="0"/>
+        <GradientStop Color="#FCFCFD" Offset=".4"/>
+        <GradientStop Color="#EDEEF1" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="GraphiteButton" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#53565C" Offset="0"/>
+        <GradientStop Color="#34363B" Offset=".48"/>
+        <GradientStop Color="#242529" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="InnerLip" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#ECFFFFFF" Offset="0"/>
+        <GradientStop Color="#30FFFFFF" Offset="1"/>
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="Recess" StartPoint="0,0" EndPoint="0,1">
+        <GradientStop Color="#ECEEF1" Offset="0"/>
+        <GradientStop Color="#F6F7F9" Offset=".22"/>
+        <GradientStop Color="#FAFAFB" Offset="1"/>
+    </LinearGradientBrush>
+    <DropShadowEffect x:Key="PlateShadow" Color="#262932" ShadowDepth="2.3" BlurRadius="9" Opacity=".16" Direction="270"/>
+    <DropShadowEffect x:Key="ButtonShadow" Color="#333844" ShadowDepth="1.3" BlurRadius="3.6" Opacity=".24" Direction="270"/>
+    <DrawingBrush x:Key="StudioMark" Stretch="Uniform">
+        <DrawingBrush.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#BFC3CA" Geometry="M0,14 L11,9 22,14 11,20Z"/>
+                <GeometryDrawing Brush="#FFFFFF" Geometry="M0,12 L11,7 22,12 11,18Z"/>
+                <GeometryDrawing Brush="#666971" Geometry="M2,10 L11,5 20,10 11,15Z"/>
+                <GeometryDrawing Brush="#DBDDE2" Geometry="M0,8 L11,3 22,8 11,14Z"/>
+                <GeometryDrawing Brush="#858995" Geometry="M2,6 L11,1 20,6 11,11Z"/>
+                <GeometryDrawing Brush="#FFFFFF" Geometry="M0,4 L11,-1 22,4 11,10Z"/>
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
+    <Style x:Key="Mark" TargetType="Border">
+        <Setter Property="Background" Value="{StaticResource GraphiteButton}"/>
+        <Setter Property="CornerRadius" Value="10"/>
+        <Setter Property="Width" Value="40"/>
+        <Setter Property="Height" Value="40"/>
+        <Setter Property="Margin" Value="0,0,13,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="PageTitle" TargetType="TextBlock">
+        <Setter Property="LineHeight" Value="30"/>
+        <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+        <Setter Property="FontSize" Value="22"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+
+    <!-- Architectural elevation used in the delivery toolbar. -->
+    <DrawingBrush x:Key="Elevation" Stretch="Uniform" AlignmentX="Right">
+        <DrawingBrush.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#EEEEF0" Geometry="M 22,43 V 14 H 96 V 43 Z M 136,43 V 24 H 163 V 43 Z"/>
+                <GeometryDrawing Geometry="M 0,43 H 200 M 15,43 V 24 H 64 V 43 M 22,43 V 14 H 97 V 43 M 14,14 H 109 V 17 H 14 Z M 68,43 V 6 H 132 V 43 M 60,6 H 141 V 9 H 60 Z M 97,20 H 177 V 23 H 97 Z M 103,43 V 23 M 123,43 V 23 M 155,43 V 23 M 171,43 V 23 M 132,29 H 171 M 74,43 V 9 M 86,43 V 9 M 109,20 V 9 M 123,20 V 9 M 29,24 V 43 M 40,24 V 43 M 51,24 V 43 M 7,39 H 23 M 167,40 H 187">
+                    <GeometryDrawing.Pen><Pen Brush="#A5A5AA" Thickness="0.85"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+                <GeometryDrawing Geometry="M 107,43 V 30 H 120 V 43 M 80,10 V 42 M 81.8,10 V 42 M 83.6,10 V 42 M 161,30 V 42 M 163,30 V 42 M 165,30 V 42 M 167,30 V 42 M 45,24 V 42 M 47,24 V 42 M 49,24 V 42">
+                    <GeometryDrawing.Pen><Pen Brush="#BCBCC1" Thickness="0.8"/></GeometryDrawing.Pen>
+                </GeometryDrawing>
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
 
     <!-- 通用卡片容器 -->
     <Style x:Key="CardBorder" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource BgSurface}"/>
-        <Setter Property="BorderBrush" Value="{StaticResource BorderHairline}"/>
+        <Setter Property="Background" Value="{StaticResource Porcelain}"/>
+        <Setter Property="BorderBrush" Value="White"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="12"/>
-        <Setter Property="Padding" Value="16"/>
-        <Setter Property="Effect" Value="{StaticResource CardShadow}"/>
+        <Setter Property="CornerRadius" Value="14"/>
+        <Setter Property="Padding" Value="21"/>
     </Style>
 
-    <!-- 标题栏无边框控制按钮 -->
     <Style x:Key="TitleBarBtn" TargetType="Button">
         <Setter Property="Width" Value="32"/>
         <Setter Property="Height" Value="28"/>
@@ -48,7 +125,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#F1F5F9"/>
+                            <Setter TargetName="Bd" Property="Background" Value="#E6E6E9"/>
                             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -66,8 +143,8 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#FEE2E2"/>
-                            <Setter Property="Foreground" Value="#DC2626"/>
+                            <Setter TargetName="Bd" Property="Background" Value="#FAEDEB"/>
+                            <Setter Property="Foreground" Value="#A7342B"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -76,71 +153,75 @@
     </Style>
 
     <!-- 柔和翡翠青主按钮 -->
-    <Style x:Key="PrimaryButton" TargetType="Button">
-        <Setter Property="Background" Value="{StaticResource BrandPrimary}"/>
-        <Setter Property="Foreground" Value="#FFFFFF"/>
-        <Setter Property="FontSize" Value="13"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Padding" Value="16,9"/>
+    <Style x:Key="SecondaryButton" TargetType="Button">
+        <Setter Property="Foreground" Value="#303238"/>
+        <Setter Property="Background" Value="{StaticResource PearlButton}"/>
+        <Setter Property="BorderBrush" Value="#C3C6CD"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontWeight" Value="Normal"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="13,7"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
+                    <Grid x:Name="Skin">
+                        <Border x:Name="Shade" Background="#EDEEF0" CornerRadius="8" Effect="{StaticResource ButtonShadow}"/>
+                        <Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="8"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                            <Grid>
+                                <Border x:Name="Rim" BorderBrush="{StaticResource InnerLip}" BorderThickness="1" CornerRadius="7" Opacity=".78"/>
+                                <Border x:Name="Glint" Background="White" Opacity="0" CornerRadius="7"/>
+                                <StackPanel x:Name="Action" Orientation="Horizontal" Margin="{TemplateBinding Padding}"
+                                            HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Viewbox x:Name="Symbol" Width="16" Height="16" Margin="0,0,6,0">
+                                        <Canvas Width="20" Height="20">
+                                            <Path Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}"
+                                                  Stroke="{TemplateBinding Foreground}" StrokeThickness="1.65" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                        </Canvas>
+                                    </Viewbox>
+                                    <ContentPresenter VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
+                        <Trigger Property="Tag" Value="{x:Null}"><Setter TargetName="Symbol" Property="Visibility" Value="Collapsed"/></Trigger>
+                        <Trigger Property="Content" Value="{x:Null}"><Setter TargetName="Symbol" Property="Margin" Value="0"/></Trigger>
+                        <Trigger Property="Foreground" Value="White"><Setter TargetName="Rim" Property="Opacity" Value=".23"/></Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrandHover}"/>
+                            <Setter TargetName="Glint" Property="Opacity" Value=".13"/>
+                            <Setter TargetName="Surface" Property="BorderBrush" Value="#969AA4"/>
                         </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Surface" Property="BorderBrush" Value="#515768"/></Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrandPressed}"/>
+                            <Setter TargetName="Shade" Property="Opacity" Value="0"/>
+                            <Setter TargetName="Glint" Property="Background" Value="#101118"/>
+                            <Setter TargetName="Glint" Property="Opacity" Value=".16"/>
+                            <Setter TargetName="Rim" Property="Opacity" Value="0"/>
+                            <Setter TargetName="Action" Property="RenderTransform"><Setter.Value><TranslateTransform Y="1"/></Setter.Value></Setter>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="Bd" Property="Opacity" Value="0.45"/>
+                            <Setter TargetName="Skin" Property="Opacity" Value=".52"/>
+                            <Setter TargetName="Shade" Property="Opacity" Value="0"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
-
-    <!-- 轻盈白底次按钮 -->
-    <Style x:Key="SecondaryButton" TargetType="Button">
-        <Setter Property="Background" Value="#FFFFFF"/>
-        <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
-        <Setter Property="FontSize" Value="12.5"/>
-        <Setter Property="FontWeight" Value="Medium"/>
-        <Setter Property="Padding" Value="13,8"/>
-        <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <Border x:Name="Bd" Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="8" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Border>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#F8FAFC"/>
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource BrandPrimary}"/>
-                            <Setter Property="Foreground" Value="{StaticResource BrandHover}"/>
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrandSoftBg}"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+    <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+        <Setter Property="Background" Value="{StaticResource GraphiteButton}"/>
+        <Setter Property="BorderBrush" Value="#22242A"/>
+        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="15,8"/>
+    </Style>
+    <Style x:Key="SettingsButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+        <Setter Property="Padding" Value="10,7"/>
+        <Setter Property="FontSize" Value="13"/>
     </Style>
 
-    <!-- 左侧父级抽屉 Expander -->
     <Style x:Key="DrawerExpander" TargetType="Expander">
         <Setter Property="Margin" Value="0,0,0,8"/>
         <Setter Property="Template">
@@ -152,7 +233,7 @@
                                       Cursor="Hand" Background="Transparent" BorderThickness="0">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="ToggleButton">
-                                    <Border x:Name="HBd" Background="Transparent" CornerRadius="8" Padding="8,7">
+                                    <Border x:Name="HBd" Background="Transparent" CornerRadius="7" Padding="8,9">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*"/>
@@ -166,7 +247,7 @@
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="HBd" Property="Background" Value="#F1F5F9"/>
+                                            <Setter TargetName="HBd" Property="Background" Value="#E6E6E9"/>
                                         </Trigger>
                                         <Trigger Property="IsChecked" Value="True">
                                             <Setter TargetName="Chevron" Property="Data" Value="M 2,3 L 6,7 L 10,3"/>
@@ -176,7 +257,7 @@
                             </ToggleButton.Template>
                             <ContentPresenter ContentSource="Header"/>
                         </ToggleButton>
-                        <ContentPresenter x:Name="ExpandSite" Visibility="Collapsed" Margin="4,3,0,0"/>
+                        <ContentPresenter x:Name="ExpandSite" Visibility="Collapsed" Margin="0,2,0,7"/>
                     </StackPanel>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsExpanded" Value="True">
@@ -192,33 +273,34 @@
     <Style x:Key="DrawerNavItem" TargetType="RadioButton">
         <Setter Property="GroupName" Value="MainNav"/>
         <Setter Property="Foreground" Value="{StaticResource TextSecondary}"/>
-        <Setter Property="FontSize" Value="12.5"/>
-        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontWeight" Value="Normal"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="Margin" Value="0,1.5"/>
+        <Setter Property="Margin" Value="0,1"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="10,8">
+                    <Border x:Name="Bd" Background="Transparent" CornerRadius="7" Padding="10,9">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="4"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Border x:Name="Indicator" Width="3" Height="14" CornerRadius="1.5"
+                            <Border x:Name="Indicator" Width="2" Height="16" CornerRadius="1.5"
                                     Background="Transparent" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                             <ContentPresenter Grid.Column="1" Margin="6,0,0,0" VerticalAlignment="Center"/>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#F8FAFC"/>
+                            <Setter TargetName="Bd" Property="Background" Value="#F5F5F7"/>
                             <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource BrandSoftBg}"/>
-                            <Setter TargetName="Indicator" Property="Background" Value="{StaticResource BrandPrimary}"/>
-                            <Setter Property="Foreground" Value="{StaticResource BrandHover}"/>
+                            <Setter TargetName="Bd" Property="Background" Value="#303E4D"/>
+                            <Setter TargetName="Bd" Property="Effect" Value="{StaticResource ButtonShadow}"/>
+                            <Setter TargetName="Indicator" Property="Background" Value="#A9CBE2"/>
+                            <Setter Property="Foreground" Value="White"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -230,8 +312,8 @@
     <!-- 模式分段胶囊按钮 (RadioButton) -->
     <Style x:Key="SegmentRadio" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{StaticResource TextSecondary}"/>
-        <Setter Property="FontSize" Value="12.5"/>
-        <Setter Property="FontWeight" Value="Medium"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontWeight" Value="Normal"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -258,7 +340,7 @@
     <!-- 现代滑动开关 (Toggle Switch) -->
     <Style x:Key="ToggleSwitch" TargetType="CheckBox">
         <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
-        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="FontSize" Value="14"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Template">
@@ -266,9 +348,9 @@
                 <ControlTemplate TargetType="CheckBox">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <Border x:Name="Track" Width="34" Height="19" CornerRadius="9.5"
-                                Background="#CBD5E1" VerticalAlignment="Center">
+                                Background="#BDBDC3" VerticalAlignment="Center">
                             <Border x:Name="Thumb" Width="15" Height="15" CornerRadius="7.5"
-                                    Background="#FFFFFF" HorizontalAlignment="Left" Margin="2,0,0,0"/>
+                                    Background="{StaticResource PearlButton}" Effect="{StaticResource ButtonShadow}" HorizontalAlignment="Left" Margin="2,0,0,0"/>
                         </Border>
                         <ContentPresenter Margin="8,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
@@ -289,12 +371,12 @@
 
     <!-- 极简圆角输入框 -->
     <Style TargetType="TextBox">
-        <Setter Property="Background" Value="#FFFFFF"/>
+        <Setter Property="Background" Value="{StaticResource Recess}"/>
         <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
         <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Padding" Value="10,7"/>
-        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="Padding" Value="10,5"/>
+        <Setter Property="FontSize" Value="14"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -302,7 +384,7 @@
                     <Border x:Name="Bd" Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="8">
+                            CornerRadius="7">
                         <ScrollViewer x:Name="PART_ContentHost" Margin="0"/>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -317,40 +399,466 @@
     </Style>
 
     <!-- 现代圆角下拉框 -->
-    <Style TargetType="ComboBox">
-        <Setter Property="Background" Value="#FFFFFF"/>
+    <Style TargetType="ComboBoxItem">
+        <Setter Property="Padding" Value="9,6"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ComboBoxItem">
+                    <Border x:Name="ItemSurface" Padding="{TemplateBinding Padding}" Background="Transparent" CornerRadius="5">
+                        <ContentPresenter VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="ItemSurface" Property="Background" Value="{StaticResource BgSubtle}"/>
+                        </Trigger>
+                        <Trigger Property="IsHighlighted" Value="True">
+                            <Setter TargetName="ItemSurface" Property="Background" Value="{StaticResource BrandPrimary}"/>
+                            <Setter Property="Foreground" Value="White"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <ControlTemplate x:Key="SelectTemplate" TargetType="ComboBox">
+        <Grid>
+            <ToggleButton x:Name="SelectToggle" Focusable="False" ClickMode="Press"
+                          Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                <ToggleButton.Template>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="7">
+                            <Path Stroke="#56565B" StrokeThickness="1.3" StrokeLineJoin="Round" Data="M 0,3 L 3.5,0 7,3 M 0,7 L 3.5,10 7,7"
+                                  HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        </Border>
+                    </ControlTemplate>
+                </ToggleButton.Template>
+            </ToggleButton>
+            <ContentPresenter IsHitTestVisible="False" Content="{TemplateBinding SelectionBoxItem}"
+                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                              ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"
+                              VerticalAlignment="Center" HorizontalAlignment="Stretch" Margin="10,0,26,0" ClipToBounds="True"/>
+            <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False"
+                   IsOpen="{TemplateBinding IsDropDownOpen}" PopupAnimation="Fade" VerticalOffset="3">
+                <Border MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                        MaxHeight="{TemplateBinding MaxDropDownHeight}" Background="White" CornerRadius="9"
+                        BorderThickness="1" BorderBrush="{StaticResource BorderStrong}" Padding="4">
+                    <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                    </ScrollViewer>
+                </Border>
+            </Popup>
+        </Grid>
+        <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="SelectToggle" Property="BorderBrush" Value="#99999E"/></Trigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="SelectToggle" Property="BorderBrush" Value="{StaticResource BrandPrimary}"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+    <Style x:Key="StudioSelect" TargetType="ComboBox">
+        <Setter Property="Background" Value="{StaticResource PearlButton}"/>
         <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
         <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Padding" Value="10,6"/>
-        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="Padding" Value="10,5"/>
+        <Setter Property="FontSize" Value="14"/>
         <Setter Property="Height" Value="34"/>
+        <Setter Property="MaxDropDownHeight" Value="310"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Style.Triggers>
+            <!-- Keep Revit's editable category boxes and keyboard entry intact. -->
+            <Trigger Property="IsEditable" Value="False">
+                <Setter Property="Template" Value="{StaticResource SelectTemplate}"/>
+                <Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style TargetType="ComboBox" BasedOn="{StaticResource StudioSelect}"/>
+
+    <Style TargetType="CheckBox">
+        <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <StackPanel Orientation="Horizontal" Background="Transparent" VerticalAlignment="Center">
+                        <Border x:Name="CheckSurface" Width="16" Height="16" Background="White" CornerRadius="4" BorderBrush="#B5B5BA" BorderThickness="1">
+                            <Path x:Name="Tick" Data="M 0,4 L 3,7 9,0" Stroke="White" StrokeLineJoin="Round" StrokeThickness="1.7" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed"/>
+                        </Border>
+                        <ContentPresenter x:Name="CheckCaption" VerticalAlignment="Center" Margin="7,0,0,0"/>
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Content" Value="{x:Null}"><Setter TargetName="CheckCaption" Property="Visibility" Value="Collapsed"/></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="CheckSurface" Property="BorderBrush" Value="#525256"/></Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="CheckSurface" Property="Background" Value="{StaticResource BrandPrimary}"/>
+                            <Setter TargetName="CheckSurface" Property="BorderBrush" Value="{StaticResource BrandPrimary}"/>
+                            <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="{x:Null}">
+                            <Setter TargetName="Tick" Property="Data" Value="M 0,4 H 9"/>
+                            <Setter TargetName="Tick" Property="Stroke" Value="#525256"/>
+                            <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.48"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style TargetType="DataGridColumnHeader">
+        <Setter Property="Background" Value="{StaticResource PearlButton}"/>
+        <Setter Property="Foreground" Value="#515157"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Padding" Value="12,0,6,0"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        <Setter Property="BorderBrush" Value="{StaticResource BorderHairline}"/>
+    </Style>
+    <Style TargetType="DataGridCell">
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+        <Style.Triggers>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="{StaticResource SelectedRow}"/>
+                <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+            </Trigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter Property="BorderThickness" Value="1"/>
+                <Setter Property="BorderBrush" Value="#87878D"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style TargetType="DataGridRow">
+        <Setter Property="MinHeight" Value="39"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#F4F4F6"/></Trigger>
+        </Style.Triggers>
     </Style>
 
     <Style x:Key="FieldLabel" TargetType="TextBlock">
-        <Setter Property="Foreground" Value="{StaticResource TextMuted}"/>
-        <Setter Property="FontSize" Value="11.5"/>
-        <Setter Property="FontWeight" Value="Medium"/>
-        <Setter Property="Margin" Value="0,0,0,5"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="Foreground" Value="{StaticResource TextSecondary}"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="FontWeight" Value="Normal"/>
+        <Setter Property="LineHeight" Value="20"/>
+        <Setter Property="Margin" Value="0,0,0,7"/>
     </Style>
 
     <Style x:Key="SectionHeading" TargetType="TextBlock">
+        <Setter Property="LineHeight" Value="28"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
         <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
-        <Setter Property="FontSize" Value="15"/>
+        <Setter Property="FontSize" Value="20"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
 
     <!-- 立体白图标底托（父级大类专用） -->
-    <DropShadowEffect x:Key="Icon3DShadow" BlurRadius="6" ShadowDepth="1.5" Direction="270" Color="#000000" Opacity="0.09"/>
     <Style x:Key="IconBadge3D" TargetType="Border">
-        <Setter Property="Width" Value="24"/>
-        <Setter Property="Height" Value="24"/>
+        <Setter Property="Width" Value="21"/>
+        <Setter Property="Height" Value="21"/>
         <Setter Property="CornerRadius" Value="7"/>
-        <Setter Property="Background" Value="#FFFFFF"/>
+        <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderBrush" Value="#E4E4E7"/>
-        <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="Margin" Value="0,0,8,0"/>
-        <Setter Property="Effect" Value="{StaticResource Icon3DShadow}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Margin" Value="0,0,10,0"/>
+
     </Style>
+    <!-- A slim, draggable vertical thumb for the sidebar and its editor. -->
+    <Style x:Key="FavoriteScrollBar" TargetType="ScrollBar">
+        <Setter Property="Width" Value="10"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollBar">
+                    <Grid Background="Transparent">
+                        <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
+                            <Track.DecreaseRepeatButton>
+                                <RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/>
+                            </Track.DecreaseRepeatButton>
+                            <Track.Thumb>
+                                <Thumb MinHeight="24">
+                                    <Thumb.Template>
+                                        <ControlTemplate TargetType="Thumb">
+                                            <Border x:Name="Rail" Width="6" Margin="1,2,1,2" Background="#B9BBC1" CornerRadius="4"/>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter TargetName="Rail" Property="Background" Value="#81848B"/>
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Thumb.Template>
+                                </Thumb>
+                            </Track.Thumb>
+                            <Track.IncreaseRepeatButton>
+                                <RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/>
+                            </Track.IncreaseRepeatButton>
+                        </Track>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="FavoriteScroller" TargetType="ScrollViewer">
+        <Style.Resources>
+            <Style TargetType="ScrollBar" BasedOn="{StaticResource FavoriteScrollBar}"/>
+        </Style.Resources>
+    </Style>
+    <Style x:Key="FavoriteRow" TargetType="Button">
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Padding" Value="12,9"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Row" CornerRadius="8" Background="Transparent" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Row" Property="Background" Value="#EBEDF1"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Row" Property="Background" Value="#E6EAF1"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Row" Property="Background" Value="#D9DDE4"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="FavoriteControl" TargetType="Button" BasedOn="{StaticResource FavoriteRow}">
+        <Setter Property="Width" Value="28"/>
+        <Setter Property="Height" Value="28"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="ContentTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <Path Width="20" Height="20" Stroke="#464952" HorizontalAlignment="Center"
+                          StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                          Data="{Binding Tag, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Content" Value="command"/>
+        <Style.Triggers>
+            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.23"/></Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="WorkspacePanel" TargetType="Border">
+        <Setter Property="Background" Value="White"/>
+        <Setter Property="Padding" Value="0,0,0,8"/>
+        <Setter Property="TextElement.Foreground" Value="#252E38"/>
+    </Style>
+    <Style x:Key="QuietAction" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="Foreground" Value="#435060"/>
+        <Setter Property="Padding" Value="9,6"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Face" CornerRadius="7" Padding="{TemplateBinding Padding}" Background="Transparent">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <Viewbox x:Name="Symbol" Width="17" Height="17" Margin="0,0,6,0">
+                                <Canvas Width="20" Height="20">
+                                    <Path Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Stroke="{TemplateBinding Foreground}"
+                                          StrokeThickness="1.55" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                                </Canvas>
+                            </Viewbox>
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Content" Value="{x:Null}"><Setter TargetName="Symbol" Property="Margin" Value="0"/></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="#E9EDF1"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="Background" Value="#E4EAF2"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Face" Property="Background" Value="#D3DCE5"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".4"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="CategoryChoice" TargetType="CheckBox">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Foreground" Value="#414B56"/>
+        <Setter Property="Margin" Value="4"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Border x:Name="Tile" CornerRadius="8" BorderBrush="#DFE3E7" BorderThickness="1" Background="#FCFDFE" Padding="11,9" MinHeight="40">
+                        <DockPanel>
+                            <Border x:Name="Box" Height="16" Width="16" CornerRadius="5" BorderThickness="1" BorderBrush="#B4BCC5" Background="White"
+                                    VerticalAlignment="Center" Margin="0,0,9,0">
+                                <Path x:Name="Tick" Visibility="Hidden" Data="M1,5 L4,8 10,1.5" Stroke="White" StrokeThickness="1.7"
+                                      HorizontalAlignment="Center" VerticalAlignment="Center" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/>
+                            </Border>
+                            <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Tile" Property="Background" Value="#EDF3F7"/>
+                            <Setter TargetName="Tile" Property="BorderBrush" Value="#ABC0D0"/>
+                            <Setter TargetName="Box" Property="Background" Value="#385A75"/>
+                            <Setter TargetName="Box" Property="BorderBrush" Value="#385A75"/>
+                            <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+                            <Setter Property="Foreground" Value="#254661"/>
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="#718FA5"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Tile" Property="BorderBrush" Value="#2D6594"/></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Tile" Property="Background" Value="#DFE8F0"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="FormCaption" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="#202933"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="FontSize" Value="15"/>
+        <Setter Property="LineHeight" Value="22"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <DrawingBrush x:Key="Pavilion" ViewboxUnits="Absolute" Viewbox="0,0,270,99" Stretch="Uniform">
+        <DrawingBrush.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Geometry="M132.00,99.46 L4.00,62.34"><GeometryDrawing.Pen><Pen Brush="#CAD4DE" Thickness="0.5" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M148.00,95.86 L20.00,58.74"><GeometryDrawing.Pen><Pen Brush="#CAD4DE" Thickness="0.5" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M176.00,89.56 L48.00,52.44"><GeometryDrawing.Pen><Pen Brush="#CAD4DE" Thickness="0.5" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M204.00,83.26 L76.00,46.14"><GeometryDrawing.Pen><Pen Brush="#CAD4DE" Thickness="0.5" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M238.00,75.61 L110.00,38.49"><GeometryDrawing.Pen><Pen Brush="#CAD4DE" Thickness="0.5" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M266.00,69.31 L138.00,32.19"><GeometryDrawing.Pen><Pen Brush="#CAD4DE" Thickness="0.5" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M292.00,63.46 L164.00,26.34"><GeometryDrawing.Pen><Pen Brush="#CAD4DE" Thickness="0.5" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M92.00,99.19 L292.00,54.19"><GeometryDrawing.Pen><Pen Brush="#CAD4DE" Thickness="0.5" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M76.00,94.55 L276.00,49.55"><GeometryDrawing.Pen><Pen Brush="#CAD4DE" Thickness="0.5" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M56.00,88.75 L256.00,43.75"><GeometryDrawing.Pen><Pen Brush="#CAD4DE" Thickness="0.5" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M36.00,82.95 L236.00,37.95"><GeometryDrawing.Pen><Pen Brush="#CAD4DE" Thickness="0.5" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M16.00,77.15 L216.00,32.15"><GeometryDrawing.Pen><Pen Brush="#CAD4DE" Thickness="0.5" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M-4.00,71.35 L196.00,26.35"><GeometryDrawing.Pen><Pen Brush="#CAD4DE" Thickness="0.5" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M114.00,94.00 L114.00,29.00"><GeometryDrawing.Pen><Pen Brush="#C8D1DA" Thickness="0.55" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M59.00,78.05 L59.00,13.05"><GeometryDrawing.Pen><Pen Brush="#C8D1DA" Thickness="0.55" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M75.00,74.45 L75.00,9.45"><GeometryDrawing.Pen><Pen Brush="#C8D1DA" Thickness="0.55" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M234.00,67.00 L234.00,2.00"><GeometryDrawing.Pen><Pen Brush="#C8D1DA" Thickness="0.55" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M179.00,51.05 L179.00,-13.95"><GeometryDrawing.Pen><Pen Brush="#C8D1DA" Thickness="0.55" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M130.00,90.40 L130.00,25.40"><GeometryDrawing.Pen><Pen Brush="#C8D1DA" Thickness="0.55" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M210.00,72.40 L210.00,7.40"><GeometryDrawing.Pen><Pen Brush="#C8D1DA" Thickness="0.55" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M90.00,88.31 L209.00,69.26 L248.00,47.61 L170.00,43.53 L60.00,73.95Z" Brush="#96D6DFE7"></GeometryDrawing>
+                <GeometryDrawing Geometry="M103.00,90.02 L244.00,58.29 L244.00,56.29 L103.00,88.02Z" Brush="#E5EBF1"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M103.00,90.02 L39.00,71.46 L39.00,69.46 L103.00,88.02Z" Brush="#D0D9E0"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M103.00,88.02 L244.00,56.29 L180.00,37.73 L39.00,69.46Z" Brush="#FAFCFF"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M139.00,87.07 L178.00,78.30 L178.00,77.59 L139.00,86.37Z" Brush="#F7F9FB"><GeometryDrawing.Pen><Pen Brush="#98ACBA" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M139.00,87.07 L136.00,86.20 L136.00,85.50 L139.00,86.37Z" Brush="#DFE6ED"><GeometryDrawing.Pen><Pen Brush="#98ACBA" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M139.00,86.37 L178.00,77.59 L175.00,76.73 L136.00,85.50Z" Brush="#FFFFFF"><GeometryDrawing.Pen><Pen Brush="#98ACBA" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M136.00,85.50 L175.00,76.73 L175.00,76.03 L136.00,84.80Z" Brush="#F7F9FB"><GeometryDrawing.Pen><Pen Brush="#98ACBA" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M136.00,85.50 L133.00,84.63 L133.00,83.93 L136.00,84.80Z" Brush="#DFE6ED"><GeometryDrawing.Pen><Pen Brush="#98ACBA" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M136.00,84.80 L175.00,76.03 L172.00,75.16 L133.00,83.93Z" Brush="#FFFFFF"><GeometryDrawing.Pen><Pen Brush="#98ACBA" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M133.00,83.93 L172.00,75.16 L172.00,74.46 L133.00,83.23Z" Brush="#F7F9FB"><GeometryDrawing.Pen><Pen Brush="#98ACBA" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M133.00,83.93 L130.00,83.06 L130.00,82.36 L133.00,83.23Z" Brush="#DFE6ED"><GeometryDrawing.Pen><Pen Brush="#98ACBA" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M133.00,83.23 L172.00,74.46 L169.00,73.59 L130.00,82.36Z" Brush="#FFFFFF"><GeometryDrawing.Pen><Pen Brush="#98ACBA" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M109.00,82.04 L218.00,57.51 L218.00,41.51 L109.00,66.04Z" Brush="#EBF1F6"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M109.00,82.04 L61.00,68.12 L61.00,52.12 L109.00,66.04Z" Brush="#C4D2DE"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M109.00,66.04 L218.00,41.51 L170.00,27.59 L61.00,52.12Z" Brush="#FDFEFF"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M109.00,82.04 L109.00,66.04"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M117.00,80.23 L117.00,64.23"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M125.00,78.44 L125.00,62.44"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M133.00,76.64 L133.00,60.64"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M141.00,74.84 L141.00,58.84"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M149.00,73.04 L149.00,57.04"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M157.00,71.23 L157.00,55.23"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M165.00,69.44 L165.00,53.44"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M173.00,67.64 L173.00,51.64"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M181.00,65.84 L181.00,49.84"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M189.00,64.04 L189.00,48.04"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M197.00,62.23 L197.00,46.23"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M205.00,60.43 L205.00,44.43"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M213.00,58.63 L213.00,42.63"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M109.00,82.04 L109.00,66.04"><GeometryDrawing.Pen><Pen Brush="#74899B" Thickness="0.6" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M102.00,80.01 L102.00,64.01"><GeometryDrawing.Pen><Pen Brush="#74899B" Thickness="0.6" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M95.00,77.98 L95.00,61.98"><GeometryDrawing.Pen><Pen Brush="#74899B" Thickness="0.6" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M88.00,75.95 L88.00,59.95"><GeometryDrawing.Pen><Pen Brush="#74899B" Thickness="0.6" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M81.00,73.92 L81.00,57.92"><GeometryDrawing.Pen><Pen Brush="#74899B" Thickness="0.6" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M74.00,71.89 L74.00,55.89"><GeometryDrawing.Pen><Pen Brush="#74899B" Thickness="0.6" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M67.00,69.86 L67.00,53.86"><GeometryDrawing.Pen><Pen Brush="#74899B" Thickness="0.6" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M109.00,69.04 L218.00,44.51"><GeometryDrawing.Pen><Pen Brush="#A2B5C4" Thickness="0.55" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M109.00,66.04 L218.00,41.51 L218.00,44.51 L109.00,72.04Z" Brush="#40647D97"></GeometryDrawing>
+                <GeometryDrawing Geometry="M178.00,67.54 L199.00,62.81 L199.00,46.81 L178.00,51.54Z" Brush="#FDFEFF"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M178.00,67.54 L158.00,61.74 L158.00,45.74 L178.00,51.54Z" Brush="#D9E3ED"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M178.00,51.54 L199.00,46.81 L179.00,41.01 L158.00,45.74Z" Brush="#FFFFFF"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M107.00,85.06 L108.40,84.74 L108.40,68.74 L107.00,69.06Z" Brush="#8395A1"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M107.00,85.06 L105.50,84.62 L105.50,68.62 L107.00,69.06Z" Brush="#5D7489"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M107.00,69.06 L108.40,68.74 L106.90,68.31 L105.50,68.62Z" Brush="#FFFFFF"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M144.00,76.73 L145.40,76.42 L145.40,60.42 L144.00,60.73Z" Brush="#8395A1"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M144.00,76.73 L142.50,76.30 L142.50,60.30 L144.00,60.73Z" Brush="#5D7489"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M144.00,60.73 L145.40,60.42 L143.90,59.98 L142.50,60.30Z" Brush="#FFFFFF"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M169.00,71.11 L170.40,70.80 L170.40,54.80 L169.00,55.11Z" Brush="#8395A1"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M169.00,71.11 L167.50,70.68 L167.50,54.68 L169.00,55.11Z" Brush="#5D7489"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M169.00,55.11 L170.40,54.80 L168.90,54.36 L167.50,54.68Z" Brush="#FFFFFF"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M229.00,57.61 L230.40,57.29 L230.40,41.29 L229.00,41.61Z" Brush="#8395A1"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M229.00,57.61 L227.50,57.17 L227.50,41.17 L229.00,41.61Z" Brush="#5D7489"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M229.00,41.61 L230.40,41.29 L228.90,40.86 L227.50,41.17Z" Brush="#FFFFFF"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M104.00,70.77 L240.00,40.16 L240.00,37.47 L104.00,68.06Z" Brush="#F9FBFE"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M104.00,70.77 L43.00,53.07 L43.00,50.37 L104.00,68.06Z" Brush="#DFE9EE"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M104.00,68.06 L240.00,37.47 L179.00,19.78 L43.00,50.37Z" Brush="#FFFFFF"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M129.00,58.32 L218.00,38.30 L218.00,24.29 L129.00,44.32Z" Brush="#EBF1F6"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M129.00,58.32 L90.00,47.01 L90.00,33.01 L129.00,44.32Z" Brush="#C4D2DE"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M129.00,44.32 L218.00,24.29 L179.00,12.98 L90.00,33.01Z" Brush="#FDFEFF"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M129.00,58.32 L129.00,44.32"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M137.00,56.52 L137.00,42.52"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M145.00,54.72 L145.00,40.72"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M153.00,52.92 L153.00,38.92"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M161.00,51.12 L161.00,37.12"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M169.00,49.32 L169.00,35.32"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M177.00,47.52 L177.00,33.52"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M185.00,45.72 L185.00,31.72"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M193.00,43.92 L193.00,29.92"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M201.00,42.12 L201.00,28.12"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M209.00,40.32 L209.00,26.32"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M217.00,38.52 L217.00,24.52"><GeometryDrawing.Pen><Pen Brush="#7890A2" Thickness="0.62" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M129.00,58.32 L129.00,44.32"><GeometryDrawing.Pen><Pen Brush="#74899B" Thickness="0.6" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M122.00,56.29 L122.00,42.29"><GeometryDrawing.Pen><Pen Brush="#74899B" Thickness="0.6" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M115.00,54.26 L115.00,40.26"><GeometryDrawing.Pen><Pen Brush="#74899B" Thickness="0.6" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M108.00,52.23 L108.00,38.23"><GeometryDrawing.Pen><Pen Brush="#74899B" Thickness="0.6" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M101.00,50.20 L101.00,36.20"><GeometryDrawing.Pen><Pen Brush="#74899B" Thickness="0.6" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M94.00,48.17 L94.00,34.17"><GeometryDrawing.Pen><Pen Brush="#74899B" Thickness="0.6" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M129.00,47.32 L218.00,27.29"><GeometryDrawing.Pen><Pen Brush="#A2B5C4" Thickness="0.55" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M129.00,44.32 L218.00,24.29 L218.00,27.29 L129.00,50.32Z" Brush="#40647D97"></GeometryDrawing>
+                <GeometryDrawing Geometry="M114.00,63.24 L138.00,57.84 L138.00,43.84 L114.00,49.24Z" Brush="#FAFBFC"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M114.00,63.24 L64.00,48.74 L64.00,34.74 L114.00,49.24Z" Brush="#DDE7ED"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M114.00,49.24 L138.00,43.84 L88.00,29.34 L64.00,34.74Z" Brush="#FFFFFF"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M116.00,62.49 L116.00,48.79"><GeometryDrawing.Pen><Pen Brush="#92A5B5" Thickness="0.65" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M119.00,61.81 L119.00,48.11"><GeometryDrawing.Pen><Pen Brush="#92A5B5" Thickness="0.65" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M122.00,61.14 L122.00,47.44"><GeometryDrawing.Pen><Pen Brush="#92A5B5" Thickness="0.65" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M125.00,60.47 L125.00,46.77"><GeometryDrawing.Pen><Pen Brush="#92A5B5" Thickness="0.65" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M128.00,59.79 L128.00,46.09"><GeometryDrawing.Pen><Pen Brush="#92A5B5" Thickness="0.65" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M131.00,59.12 L131.00,45.42"><GeometryDrawing.Pen><Pen Brush="#92A5B5" Thickness="0.65" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M134.00,58.44 L134.00,44.74"><GeometryDrawing.Pen><Pen Brush="#92A5B5" Thickness="0.65" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M137.00,57.77 L137.00,44.06"><GeometryDrawing.Pen><Pen Brush="#92A5B5" Thickness="0.65" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M113.00,50.50 L229.00,24.39 L229.00,21.99 L113.00,48.10Z" Brush="#F8FAFB"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M113.00,50.50 L59.00,34.84 L59.00,32.44 L113.00,48.10Z" Brush="#D4DFE6"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M113.00,48.10 L229.00,21.99 L175.00,6.34 L59.00,32.44Z" Brush="#FFFFFF"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M113.00,46.04 L221.00,21.73 L175.00,8.40 L67.00,32.70 L113.00,46.04Z" Brush="#F2F5F8"><GeometryDrawing.Pen><Pen Brush="#ABBECC" Thickness="0.65" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M153.00,28.28 L183.00,21.53 L183.00,17.53 L153.00,24.28Z" Brush="#EDF2F6"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M153.00,28.28 L133.00,22.48 L133.00,18.48 L153.00,24.28Z" Brush="#CAD6DF"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M153.00,24.28 L183.00,17.53 L163.00,11.73 L133.00,18.48Z" Brush="#FDFEFF"><GeometryDrawing.Pen><Pen Brush="#627B90" Thickness="0.8" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M117.00,47.20 L117.00,37.30"><GeometryDrawing.Pen><Pen Brush="#B5C8D5" Thickness="0.55" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M140.00,42.02 L140.00,32.12"><GeometryDrawing.Pen><Pen Brush="#B5C8D5" Thickness="0.55" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M229.00,21.99 L229.00,12.09"><GeometryDrawing.Pen><Pen Brush="#B5C8D5" Thickness="0.55" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M71.00,57.54 L254.00,16.37"><GeometryDrawing.Pen><Pen Brush="#B2C8D5" Thickness="0.5" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M129.00,89.84 L245.00,63.73"><GeometryDrawing.Pen><Pen Brush="#768FA3" Thickness="0.55" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M136.00,91.87 L121.00,87.52"><GeometryDrawing.Pen><Pen Brush="#768FA3" Thickness="0.55" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M127.00,88.77 L131.00,90.90"><GeometryDrawing.Pen><Pen Brush="#607A90" Thickness="1" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M252.00,65.77 L237.00,61.41"><GeometryDrawing.Pen><Pen Brush="#768FA3" Thickness="0.55" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+                <GeometryDrawing Geometry="M243.00,62.67 L247.00,64.80"><GeometryDrawing.Pen><Pen Brush="#607A90" Thickness="1" LineJoin="Round"/></GeometryDrawing.Pen></GeometryDrawing>
+            </DrawingGroup>
+        </DrawingBrush.Drawing>
+    </DrawingBrush>
 </ResourceDictionary>

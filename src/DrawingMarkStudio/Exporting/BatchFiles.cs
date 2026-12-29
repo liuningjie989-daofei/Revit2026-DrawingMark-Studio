@@ -33,9 +33,15 @@ public static class BatchFiles
             ? "_" + name : name;
     }
 
+    private static string CsvCell(string value)
+    {
+        if (Regex.IsMatch(value, @"^\s*[=+@-]")) value = "'" + value;
+        return "\"" + value.Replace("\"", "\"\"") + "\"";
+    }
+
     public static BatchResult Write(string parent, IReadOnlyList<ProjectSheet> sheets, SheetNaming naming,
         IReadOnlyDictionary<OutputFormat, string?> formats, Func<ExportJob, bool> export,
-        Func<ExportJob, int, int, bool> before)
+        Func<ExportJob, int, int, bool> before, bool checkedOnly = false, IReadOnlyList<string>? exceptions = null)
     {
         if (!Directory.Exists(parent)) throw new DirectoryNotFoundException("请选择已有的输出文件夹。");
         if (sheets.Count == 0 || formats.Count == 0) throw new ArgumentException("请选择图纸及导出格式。");
@@ -56,7 +62,14 @@ public static class BatchFiles
             }
         }
         foreach (var dir in jobs.Select(j => j.Folder).Distinct()) Directory.CreateDirectory(dir);
+        var marker = Path.Combine(root, "INCOMPLETE.txt");
+        File.WriteAllText(marker, "导出未全部完成，请先复核导出记录。");
+        using var manifest = new StreamWriter(Path.Combine(root, "Transmittal.csv"), false, new UTF8Encoding(true)) { AutoFlush = true };
+        manifest.WriteLine("Sheet Number,Sheet Name,Revision,Scale,Format,Relative File,Setup,Review");
+        var review = checkedOnly ? (exceptions?.Count > 0 ? "MIDP matched - QA exceptions" : "MIDP matched - sheet QA passed") : "Manual - unchecked";
         using var log = new StreamWriter(Path.Combine(root, "导出记录.txt"), false, new UTF8Encoding(true)) { AutoFlush = true };
+        log.WriteLine(review);
+        if (exceptions != null) foreach (var issue in exceptions) log.WriteLine(issue);
         int success = 0, failed = 0;
         bool stopped = false;
         foreach (var job in jobs)
@@ -74,10 +87,17 @@ public static class BatchFiles
             }
             catch (OperationCanceledException) { status = "取消"; stopped = true; }
             catch (Exception ex) { failed++; status = "失败 · " + ex.Message; }
+            if (status == "成功")
+            {
+                var row = new[] { job.Sheet.Number, job.Sheet.Title, job.Sheet.Revision, job.Sheet.Scale,
+                    job.Format.ToString(), Path.GetRelativePath(root, job.PathName), job.Setup ?? "Default", review };
+                manifest.WriteLine(string.Join(",", row.Select(CsvCell)));
+            }
             log.WriteLine($"{job.Format}\t{job.Sheet.Number}\t{Path.GetFileName(job.PathName)}\t{job.Setup ?? "默认设置"}\t{status}");
             if (stopped) break;
         }
         log.WriteLine($"计划 {jobs.Count}，成功 {success}，失败 {failed}，取消或未执行 {jobs.Count - success - failed}");
+        if (success == jobs.Count) File.Delete(marker);
         return new BatchResult(root, jobs.Count, success, failed, stopped);
     }
 }

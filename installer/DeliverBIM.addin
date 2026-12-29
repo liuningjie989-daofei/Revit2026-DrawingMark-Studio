@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <RevitAddIns>
   <AddIn Type="Application">
-    <Name>DeliverBIM</Name>
-    <Assembly>DrawingMarkStudio\DrawingMarkStudio.dll</Assembly>
-    <AddInId>9E74C2A1-6B42-4A93-8F1D-3C85A0E24601</AddInId>
+    <Name>DeliverBIM V5.0.0</Name>
+    <Assembly>DeliverBIM.Team\DeliverBIM.Team.dll</Assembly>
+    <AddInId>8951D6CC-AB72-422A-BED8-49C6D56A117B</AddInId>
     <FullClassName>DrawingMarkStudio.App</FullClassName>
     <VendorId>DeliverBIM</VendorId>
     <VendorDescription>DeliverBIM - Revit 2026 BIM Delivery &amp; Modeling Toolkit</VendorDescription>

@@ -8,6 +8,17 @@ static void Check(bool ok, string scenario)
     Console.WriteLine("PASS " + scenario);
 }
 
+Check(CreationTable.Parse("Sheet Number,Sheet Name\nA1,\"Lobby, East\"")[1][1] == "Lobby, East", "quoted CSV");
+Check(CreationTable.Parse("图号\t图名\nA1\t\"Lobby\nEast\"")[1][1] == "Lobby\nEast", "multiline TSV");
+var demoRows = new List<DataRow> {
+    new(1, new() {{1,"Sheet Number"},{2,"Sheet Name"},{3,"Information Container"},{4,"Level"},{5,"Owner"}}),
+    new(2, new() {{1,"A1"},{2,"Plan, \"East\""},{3,"A"},{4,"01"},{5,"Team"}}),
+    new(3, new() {{1,"A2"},{2,"Plan"},{3,"B"}})
+};
+var created = CreationTable.Parse(CreationTable.FromMapping(Mapping.Detect(demoRows), demoRows, "A"));
+Check(created.Count == 2 && created[1].SequenceEqual(new[]{"A1","Plan, \"East\"","01"}), "only mapped model and creation fields");
+Check(DrawingMarkStudio.Coordination.CoordinationIds.Parse("<td>2026</td><td>Element ID:</td><td>12345</td> 55555").SequenceEqual(new long[]{12345}), "ignore report dates and unrelated numbers");
+Check(DrawingMarkStudio.Coordination.CoordinationIds.Parse("1000,1000\n12345678901").Count == 2, "long IDs and duplicates");
 var file = Path.GetTempFileName();
 try
 {
@@ -90,6 +101,13 @@ try
     var pdf = new Dictionary<OutputFormat, string?> { [OutputFormat.PDF] = null };
     var missing = BatchFiles.Write(parent.FullName, [p], SheetNaming.Number, pdf, _ => true, (_, _, _) => true);
     Check(missing.Total == 1 && missing.Failed == 1, "missing file after reported success");
+    static string[] Manifest(BatchResult result) => File.ReadAllLines(Path.Combine(result.Directory, "Transmittal.csv"));
+    static bool Unfinished(BatchResult result) => File.Exists(Path.Combine(result.Directory, "INCOMPLETE.txt"));
+    Check(!Unfinished(result) && Manifest(result).Length == 5, "complete manifest");
+    Check(Unfinished(again) && Manifest(again).Length == 3 && !Manifest(again).Any(x => x.Contains("DWG")), "no failed jobs on manifest");
+    Check(Unfinished(stopped) && Manifest(stopped).Length == 2 && Unfinished(missing) && Manifest(missing).Length == 1, "canceled and empty exports");
+    var review = BatchFiles.Write(parent.FullName, [p with {Title="=1+1"}], SheetNaming.Number, pdf, Simulate, (_,_,_)=>true, true, ["exception"]);
+    Check(Manifest(review)[1].Contains("'=1+1") && Manifest(review)[1].Contains("QA exceptions"), "literal title and review status");
     var conflict = false;
     try
     {

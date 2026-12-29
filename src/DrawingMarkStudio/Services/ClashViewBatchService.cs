@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Autodesk.Revit.DB;
 using Autodesk.Revit.UI;
 using DrawingMarkStudio.Models;
@@ -9,21 +8,9 @@ public sealed class ClashViewBatchService
 {
     private const double MmToFt = 1.0 / 304.8;
 
-    public static List<long> ExtractUniqueIds(string rawText)
-    {
-        if (string.IsNullOrWhiteSpace(rawText)) return new List<long>();
-        var set = new HashSet<long>();
-        var list = new List<long>();
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Document, HashSet<string>> Owned = new();
 
-        // 兼容 Navisworks HTML 报告里的 Element ID: 123456 以及纯文本/Excel 粘贴的数字 ID
-        var matches = Regex.Matches(rawText, @"\b\d{4,10}\b");
-        foreach (Match m in matches)
-        {
-            if (long.TryParse(m.Value, out var id) && id > 0 && set.Add(id))
-                list.Add(id);
-        }
-        return list;
-    }
+    public static List<long> ExtractUniqueIds(string rawText) => Coordination.CoordinationIds.Parse(rawText);
 
     public static List<SheetOption> Get3DViewTemplates(Document doc)
     {
@@ -71,6 +58,7 @@ public sealed class ClashViewBatchService
         using var tx = new Transaction(doc, "DeliverBIM - 碰撞 ID 批量生成 3D 剖切视图");
         tx.Start();
 
+        var createdIds = new List<string>();
         int idx = 1;
         foreach (var rawId in ids)
         {
@@ -78,7 +66,7 @@ public sealed class ClashViewBatchService
             if (bb == null)
             {
                 skipped++;
-                logs.Add($"  [跳过] ID:{rawId} 在本模型及已加载链接中未找到有效几何。");
+                logs.Add($"  [跳过] ID:{rawId} 在当前项目与链接中没有唯一有效几何。");
                 continue;
             }
 
@@ -91,6 +79,8 @@ public sealed class ClashViewBatchService
 
             try
             {
+                using var row = new SubTransaction(doc);
+                row.Start();
                 var v3d = View3D.CreateIsometric(doc, vft.Id);
                 v3d.Name = viewName;
                 existingNames.Add(viewName);
@@ -113,6 +103,9 @@ public sealed class ClashViewBatchService
                 if (options.ViewTemplateId != ElementId.InvalidElementId)
                     v3d.ViewTemplateId = options.ViewTemplateId;
 
+                var uid = v3d.UniqueId;
+                if (row.Commit() != TransactionStatus.Committed) throw new InvalidOperationException("视图未提交");
+                createdIds.Add(uid);
                 created++;
                 idx++;
                 logs.Add($"  [已生成] {viewName} (ID:{rawId})");
@@ -124,7 +117,9 @@ public sealed class ClashViewBatchService
             }
         }
 
-        tx.Commit();
+        if (tx.Commit() != TransactionStatus.Committed)
+            return new ExecutionResult { Success = false, Summary = "视图事务未提交。" };
+        Owned.GetOrCreateValue(doc).UnionWith(createdIds);
         return new ExecutionResult
         {
             Success = created > 0,
@@ -137,58 +132,63 @@ public sealed class ClashViewBatchService
     {
         var doc = uiDoc.Document;
         var p = string.IsNullOrWhiteSpace(prefix) ? "Clash_" : prefix.Trim();
+        var placed = new FilteredElementCollector(doc).OfClass(typeof(Viewport)).Cast<Viewport>()
+            .Select(v => v.ViewId).ToHashSet();
+        var owned = Owned.GetOrCreateValue(doc);
         var targets = new FilteredElementCollector(doc)
             .OfClass(typeof(View3D))
             .Cast<View3D>()
-            .Where(v => !v.IsTemplate && v.Name.StartsWith(p, StringComparison.OrdinalIgnoreCase) && v.Id != doc.ActiveView?.Id)
+            .Where(v => owned.Contains(v.UniqueId) && !placed.Contains(v.Id) && !v.IsTemplate && v.Name.StartsWith(p, StringComparison.OrdinalIgnoreCase) && v.Id != doc.ActiveView?.Id)
             .ToList();
 
         if (targets.Count == 0)
             return new ExecutionResult { Success = true, Summary = $"未找到以 \"{p}\" 开头的待清理 3D 视图。", Logs = new() { "无匹配视图。" } };
 
+        var names = targets.Select(v => v.Name).ToList();
+        var confirm = new TaskDialog("清理本次碰撞视图")
+        {
+            MainInstruction = $"确认删除本次会话创建且尚未上图的 {names.Count} 个视图？",
+            MainContent = string.Join("\n", names.Take(12)),
+            ExpandedContent = string.Join("\n", names),
+            CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No,
+            DefaultButton = TaskDialogResult.No
+        };
+        if (confirm.Show() != TaskDialogResult.Yes) return new ExecutionResult { Summary = "已取消清理。" };
         using var tx = new Transaction(doc, "DeliverBIM - 一键清理碰撞 3D 视图");
         tx.Start();
         var ids = targets.Select(v => v.Id).ToList();
         doc.Delete(ids);
-        tx.Commit();
+        if (tx.Commit() != TransactionStatus.Committed)
+            return new ExecutionResult { Success = false, Summary = "视图清理未提交。" };
 
         return new ExecutionResult
         {
             Success = true,
             Summary = $"已一键清理 {ids.Count} 个前缀为 \"{p}\" 的碰撞 3D 视图。",
-            Logs = targets.Select(v => $"  [已删除] {v.Name}").ToList()
+            Logs = names.Select(name => $"  [已删除] {name}").ToList()
         };
     }
 
     private static BoundingBoxXYZ? FindElementBoundingBox(Document doc, long rawId)
     {
-        var el = doc.GetElement(new ElementId(rawId));
-        if (el != null)
+        var id = new ElementId(rawId);
+        var found = doc.GetElement(id)?.get_BoundingBox(null);
+        foreach (var link in new FilteredElementCollector(doc).OfClass(typeof(RevitLinkInstance)).Cast<RevitLinkInstance>())
         {
-            var bb = el.get_BoundingBox(null);
-            if (bb != null) return bb;
-        }
-
-        // 同时兼容链接模型中的碰撞构件
-        var links = new FilteredElementCollector(doc)
-            .OfClass(typeof(RevitLinkInstance))
-            .Cast<RevitLinkInstance>();
-        foreach (var li in links)
-        {
-            var ldoc = li.GetLinkDocument();
-            if (ldoc == null) continue;
-            var lel = ldoc.GetElement(new ElementId(rawId));
-            var lbb = lel?.get_BoundingBox(null);
-            if (lbb == null) continue;
-            var tr = li.GetTotalTransform();
-            var p1 = tr.OfPoint(lbb.Min);
-            var p2 = tr.OfPoint(lbb.Max);
-            return new BoundingBoxXYZ
+            var box = link.GetLinkDocument()?.GetElement(id)?.get_BoundingBox(null);
+            if (box == null) continue;
+            if (found != null) return null; // One ID, multiple possible locations.
+            var tr = link.GetTotalTransform().Multiply(box.Transform);
+            var points = (from x in new[] { box.Min.X, box.Max.X }
+                          from y in new[] { box.Min.Y, box.Max.Y }
+                          from z in new[] { box.Min.Z, box.Max.Z }
+                          select tr.OfPoint(new XYZ(x, y, z))).ToList();
+            found = new BoundingBoxXYZ
             {
-                Min = new XYZ(Math.Min(p1.X, p2.X), Math.Min(p1.Y, p2.Y), Math.Min(p1.Z, p2.Z)),
-                Max = new XYZ(Math.Max(p1.X, p2.X), Math.Max(p1.Y, p2.Y), Math.Max(p1.Z, p2.Z))
+                Min = new XYZ(points.Min(p => p.X), points.Min(p => p.Y), points.Min(p => p.Z)),
+                Max = new XYZ(points.Max(p => p.X), points.Max(p => p.Y), points.Max(p => p.Z))
             };
         }
-        return null;
+        return found;
     }
 }

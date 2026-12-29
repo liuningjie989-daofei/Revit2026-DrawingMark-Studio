@@ -11,11 +11,19 @@ public sealed class StudioExternalEventHandler : IExternalEventHandler
     private Action<UIApplication>? _pendingAction;
     private readonly object _sync = new();
 
-    public void SetAction(Action<UIApplication> action)
+    public bool TryRaise(ExternalEvent channel, Action<UIApplication> action)
     {
         lock (_sync)
         {
+            if (_pendingAction != null) return false;
             _pendingAction = action;
+            try
+            {
+                if (channel.Raise() == ExternalEventRequest.Accepted) return true;
+            }
+            catch (Exception) { /* Revit may already be closing. */ }
+            _pendingAction = null;
+            return false;
         }
     }
 

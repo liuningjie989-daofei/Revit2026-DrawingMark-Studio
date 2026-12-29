@@ -2,99 +2,76 @@ using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
+using DrawingMarkStudio.UI;
+using static DrawingMarkStudio.UI.StudioText;
 
 namespace DrawingMarkStudio.Services;
 
-public sealed class AiPlanResult
+internal sealed class AiAssistantService
 {
-    public bool Success { get; set; }
-    public string ActionKey { get; set; } = string.Empty;
-    public string Explanation { get; set; } = string.Empty;
-    public string RawReply { get; set; } = string.Empty;
-}
+    private static readonly HttpClient Client = new(new HttpClientHandler { AllowAutoRedirect = false })
+        { Timeout = TimeSpan.FromSeconds(35), MaxResponseContentBufferSize = 1024 * 1024 };
+    private readonly HttpClient _http;
+    private readonly Queue<(string Question, string Answer)> _history = new();
+    public AiAssistantService(HttpClient? http = null) => _http = http ?? Client;
+    public int HistoryCount => _history.Count;
+    public void Clear() => _history.Clear();
 
-public sealed class AiAssistantService
-{
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(25) };
-
-    public async Task<AiPlanResult> InterpretAsync(string baseUrl, string apiKey, string model, string userPrompt)
+    internal static Uri? Endpoint(string url)
     {
-        if (string.IsNullOrWhiteSpace(apiKey))
-            return new AiPlanResult { Success = false, Explanation = "请先在右上角「AI 设置」中填入 API Key（默认支持 DeepSeek，兼容千问/Claude/Gemini）。" };
+        if (!Uri.TryCreate(url.Trim(),UriKind.Absolute,out var uri) || uri.Scheme != "https"
+            || uri.UserInfo != "" || uri.Query != "" || uri.Fragment != "") return null;
+        var path = uri.AbsoluteUri.TrimEnd('/');
+        return new Uri(path.EndsWith("/chat/completions",StringComparison.OrdinalIgnoreCase)
+            ? path : path + "/chat/completions");
+    }
 
-        var endpoint = baseUrl.TrimEnd('/') + "/chat/completions";
-        var systemPrompt = """
-你是 DeliverBIM (Revit 2026 插件) 的指令路由助手。
-请根据用户的一句话意图，从以下可用 action 中选择最匹配的一个，并仅返回严格 JSON（不要 markdown 代码块）：
-{"action":"<action_key>","reason":"<一句简短中文说明>"}
-
-可用 action_key 列表：
-- create_param (批量创建项目参数)
-- modify_param (批量修改参数)
-- rename_fam (批量重命名族/类型)
-- rename_view (批量重命名视图/图纸)
-- view_sync (视图过滤器与链接显隐刷)
-- link_hide (链接模型按类型精准隐藏/恢复)
-- clash_3d (碰撞 ID 批量生成 3D 剖切视图)
-- id_locator (打开 ID 定位浮窗)
-- void_cut (族空心剪切)
-- mep_open (机电穿墙/板自动开洞)
-- cloud_family (打开云族库/载入下载的族)
-- point_mark (放置与编号)
-- survey_coord (共享坐标回写)
-- tag_avoid (标记引线避让)
-- spot_quick (构件共享坐标快标)
-- pipe_elev (管道两端/中点快速标高)
-- quick_dim (管道/设备与轴网快速尺寸定位)
-- vp_align (视口与图例对齐)
-- midp (MIDP 建图与视图)
-- publish (按 MIDP 批量发图)
-- qa (发图前只读体检)
-- pipeline (一键发图流水线)
-""";
-
-        var payload = new
+    public async Task<StudioPlan> Ask(Uri endpoint, string key, string model, string input, CancellationToken cancel)
+    {
+        var system = """
+You are DeliverBIM, a bilingual Revit assistant. Use the user's language. Reply with ONLY one JSON object.
+Prefer an available action when asked to run a supported tool. You cannot run tools yourself or claim success.
+{"action":"key","query":"literal filter or exact schedule name","answer":""}
+For explanations, clarifying questions, text or table work use {"action":"answer","answer":"plain text"}.
+Explain unsupported tasks honestly. No web access, live model context or ability to run scripts.
+Never request secrets. Use only the following actions. All changes and exports require human review.
+sheets: search sheet title or number, empty query for all
+selection: count selected elements by category
+schedules: list schedules by keyword
+read_schedule: show body of one schedule by exact name
+""" + "\n" + string.Join("\n",StudioTools.Actions.Select(t=>t.Key+" "+t.En+" "+t.Zh));
+        var messages = new List<object> { new { role="system",content=system } };
+        foreach(var pair in _history)
         {
-            model = string.IsNullOrWhiteSpace(model) ? "deepseek-chat" : model.Trim(),
-            temperature = 0.1,
-            messages = new[]
-            {
-                new { role = "system", content = systemPrompt },
-                new { role = "user", content = userPrompt }
-            }
-        };
-
+            messages.Add(new { role="user", content=pair.Question });
+            messages.Add(new { role="assistant", content=pair.Answer });
+        }
+        messages.Add(new { role="user", content=input });
         try
         {
-            using var req = new HttpRequestMessage(HttpMethod.Post, endpoint);
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", apiKey.Trim());
-            req.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
-
-            using var resp = await Http.SendAsync(req);
-            var body = await resp.Content.ReadAsStringAsync();
-            if (!resp.IsSuccessStatusCode)
-                return new AiPlanResult { Success = false, Explanation = $"AI 接口返回错误 ({(int)resp.StatusCode})：{body}" };
-
-            using var doc = JsonDocument.Parse(body);
-            var content = doc.RootElement
-                .GetProperty("choices")[0]
-                .GetProperty("message")
-                .GetProperty("content")
-                .GetString() ?? string.Empty;
-
-            var cleaned = content.Trim().Trim('`');
-            if (cleaned.StartsWith("json", StringComparison.OrdinalIgnoreCase))
-                cleaned = cleaned[4..].Trim();
-
-            using var parsed = JsonDocument.Parse(cleaned);
-            var action = parsed.RootElement.TryGetProperty("action", out var a) ? a.GetString() ?? "" : "";
-            var reason = parsed.RootElement.TryGetProperty("reason", out var r) ? r.GetString() ?? "" : content;
-
-            return new AiPlanResult { Success = true, ActionKey = action, Explanation = reason, RawReply = content };
+            using var request = new HttpRequestMessage(HttpMethod.Post,endpoint);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer",key.Trim());
+            request.Content = new StringContent(JsonSerializer.Serialize(new {model=model.Trim(),messages}),Encoding.UTF8,"application/json");
+            using var response = await _http.SendAsync(request,cancel);
+            if (!response.IsSuccessStatusCode) return new(Pick("接口请求失败，请检查地址、模型和密钥。","Check endpoint, model and key.") + $" HTTP {(int)response.StatusCode}");
+            using var result = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancel));
+            var raw = result.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString()!.Trim().Trim((char)96);
+            if (raw.StartsWith("json",StringComparison.OrdinalIgnoreCase)) raw=raw[4..].Trim();
+            using var json = JsonDocument.Parse(raw);
+            string Field(string name) => json.RootElement.TryGetProperty(name,out var value) ? value.GetString()?.Trim() ?? "" : "";
+            var action = Field("action");
+            var plan = action=="answer" && Field("answer").Length>0 ? new StudioPlan(Field("answer"))
+                : StudioPlan.Action(action, Field("query"));
+            cancel.ThrowIfCancellationRequested();
+            if (raw.Length <= 6000 && (action=="answer" || plan.Key!=""))
+            {
+                _history.Enqueue((input,raw));
+                if (_history.Count>3) _history.Dequeue();
+            }
+            return plan;
         }
-        catch (Exception ex)
-        {
-            return new AiPlanResult { Success = false, Explanation = $"AI 请求异常：{ex.Message}" };
-        }
+        catch (OperationCanceledException) { return new(Pick("请求已取消或超时。","Cancelled or timed out.")); }
+        catch (HttpRequestException) { return new(Pick("连接失败，请检查网络和接口地址。","Could not reach the endpoint.")); }
+        catch (Exception) { return new(Pick("接口返回格式不兼容，未执行。","Invalid API response. Nothing executed.")); }
     }
 }

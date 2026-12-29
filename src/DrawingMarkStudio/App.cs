@@ -36,44 +36,52 @@ public sealed class App : IExternalApplication
             DockPaneInstance.BindExternalEvent(DockHandler, DockExternalEvent);
             application.RegisterDockablePane(UI.DeliverBimDockPane.PaneId, "DeliverBIM 工作台", DockPaneInstance);
         }
-        catch { /* Already registered */ }
+        catch (Exception ex)
+        {
+            TaskDialog.Show("DeliverBIM", "工作台初始化失败，请检查插件加载情况。\n" + ex.Message);
+            return Result.Failed;
+        }
 
         var asmPath = Assembly.GetExecutingAssembly().Location;
-        var generalPanel = application.CreateRibbonPanel(TabName, "通用工具");
-        var modelPanel = application.CreateRibbonPanel(TabName, "模型工具");
-        var draftingPanel = application.CreateRibbonPanel(TabName, "出图");
-        var deliveryPanel = application.CreateRibbonPanel(TabName, "项目交付");
+        var generalPanel = application.CreateRibbonPanel(TabName, "创建 · Create");
+        var modelPanel = generalPanel;
+        var coordPanel = application.CreateRibbonPanel(TabName, "协调 · Coordinate");
+        var draftingPanel = generalPanel;
+        var deliveryPanel = application.CreateRibbonPanel(TabName, "交付 · Deliver");
+
+        AddButton(generalPanel, "DeliverBIM_Chat", "AI\n对话", asmPath, "DrawingMarkStudio.Commands.AssistantCommand",
+            "独立对话、项目只读查询与工具调用。", "ai");
 
         // 1. 通用工具
         AddButton(generalPanel, "DeliverBIM_DockPane", "侧边\n工作台",
             asmPath, "DrawingMarkStudio.Commands.ToggleDockPaneCommand",
-            "显示或隐藏 Revit 原生可停靠侧边工作台（支持左右停靠与副屏悬浮）。", "cube");
+            "显示或隐藏 Revit 原生可停靠侧边工作台（支持左右停靠与副屏悬浮）。", "studio");
 
         AddButton(generalPanel, "DeliverBIM_GeneralParam", "参数与族\n批量工具",
             asmPath, "DrawingMarkStudio.Commands.GeneralParamCommand",
-            "一键批量创建项目参数、批量修改参数、批量重命名族与类型。", "list");
+            "一键批量创建项目参数、批量修改参数、批量重命名族与类型。", "parameters");
 
-        AddButton(generalPanel, "DeliverBIM_IdLocator", "ID 定位\n浮窗",
+        AddButton(coordPanel, "DeliverBIM_IdLocator", "ID 定位\n浮窗",
             asmPath, "DrawingMarkStudio.Commands.IdLocatorCommand",
-            "弹出独立轻便浮窗：读取选中构件 ID，或粘贴 Navisworks/Excel ID 清单逐个定位排查。", "search");
+            "弹出独立轻便浮窗：读取选中构件 ID，或粘贴 Navisworks/Excel ID 清单逐个定位排查。", "id");
 
         // 2. 模型工具
         AddButton(modelPanel, "DeliverBIM_VoidCut", "族空心\n剪切",
             asmPath, "DrawingMarkStudio.Commands.FamilyVoidCutCommand",
-            "项目内直接对结构/常规模型族进行规则面洞口、参考面切齐或自绘异形空心剪切。", "cut");
+            "项目内直接对结构/常规模型族进行规则面洞口、参考面切齐或自绘异形空心剪切。", "void");
 
         // 3. 出图 (POINT MARK 专包)
         AddButton(draftingPanel, "DeliverBIM_PointMark", "放置与\n编号",
             asmPath, "DrawingMarkStudio.Commands.PointMarkCommand",
-            "对管件、指定类别或自由框选的任意构件放置详图点位并按轴网自动编号。", "cube");
+            "对管件、指定类别或自由框选的任意构件放置详图点位并按轴网自动编号。", "points");
 
         AddButton(draftingPanel, "DeliverBIM_SurveyCoord", "共享坐标\n回写",
             asmPath, "DrawingMarkStudio.Commands.SurveyCoordCommand",
-            "读取 Survey Point 共享坐标并批量写入 POINT E / POINT N。", "crosshair");
+            "读取 Survey Point 共享坐标并批量写入 POINT E / POINT N。", "survey");
 
         AddButton(draftingPanel, "DeliverBIM_TagAvoid", "标记引线\n避让",
             asmPath, "DrawingMarkStudio.Commands.TagAvoidanceCommand",
-            "自动排布点位标记，45°/90° 无碰撞、零锐角避让文字与管线。", "leader");
+            "自动排布点位标记，尝试按 45°/90° 避让文字与管线，请复核。", "leader");
 
         AddButton(draftingPanel, "DeliverBIM_SpotQuick", "构件坐标\n快标",
             asmPath, "DrawingMarkStudio.Commands.SpotQuickCommand",
@@ -82,8 +90,13 @@ public sealed class App : IExternalApplication
         // 4. 项目交付
         AddButton(deliveryPanel, "DeliverBIM_Midp", "MIDP 建图\n与视图",
             asmPath, "DrawingMarkStudio.Commands.MidpDeliveryCommand",
-            "粘贴或导入 MIDP 表格，一键批量生成视图、图框并回填图纸元数据。", "sheet");
+            "粘贴或导入 MIDP 表格，一键批量生成视图、图框并回填图纸元数据。", "midp");
 
+        AddButton(coordPanel, "Clash", "碰撞\n剖切", asmPath, "DrawingMarkStudio.Commands.ClashCommand", "按构件 ID 生成定位视图。", "clash");
+        AddButton(coordPanel, "Links", "链接\n显隐", asmPath, "DrawingMarkStudio.Commands.LinkVisibilityCommand", "按类型控制链接显示。", "link");
+        AddButton(deliveryPanel, "Audit", "MIDP\n核对", asmPath, "DrawingMarkStudio.Commands.MidpCommand", "选择 XLSX，核对当前模型图纸，仅传递一致项到导出。", "verify");
+        AddButton(deliveryPanel, "Qa", "项目\n体检", asmPath, "DrawingMarkStudio.Commands.TeamQaCommand", "扫描图纸必填项、视口、CAD 和链接。", "qa");
+        AddButton(deliveryPanel, "Export", "PDF / DWG\n自由选图", asmPath, "DrawingMarkStudio.Commands.BatchExportCommand", "不经 MIDP 筛选，手动选图并生成批次清单。", "publish");
         return Result.Succeeded;
     }
 
@@ -97,7 +110,31 @@ public sealed class App : IExternalApplication
 
     private static void AddButton(RibbonPanel panel, string name, string text, string asmPath, string className, string tooltip, string iconKind)
     {
-        var data = new PushButtonData(name, text, asmPath, className)
+        if (UI.StudioUi.English)
+        {
+            text = iconKind switch
+            {
+                "ai" => "AI chat",
+                "studio" => "Workspace",
+                "parameters" => "Parameters",
+                "id" => "Locate ID",
+                "void" => "Void cut",
+                "points" => "Number points",
+                "survey" => "Coordinates",
+                "leader" => "Tag leaders",
+                "spot" => "Spot location",
+                "midp" => "MIDP sheets",
+                "clash" => "Clash views",
+                "link" => "Link visibility",
+                "verify" => "Review MIDP",
+                "qa" => "Project QA",
+                "publish" => "Batch export",
+                _ => text
+            };
+            tooltip = text + " · DeliverBIM";
+        }
+        // Stable internal IDs preserve existing Revit shortcut bindings.
+        var data = new PushButtonData("V1_" + name, text, asmPath, className)
         {
             ToolTip = tooltip,
             LargeImage = RenderVectorIcon(32, iconKind),
@@ -108,85 +145,22 @@ public sealed class App : IExternalApplication
 
     private static ImageSource RenderVectorIcon(int size, string kind)
     {
-        var dv = new DrawingVisual();
-        using (var dc = dv.RenderOpen())
+        var drawing = new DrawingVisual();
+        using (var dc = drawing.RenderOpen())
         {
-            double s = size;
-            var tileBrush = new SolidColorBrush(Color.FromRgb(255, 255, 255));
-            tileBrush.Freeze();
-            var borderPen = new Pen(new SolidColorBrush(Color.FromRgb(212, 212, 216)), Math.Max(1.0, s * 0.04));
-            borderPen.Freeze();
-            var whitePen = new Pen(new SolidColorBrush(Color.FromRgb(24, 24, 27)), Math.Max(1.25, s * 0.065))
-            {
-                LineJoin = PenLineJoin.Round,
-                StartLineCap = PenLineCap.Round,
-                EndLineCap = PenLineCap.Round
-            };
-            whitePen.Freeze();
-
-            var r = s * 0.24;
-            dc.DrawRoundedRectangle(tileBrush, borderPen, new Rect(s * 0.06, s * 0.06, s * 0.88, s * 0.88), r, r);
-
-            if (kind == "search")
-            {
-                dc.DrawEllipse(null, whitePen, new Point(s * 0.44, s * 0.44), s * 0.19, s * 0.19);
-                dc.DrawLine(whitePen, new Point(s * 0.58, s * 0.58), new Point(s * 0.77, s * 0.77));
-            }
-            else if (kind == "crosshair" || kind == "spot")
-            {
-                var c = new Point(s * 0.5, s * 0.5);
-                dc.DrawEllipse(null, whitePen, c, s * 0.22, s * 0.22);
-                dc.DrawLine(whitePen, new Point(s * 0.5, s * 0.19), new Point(s * 0.5, s * 0.81));
-                dc.DrawLine(whitePen, new Point(s * 0.19, s * 0.5), new Point(s * 0.81, s * 0.5));
-            }
-            else if (kind == "leader")
-            {
-                dc.DrawLine(whitePen, new Point(s * 0.24, s * 0.72), new Point(s * 0.48, s * 0.34));
-                dc.DrawLine(whitePen, new Point(s * 0.48, s * 0.34), new Point(s * 0.76, s * 0.34));
-                dc.DrawEllipse(new SolidColorBrush(Color.FromRgb(24, 24, 27)), null, new Point(s * 0.24, s * 0.72), s * 0.07, s * 0.07);
-            }
-            else if (kind == "cut")
-            {
-                dc.DrawRectangle(null, whitePen, new Rect(s * 0.24, s * 0.28, s * 0.44, s * 0.46));
-                var dashedPen = new Pen(new SolidColorBrush(Color.FromRgb(24, 24, 27)), Math.Max(1.1, s * 0.055)) { DashStyle = DashStyles.Dash };
-                dashedPen.Freeze();
-                dc.DrawRectangle(null, dashedPen, new Rect(s * 0.44, s * 0.20, s * 0.32, s * 0.32));
-            }
-            else if (kind == "list")
-            {
-                dc.DrawLine(whitePen, new Point(s * 0.24, s * 0.34), new Point(s * 0.76, s * 0.34));
-                dc.DrawLine(whitePen, new Point(s * 0.24, s * 0.50), new Point(s * 0.76, s * 0.50));
-                dc.DrawLine(whitePen, new Point(s * 0.24, s * 0.66), new Point(s * 0.60, s * 0.66));
-            }
-            else if (kind == "sheet")
-            {
-                dc.DrawRectangle(null, whitePen, new Rect(s * 0.22, s * 0.24, s * 0.56, s * 0.52));
-                dc.DrawLine(whitePen, new Point(s * 0.22, s * 0.40), new Point(s * 0.78, s * 0.40));
-                dc.DrawLine(whitePen, new Point(s * 0.44, s * 0.40), new Point(s * 0.44, s * 0.76));
-            }
-            else
-            {
-                var geom = new StreamGeometry();
-                using (var ctx = geom.Open())
-                {
-                    ctx.BeginFigure(new Point(s * 0.50, s * 0.20), false, true);
-                    ctx.LineTo(new Point(s * 0.76, s * 0.35), true, false);
-                    ctx.LineTo(new Point(s * 0.76, s * 0.65), true, false);
-                    ctx.LineTo(new Point(s * 0.50, s * 0.80), true, false);
-                    ctx.LineTo(new Point(s * 0.24, s * 0.65), true, false);
-                    ctx.LineTo(new Point(s * 0.24, s * 0.35), true, false);
-                }
-                geom.Freeze();
-                dc.DrawGeometry(null, whitePen, geom);
-                dc.DrawLine(whitePen, new Point(s * 0.24, s * 0.35), new Point(s * 0.50, s * 0.50));
-                dc.DrawLine(whitePen, new Point(s * 0.76, s * 0.35), new Point(s * 0.50, s * 0.50));
-                dc.DrawLine(whitePen, new Point(s * 0.50, s * 0.50), new Point(s * 0.50, s * 0.80));
-            }
+            dc.PushTransform(new ScaleTransform(size / 24.0, size / 24.0));
+            var paper = new LinearGradientBrush(Colors.White, Color.FromRgb(227, 228, 231), 90);
+            dc.DrawRoundedRectangle(paper, new Pen(Brushes.Silver, 0.65), new Rect(0.5,0.5,23,23),5,5);
+            dc.PushTransform(new TranslateTransform(2, 2));
+            var ink = new Pen(new SolidColorBrush(Color.FromRgb(48,49,53)), 1.55)
+                { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+            dc.DrawGeometry(null, ink, UI.StudioIcons.Get(kind));
+            dc.Pop();
+            dc.Pop();
         }
-
-        var bmp = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
-        bmp.Render(dv);
-        bmp.Freeze();
-        return bmp;
+        var image = new RenderTargetBitmap(size, size, 96, 96, PixelFormats.Pbgra32);
+        image.Render(drawing);
+        image.Freeze();
+        return image;
     }
 }
