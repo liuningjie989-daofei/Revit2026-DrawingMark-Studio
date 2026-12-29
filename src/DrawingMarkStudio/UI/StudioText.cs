@@ -449,6 +449,15 @@ internal static class StudioText
         ["每行填写参数名、数据类型和实例或类型，用逗号分隔"] = "One per line. Separate name, data type and binding with commas.",
         ["默认绑定方式"] = "Default binding",
         ["未指定时使用实例参数"] = "Use instance if unspecified",
+        ["AI 联动 (Revit + DBV5)"] = "AI Agent (Revit + DBV5)",
+        ["本地离线指令"] = "Local offline commands",
+        ["本机加密记住密钥"] = "Remember key (encrypted)",
+        ["新建免审核直出（如明细表，可 Ctrl+Z）"] = "Run new creates directly (Ctrl+Z)",
+        ["清除已存密钥"] = "Clear saved key",
+        ["启用本机内存 MCP 服务 (仅 127.0.0.1)"] = "Enable local in-memory MCP server (127.0.0.1)",
+        ["复制外部 MCP 客户端配置 JSON"] = "Copy external MCP client JSON",
+        ["统计墙体"] = "Count walls",
+        ["本机 MCP 服务（联动外部智能体 / 审图意见流）"] = "Local MCP Server (external AI / review workflow)",
         ["绑定构件类别"] = "Target categories",
     };
 

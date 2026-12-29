@@ -1,28 +1,59 @@
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
+using DrawingMarkStudio.Mcp;
 using DrawingMarkStudio.UI;
 using static DrawingMarkStudio.UI.StudioText;
 
 namespace DrawingMarkStudio.Services;
 
+internal sealed class AiAgentTurnResult
+{
+    public bool Success { get; set; } = true;
+    public string ReplyText { get; set; } = string.Empty;
+    public List<string> TraceLogs { get; set; } = new();
+    public List<McpActionResult> PendingReviews { get; set; } = new();
+    public bool HasUndoableCreate { get; set; }
+}
+
 internal sealed class AiAssistantService
 {
     private static readonly HttpClient Client = new(new HttpClientHandler { AllowAutoRedirect = false })
-        { Timeout = TimeSpan.FromSeconds(35), MaxResponseContentBufferSize = 1024 * 1024 };
+        { Timeout = TimeSpan.FromSeconds(60), MaxResponseContentBufferSize = 4 * 1024 * 1024 };
+
+    private static readonly JsonSerializerOptions JsonOpts = new()
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+
     private readonly HttpClient _http;
     private readonly Queue<(string Question, string Answer)> _history = new();
+    private readonly List<object> _agentMessages = new();
+
     public AiAssistantService(HttpClient? http = null) => _http = http ?? Client;
     public int HistoryCount => _history.Count;
-    public void Clear() => _history.Clear();
+
+    public void Clear()
+    {
+        _history.Clear();
+        _agentMessages.Clear();
+    }
+
+    public void RecordReviewOutcome(string summary)
+    {
+        if (string.IsNullOrWhiteSpace(summary)) return;
+        _agentMessages.Add(new { role = "user", content = $"[审核台执行反馈] {summary}" });
+        TrimAgentHistory();
+    }
 
     internal static Uri? Endpoint(string url)
     {
-        if (!Uri.TryCreate(url.Trim(),UriKind.Absolute,out var uri) || uri.Scheme != "https"
+        if (!Uri.TryCreate(url.Trim(), UriKind.Absolute, out var uri) || uri.Scheme != "https"
             || uri.UserInfo != "" || uri.Query != "" || uri.Fragment != "") return null;
         var path = uri.AbsoluteUri.TrimEnd('/');
-        return new Uri(path.EndsWith("/chat/completions",StringComparison.OrdinalIgnoreCase)
+        return new Uri(path.EndsWith("/chat/completions", StringComparison.OrdinalIgnoreCase)
             ? path : path + "/chat/completions");
     }
 
@@ -39,39 +70,234 @@ sheets: search sheet title or number, empty query for all
 selection: count selected elements by category
 schedules: list schedules by keyword
 read_schedule: show body of one schedule by exact name
-""" + "\n" + string.Join("\n",StudioTools.Actions.Select(t=>t.Key+" "+t.En+" "+t.Zh));
-        var messages = new List<object> { new { role="system",content=system } };
-        foreach(var pair in _history)
+""" + "\n" + string.Join("\n", StudioTools.Actions.Select(t => t.Key + " " + t.En + " " + t.Zh));
+        var messages = new List<object> { new { role = "system", content = system } };
+        foreach (var pair in _history)
         {
-            messages.Add(new { role="user", content=pair.Question });
-            messages.Add(new { role="assistant", content=pair.Answer });
+            messages.Add(new { role = "user", content = pair.Question });
+            messages.Add(new { role = "assistant", content = pair.Answer });
         }
-        messages.Add(new { role="user", content=input });
+        messages.Add(new { role = "user", content = input });
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Post,endpoint);
-            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer",key.Trim());
-            request.Content = new StringContent(JsonSerializer.Serialize(new {model=model.Trim(),messages}),Encoding.UTF8,"application/json");
-            using var response = await _http.SendAsync(request,cancel);
-            if (!response.IsSuccessStatusCode) return new(Pick("接口请求失败，请检查地址、模型和密钥。","Check endpoint, model and key.") + $" HTTP {(int)response.StatusCode}");
+            using var request = new HttpRequestMessage(HttpMethod.Post, endpoint);
+            request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key.Trim());
+            request.Content = new StringContent(JsonSerializer.Serialize(new { model = model.Trim(), messages }), Encoding.UTF8, "application/json");
+            using var response = await _http.SendAsync(request, cancel);
+            if (!response.IsSuccessStatusCode) return new(Pick("接口请求失败，请检查地址、模型和密钥。", "Check endpoint, model and key.") + $" HTTP {(int)response.StatusCode}");
             using var result = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancel));
             var raw = result.RootElement.GetProperty("choices")[0].GetProperty("message").GetProperty("content").GetString()!.Trim().Trim((char)96);
-            if (raw.StartsWith("json",StringComparison.OrdinalIgnoreCase)) raw=raw[4..].Trim();
+            if (raw.StartsWith("json", StringComparison.OrdinalIgnoreCase)) raw = raw[4..].Trim();
             using var json = JsonDocument.Parse(raw);
-            string Field(string name) => json.RootElement.TryGetProperty(name,out var value) ? value.GetString()?.Trim() ?? "" : "";
+            string Field(string name) => json.RootElement.TryGetProperty(name, out var value) ? value.GetString()?.Trim() ?? "" : "";
             var action = Field("action");
-            var plan = action=="answer" && Field("answer").Length>0 ? new StudioPlan(Field("answer"))
+            var plan = action == "answer" && Field("answer").Length > 0 ? new StudioPlan(Field("answer"))
                 : StudioPlan.Action(action, Field("query"));
             cancel.ThrowIfCancellationRequested();
-            if (raw.Length <= 6000 && (action=="answer" || plan.Key!=""))
+            if (raw.Length <= 6000 && (action == "answer" || plan.Key != ""))
             {
-                _history.Enqueue((input,raw));
-                if (_history.Count>3) _history.Dequeue();
+                _history.Enqueue((input, raw));
+                if (_history.Count > 3) _history.Dequeue();
             }
             return plan;
         }
-        catch (OperationCanceledException) { return new(Pick("请求已取消或超时。","Cancelled or timed out.")); }
-        catch (HttpRequestException) { return new(Pick("连接失败，请检查网络和接口地址。","Could not reach the endpoint.")); }
-        catch (Exception) { return new(Pick("接口返回格式不兼容，未执行。","Invalid API response. Nothing executed.")); }
+        catch (OperationCanceledException) { return new(Pick("请求已取消或超时。", "Cancelled or timed out.")); }
+        catch (HttpRequestException) { return new(Pick("连接失败，请检查网络和接口地址。", "Could not reach the endpoint.")); }
+        catch (Exception) { return new(Pick("接口返回格式不兼容，未执行。", "Invalid API response. Nothing executed.")); }
+    }
+
+    public async Task<AiAgentTurnResult> RunAgentTurnAsync(
+        Uri endpoint,
+        string key,
+        string model,
+        string userInput,
+        IMcpToolHost host,
+        bool autoRunCreate,
+        Action<string>? onProgress,
+        CancellationToken cancel)
+    {
+        var turn = new AiAgentTurnResult();
+        var tools = host.GetTools();
+
+        var systemPrompt = $"""
+你是 DeliverBIM V5.1（Revit 2026 智能建造与交付助手），已通过本地 MCP 工具箱实时连接到当前 Revit 项目「{host.ProjectName}」。
+请遵循以下工作规范：
+1. 始终使用用户的语言回复，回答务实简洁，像工程同事一样直接给结论。
+2. 凡是询问项目里的构件数量、图纸视口、点位、明细表或可用族类型时，务必主动调用只读工具获取真实数据，禁止猜测或声称拿不到模型上下文。
+3. 更改构件类型（如把墙改为 200mm 某类型）前，先调用 list_family_types 查清项目里真实存在的目标类型名称，再调用 modify_elements。
+4. 遇到修改既有模型（L3）的指令时，直接调用对应的工具（modify_elements / tag_and_arrange_sheet_points / hide_or_restore_link_types / run_survey_coord_writeback），系统会自动生成“更改前后对比审核台”交给用户勾选确认，绝不要假装已经修改完成。
+5. 针对图纸点位标引线与排版（如“把 10002 图纸上所有 POINT MARK 做标记、引出引线并自动排版”），可先 inspect_sheets 核实，再调用 tag_and_arrange_sheet_points 生成审核任务。
+6. 若任务需要鼠标交互选面或复杂 Excel 映射，可调用 open_dbv5_tool 打开对应面板。
+""";
+
+        _agentMessages.Add(new { role = "user", content = userInput });
+        TrimAgentHistory();
+
+        var openAiTools = tools.Select(t => new
+        {
+            type = "function",
+            function = new
+            {
+                name = t.Name,
+                description = $"[{t.Risk}] {t.TitleZh}：{t.Description}",
+                parameters = JsonDocument.Parse(t.ParametersSchemaJson).RootElement.Clone()
+            }
+        }).ToArray();
+
+        const int maxRounds = 6;
+        for (int round = 0; round < maxRounds; round++)
+        {
+            cancel.ThrowIfCancellationRequested();
+            onProgress?.Invoke(round == 0 ? Pick("AI 正在思考并分析需求…", "AI is thinking…") : Pick($"AI 正在结合模型数据继续推理（第 {round + 1} 轮）…", $"AI reasoning (step {round + 1})…"));
+
+            var reqMessages = new List<object> { new { role = "system", content = systemPrompt } };
+            reqMessages.AddRange(_agentMessages);
+
+            string? responseBody;
+            try
+            {
+                var payload = JsonSerializer.Serialize(new
+                {
+                    model = model.Trim(),
+                    messages = reqMessages,
+                    tools = openAiTools,
+                    tool_choice = "auto",
+                    temperature = 0.2
+                }, JsonOpts);
+
+                using var req = new HttpRequestMessage(HttpMethod.Post, endpoint);
+                req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key.Trim());
+                req.Content = new StringContent(payload, Encoding.UTF8, "application/json");
+
+                using var resp = await _http.SendAsync(req, cancel);
+                responseBody = await resp.Content.ReadAsStringAsync(cancel);
+                if (!resp.IsSuccessStatusCode)
+                {
+                    turn.Success = false;
+                    turn.ReplyText = $"AI 接口返回错误 HTTP {(int)resp.StatusCode}：{(responseBody.Length > 320 ? responseBody[..320] : responseBody)}";
+                    return turn;
+                }
+            }
+            catch (OperationCanceledException)
+            {
+                turn.Success = false;
+                turn.ReplyText = Pick("请求已取消或超时。", "Cancelled or timed out.");
+                return turn;
+            }
+            catch (HttpRequestException ex)
+            {
+                turn.Success = false;
+                turn.ReplyText = Pick($"网络连接失败：{ex.Message}", $"Network error: {ex.Message}");
+                return turn;
+            }
+
+            using var doc = JsonDocument.Parse(responseBody);
+            if (!doc.RootElement.TryGetProperty("choices", out var choices) || choices.GetArrayLength() == 0)
+            {
+                turn.Success = false;
+                turn.ReplyText = "AI 接口返回空 choices，请检查模型配置。";
+                return turn;
+            }
+
+            var msgEl = choices[0].GetProperty("message");
+            var contentText = msgEl.TryGetProperty("content", out var cEl) && cEl.ValueKind == JsonValueKind.String
+                ? cEl.GetString() ?? string.Empty
+                : string.Empty;
+
+            var toolCalls = new List<(string Id, string Name, string Args)>();
+            if (msgEl.TryGetProperty("tool_calls", out var tcArr) && tcArr.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var tc in tcArr.EnumerateArray())
+                {
+                    var tcId = tc.TryGetProperty("id", out var idEl) ? idEl.GetString() ?? $"call_{Guid.NewGuid():N}" : $"call_{Guid.NewGuid():N}";
+                    if (tc.TryGetProperty("function", out var fnEl))
+                    {
+                        var fnName = fnEl.TryGetProperty("name", out var nEl) ? nEl.GetString() ?? "" : "";
+                        var fnArgs = fnEl.TryGetProperty("arguments", out var aEl)
+                            ? (aEl.ValueKind == JsonValueKind.String ? aEl.GetString() ?? "{}" : aEl.GetRawText())
+                            : "{}";
+                        if (!string.IsNullOrWhiteSpace(fnName))
+                            toolCalls.Add((tcId, fnName, fnArgs));
+                    }
+                }
+            }
+
+            if (toolCalls.Count == 0)
+            {
+                _agentMessages.Add(new { role = "assistant", content = contentText });
+                TrimAgentHistory();
+                turn.ReplyText = string.IsNullOrWhiteSpace(contentText)
+                    ? "已完成分析（模型未返回额外文字说明）。"
+                    : contentText.Trim();
+                return turn;
+            }
+
+            _agentMessages.Add(new
+            {
+                role = "assistant",
+                content = string.IsNullOrWhiteSpace(contentText) ? (string?)null : contentText,
+                tool_calls = toolCalls.Select(tc => new
+                {
+                    id = tc.Id,
+                    type = "function",
+                    function = new { name = tc.Name, arguments = tc.Args }
+                }).ToArray()
+            });
+
+            bool pausedForReview = false;
+            foreach (var tc in toolCalls)
+            {
+                var spec = McpToolCatalog.Find(tc.Name);
+                var label = spec != null ? spec.TitleZh : tc.Name;
+                onProgress?.Invoke(Pick($"正在联动 Revit：{label}…", $"Running Revit tool: {label}…"));
+
+                var actionRes = await host.ExecuteToolAsync(tc.Name, tc.Args, autoRunCreate, isExternalClient: false, cancel);
+                if (actionRes.CanUndo) turn.HasUndoableCreate = true;
+
+                if (actionRes.RequiresReview)
+                {
+                    pausedForReview = true;
+                    turn.PendingReviews.Add(actionRes);
+                    turn.TraceLogs.Add($"[待审核] {label} → {actionRes.Summary}");
+                    _agentMessages.Add(new
+                    {
+                        role = "tool",
+                        tool_call_id = tc.Id,
+                        content = $"[已拦截进入人工审核台 · 模型尚未修改] {actionRes.Summary}\n共 {actionRes.DiffItems.Count} 项变更已展示给用户核对勾选。"
+                    });
+                }
+                else
+                {
+                    turn.TraceLogs.Add($"[已执行] {label} → {actionRes.Summary}");
+                    var modelOut = actionRes.FormatForModel();
+                    if (modelOut.Length > 6000) modelOut = modelOut[..6000] + "\n…(已截断)";
+                    _agentMessages.Add(new
+                    {
+                        role = "tool",
+                        tool_call_id = tc.Id,
+                        content = modelOut
+                    });
+                }
+            }
+
+            TrimAgentHistory();
+
+            if (pausedForReview)
+            {
+                turn.ReplyText = string.IsNullOrWhiteSpace(contentText)
+                    ? "已生成变更前后对比审核卡（模型尚未修改）。请核对下方列表，可点击「在视图中高亮待改项」或双击单行定位复核，取消不需要改的条目后再点「确认执行」。"
+                    : contentText.Trim();
+                return turn;
+            }
+        }
+
+        turn.ReplyText = "已完成多轮工具查询，如需继续处理请补充具体指示。";
+        return turn;
+    }
+
+    private void TrimAgentHistory()
+    {
+        while (_agentMessages.Count > 24)
+            _agentMessages.RemoveAt(0);
     }
 }

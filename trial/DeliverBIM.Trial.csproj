@@ -3,7 +3,7 @@
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <OutputType>Exe</OutputType>
-    <Version>5.0.0</Version>
+    <Version>5.1.0</Version>
     <AssemblyName>DeliverBIM.Trial</AssemblyName>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>DrawingMarkStudio</RootNamespace>
@@ -14,7 +14,8 @@
     <Compile Include="../src/DrawingMarkStudio/Midp/*.cs;../src/DrawingMarkStudio/Exporting/BatchFiles.cs" />
     <Compile Include="../src/DrawingMarkStudio/Coordination/CoordinationIds.cs" />
     <Compile Include="$(UI)/Studio*.cs;$(UI)/AssistantWindow.xaml.cs" />
-    <Compile Include="../src/DrawingMarkStudio/Services/AiAssistantService.cs;../src/DrawingMarkStudio/Services/UserSettingsService.cs"/>
+    <Compile Include="../src/DrawingMarkStudio/Mcp/McpContracts.cs;../src/DrawingMarkStudio/Mcp/LocalMcpServer.cs" />
+    <Compile Include="../src/DrawingMarkStudio/Services/AiAssistantService.cs;../src/DrawingMarkStudio/Services/UserSettingsService.cs;../src/DrawingMarkStudio/Services/SecretStore.cs"/>
     <Compile Include="$(UI)/MidpWindow.xaml.cs;$(UI)/BatchExportWindow.xaml.cs" />
     <Page Include="$(UI)/DeliverBimDockPane.xaml;$(UI)/FavoritesWindow.xaml;$(UI)/AssistantWindow.xaml;$(UI)/MidpWindow.xaml;$(UI)/BatchExportWindow.xaml;$(UI)/OpenAiTheme.xaml" Link="UI/%(Filename)%(Extension)" />
     <EmbeddedResource Include="$(UI)/MainWindow.xaml" LogicalName="Preview.Workspace" />

@@ -73,6 +73,10 @@ public sealed class DeliverBimSettings
     public string AiBaseUrl { get; set; } = "https://api.deepseek.com/v1";
 
     public string AiModel { get; set; } = "deepseek-chat";
+    public bool AiRememberKey { get; set; } = true;
+    public bool AiAutoRunCreate { get; set; } = true;
+    public bool AiDefaultOnlineMode { get; set; } = true;
+    public int McpPort { get; set; } = 26888;
 
     // v4.0 自定义云族库网址
     public List<string> CustomCloudSites { get; set; } = new();

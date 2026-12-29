@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8" standalone="no"?>
 <RevitAddIns>
   <AddIn Type="Application">
-    <Name>DeliverBIM V5.0.0</Name>
+    <Name>DeliverBIM V5.1.0</Name>
     <Assembly>DeliverBIM.Team\DeliverBIM.Team.dll</Assembly>
     <AddInId>8951D6CC-AB72-422A-BED8-49C6D56A117B</AddInId>
     <FullClassName>DrawingMarkStudio.App</FullClassName>
