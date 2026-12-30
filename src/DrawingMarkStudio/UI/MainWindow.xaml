@@ -758,6 +758,10 @@
                                     <CheckBox x:Name="ChkCatDetail" Style="{StaticResource CategoryChoice}" Content="详图项目" IsChecked="False"/>
                                 </UniformGrid>
 
+                                <CheckBox x:Name="ChkCpUseSelCats" Style="{StaticResource ToggleSwitch}"
+                                          Content="同时自动绑定当前选中构件所属类别（跨视图/全项目选集生效）"
+                                          IsChecked="False" Margin="0,0,0,15"/>
+
                                 <Border BorderThickness="0,1,0,0" BorderBrush="#E5E9ED" Padding="0,18,0,0">
                                     <DockPanel>
                                         <Button DockPanel.Dock="Right" AutomationProperties.AutomationId="glyph.parameters" Style="{StaticResource PrimaryButton}"
@@ -773,7 +777,7 @@
                         <Border x:Name="PanelModifyParam" Style="{StaticResource WorkspacePanel}" Visibility="Collapsed">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource SectionHeading}" Text="批量修改构件参数"/>
-                                <TextBlock Text="支持自由框选或按类别筛选构件，一键完成统一赋值、加前后缀、查找替换或自动递增编号。"
+                                <TextBlock Text="默认直接处理 Revit 当前已选中构件（支持跨视图、明细表与全项目同类实例选集），也支持现场框选或按类别（当前视图/全项目）筛选，一键完成统一赋值、加前后缀、查找替换或自动递增编号。"
                                            Foreground="{StaticResource TextMuted}" FontSize="13" Margin="0,6,0,18" TextWrapping="Wrap" LineHeight="21"/>
 
                                 <Grid Margin="0,0,0,15">
@@ -831,25 +835,40 @@
 
                                 <Grid Margin="0,0,0,16">
                                     <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto"/>
-                                        <ColumnDefinition Width="16"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="12"/>
                                         <ColumnDefinition Width="*"/>
                                     </Grid.ColumnDefinitions>
-                                    <CheckBox x:Name="ChkMpFreePick" Style="{StaticResource ToggleSwitch}" Content="自由框选构件（关闭则按右侧类别）" IsChecked="True" VerticalAlignment="Center"/>
-                                    <Grid Grid.Column="2">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <ComboBox x:Name="CmbMpCategory" IsEditable="True" DisplayMemberPath="DisplayName"/>
-                                        <Button AutomationProperties.AutomationId="glyph.pick" Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="吸管"
-                                                Padding="10,6" Margin="6,0,0,0" Click="BtnPickMpCat_Click"
-                                                ToolTip="点击 Revit 中任意构件自动填入其类别"/>
-                                    </Grid>
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="目标构件范围"/>
+                                        <ComboBox x:Name="CmbMpScope" SelectedIndex="0" SelectionChanged="CmbMpScope_Changed">
+                                            <ComboBoxItem Content="当前已选中构件（预选 / 明细表 / 跨视图选集）"/>
+                                            <ComboBoxItem Content="现场框选 / 点选构件（当前视图拾取）"/>
+                                            <ComboBoxItem Content="按类别筛选 · 当前视图"/>
+                                            <ComboBoxItem Content="按类别筛选 · 全项目"/>
+                                        </ComboBox>
+                                    </StackPanel>
+                                    <StackPanel x:Name="PnlMpCategory" Grid.Column="2" Visibility="Collapsed">
+                                        <TextBlock Style="{StaticResource FieldLabel}" Text="筛选构件类别（按类别模式生效）"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <ComboBox x:Name="CmbMpCategory" IsEditable="True" DisplayMemberPath="DisplayName"/>
+                                            <Button AutomationProperties.AutomationId="glyph.pick" Grid.Column="1" Style="{StaticResource SecondaryButton}" Content="吸管"
+                                                    Padding="10,6" Margin="6,0,0,0" Click="BtnPickMpCat_Click"
+                                                    ToolTip="点击 Revit 中任意构件自动填入其类别"/>
+                                        </Grid>
+                                    </StackPanel>
                                 </Grid>
 
-                                <Button AutomationProperties.AutomationId="glyph.edit" Style="{StaticResource PrimaryButton}" Content="执行批量改参"
-                                        HorizontalAlignment="Left" Click="BtnMpRun_Click"/>
+                                <WrapPanel>
+                                    <Button AutomationProperties.AutomationId="glyph.edit" Style="{StaticResource PrimaryButton}" Content="执行批量改参"
+                                            Margin="0,0,10,6" Click="BtnMpRun_Click"/>
+                                    <Button AutomationProperties.AutomationId="glyph.search" Style="{StaticResource SecondaryButton}" Content="查看当前选中与可写参数"
+                                            Margin="0,0,0,6" Click="BtnMpInspectSel_Click"/>
+                                </WrapPanel>
                             </StackPanel>
                         </Border>
 

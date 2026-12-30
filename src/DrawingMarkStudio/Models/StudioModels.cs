@@ -116,6 +116,7 @@ public sealed class BatchCreateParamOptions
 {
     public string DefinitionsText { get; set; } = string.Empty;
     public List<BuiltInCategory> TargetCategories { get; set; } = new();
+    public bool IncludeSelectedCategories { get; set; } = false;
     public string GroupKey { get; set; } = "Data";
     public bool IsInstance { get; set; } = true;
 }
@@ -128,9 +129,22 @@ public enum BatchModifyMode
     SequentialNumber
 }
 
+public enum BatchModifyScope
+{
+    CurrentSelection = 0,
+    FreePick = 1,
+    CategoryInActiveView = 2,
+    CategoryInEntireProject = 3
+}
+
 public sealed class BatchModifyParamOptions
 {
-    public bool UseFreePick { get; set; } = true;
+    public BatchModifyScope Scope { get; set; } = BatchModifyScope.CurrentSelection;
+    public bool UseFreePick
+    {
+        get => Scope == BatchModifyScope.FreePick;
+        set => Scope = value ? BatchModifyScope.FreePick : BatchModifyScope.CategoryInActiveView;
+    }
     public BuiltInCategory FilterCategory { get; set; } = BuiltInCategory.OST_StructuralFoundation;
     public string ParameterName { get; set; } = string.Empty;
     public BatchModifyMode Mode { get; set; } = BatchModifyMode.SetValue;
@@ -366,7 +380,7 @@ public sealed class MidpExecutionPlan
 public sealed class MidpProofDocument
 {
     public string PlanId { get; set; } = string.Empty;
-    public string PluginVersion { get; set; } = "5.1.1";
+    public string PluginVersion { get; set; } = "5.1.2";
     public string ProjectName { get; set; } = string.Empty;
     public string ProjectPath { get; set; } = string.Empty;
     public string TransactionName { get; set; } = string.Empty;

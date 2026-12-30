@@ -1,4 +1,4 @@
-name: Build DeliverBIM Team-V5.1.1 (Revit 2026)
+name: Build DeliverBIM Team-V5.1.2 (Revit 2026)
 
 on:
   push:
@@ -35,7 +35,7 @@ jobs:
       - name: Upload tested build files
         uses: actions/upload-artifact@v4
         with:
-          name: DeliverBIM-Team-V5.1.1-Revit2026-files
+          name: DeliverBIM-Team-V5.1.2-Revit2026-files
           path: |
             src/DrawingMarkStudio/bin/Release/net8.0-windows/DeliverBIM.Team.dll
             installer/Install_Revit2026.bat
@@ -56,5 +56,5 @@ jobs:
       - name: Upload Graphical Installer (.exe)
         uses: actions/upload-artifact@v4
         with:
-          name: DeliverBIM-Team-V5.1.1-Revit2026
-          path: dist_installer/DeliverBIM-Team-V5.1.1-Revit2026.exe
+          name: DeliverBIM-Team-V5.1.2-Revit2026
+          path: dist_installer/DeliverBIM-Team-V5.1.2-Revit2026.exe

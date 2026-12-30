@@ -116,7 +116,7 @@ public sealed class LocalMcpServer : IDisposable
                     {
                         status = "ok",
                         server = "DeliverBIM-Revit2026",
-                        version = "5.1.1",
+                        version = "5.1.2",
                         project = _host?.ProjectName ?? string.Empty,
                         endpoint = EndpointUrl,
                         protocol = "MCP JSON-RPC 2.0 (POST /mcp)"
@@ -198,7 +198,7 @@ public sealed class LocalMcpServer : IDisposable
                     {
                         protocolVersion = "2024-11-05",
                         capabilities = new { tools = new { listChanged = false } },
-                        serverInfo = new { name = "DeliverBIM-Revit2026", version = "5.1.1" },
+                        serverInfo = new { name = "DeliverBIM-Revit2026", version = "5.1.2" },
                         instructions = "DeliverBIM Revit 2026 MCP Server. Read-only queries run immediately. Model modifications always queue a before/after review card in Revit DeliverBIM for human approval."
                     });
 

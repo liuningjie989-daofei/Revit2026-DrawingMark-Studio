@@ -3,7 +3,7 @@
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <OutputType>Exe</OutputType>
-    <Version>5.1.1</Version>
+    <Version>5.1.2</Version>
     <AssemblyName>DeliverBIM.Trial</AssemblyName>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>DrawingMarkStudio</RootNamespace>

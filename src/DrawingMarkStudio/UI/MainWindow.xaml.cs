@@ -56,6 +56,7 @@ public partial class MainWindow : Window
             VcMode_Changed(this, null!);
             CmbVcShape_Changed(this, null!);
             CmbMpMode_Changed(this, null!);
+            CmbMpScope_Changed(this, null!);
             CmbRfRule_Changed(this, null!);
             BtnToggleLog.Content = StudioText.Get(LogDrawer.Visibility == System.Windows.Visibility.Visible ? "收起明细" : "展开明细");
         }, CurrentTopic);
@@ -112,9 +113,11 @@ public partial class MainWindow : Window
             if (!string.IsNullOrWhiteSpace(_settings.VcRftPath))
                 TxtVcRftPath.Text = _settings.VcRftPath;
 
+            ChkCpUseSelCats.IsChecked = _settings.CpIncludeSelectedCats;
             TxtMpParamName.Text = _settings.MpParamName;
             CmbMpMode.SelectedIndex = Math.Clamp(_settings.MpModeIndex, 0, 3);
-            ChkMpFreePick.IsChecked = _settings.MpFreePick;
+            CmbMpScope.SelectedIndex = Math.Clamp(_settings.MpScopeIndex, 0, 3);
+            CmbMpScope_Changed(this, null!);
 
             CmbRfScope.SelectedIndex = Math.Clamp(_settings.RfScopeIndex, 0, 2);
             CmbRfTarget.SelectedIndex = Math.Clamp(_settings.RfTargetIndex, 0, 2);
@@ -171,9 +174,11 @@ public partial class MainWindow : Window
             cfg.VcRftPath = TxtVcRftPath.Text.Trim();
             cfg.VcCategoryIndex = CmbVcCategory.SelectedIndex;
 
+            cfg.CpIncludeSelectedCats = ChkCpUseSelCats.IsChecked == true;
             cfg.MpParamName = TxtMpParamName.Text.Trim();
             cfg.MpModeIndex = CmbMpMode.SelectedIndex;
-            cfg.MpFreePick = ChkMpFreePick.IsChecked == true;
+            cfg.MpScopeIndex = CmbMpScope.SelectedIndex;
+            cfg.MpFreePick = CmbMpScope.SelectedIndex == 1;
             cfg.MpCategoryBic = ResolveCategoryFromCombo(CmbMpCategory, BuiltInCategory.OST_StructuralFoundation).ToString();
 
             cfg.RfScopeIndex = CmbRfScope.SelectedIndex;
@@ -542,6 +547,14 @@ public partial class MainWindow : Window
         }
     }
 
+    private void CmbMpScope_Changed(object sender, SelectionChangedEventArgs? e)
+    {
+        if (PnlMpCategory == null || CmbMpScope == null) return;
+        PnlMpCategory.Visibility = CmbMpScope.SelectedIndex >= 2
+            ? System.Windows.Visibility.Visible
+            : System.Windows.Visibility.Collapsed;
+    }
+
     private void BtnBrowseRft_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new OpenFileDialog
@@ -841,6 +854,7 @@ public partial class MainWindow : Window
         {
             DefinitionsText = TxtCpLines.Text,
             TargetCategories = cats,
+            IncludeSelectedCategories = ChkCpUseSelCats.IsChecked == true,
             GroupKey = (CmbCpGroup.SelectedItem as ComboBoxItem)?.Tag?.ToString() ?? "Data",
             IsInstance = ChkCpInstance.IsChecked == true
         };
@@ -849,6 +863,23 @@ public partial class MainWindow : Window
         {
             var res = _generalParamService.BatchCreateProjectParameters(uiDoc, opt);
             Dispatcher.Invoke(() => ShowResult(res));
+        });
+    }
+
+    private void BtnMpInspectSel_Click(object sender, RoutedEventArgs e)
+    {
+        DispatchToRevit(uiDoc =>
+        {
+            var res = _generalParamService.InspectCurrentSelection(uiDoc);
+            Dispatcher.Invoke(() =>
+            {
+                ShowResult(res);
+                if (res.Success && res.Logs.Count > 0)
+                {
+                    LogDrawer.Visibility = System.Windows.Visibility.Visible;
+                    BtnToggleLog.Content = StudioText.Get("收起明细");
+                }
+            });
         });
     }
 
@@ -862,12 +893,20 @@ public partial class MainWindow : Window
             _ => BatchModifyMode.SetValue
         };
 
+        var scope = CmbMpScope.SelectedIndex switch
+        {
+            1 => BatchModifyScope.FreePick,
+            2 => BatchModifyScope.CategoryInActiveView,
+            3 => BatchModifyScope.CategoryInEntireProject,
+            _ => BatchModifyScope.CurrentSelection
+        };
+
         if (!int.TryParse(TxtMpStart.Text.Trim(), out var startNum)) startNum = 1;
         if (!int.TryParse(TxtMpDigits.Text.Trim(), out var digits)) digits = 2;
 
         var opt = new BatchModifyParamOptions
         {
-            UseFreePick = ChkMpFreePick.IsChecked == true,
+            Scope = scope,
             FilterCategory = ResolveCategoryFromCombo(CmbMpCategory, BuiltInCategory.OST_StructuralFoundation),
             ParameterName = TxtMpParamName.Text.Trim(),
             Mode = mode,
@@ -881,7 +920,7 @@ public partial class MainWindow : Window
         {
             var res = _generalParamService.BatchModifyParameters(uiDoc, opt);
             Dispatcher.Invoke(() => ShowResult(res));
-        }, hideDuringWork: opt.UseFreePick);
+        }, hideDuringWork: scope == BatchModifyScope.FreePick);
     }
 
     private MidpDeliveryOptions BuildMidpOptions() => new()

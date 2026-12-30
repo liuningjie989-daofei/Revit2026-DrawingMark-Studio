@@ -49,9 +49,11 @@ public sealed class DeliverBimSettings
     public string VcRftPath { get; set; } = string.Empty;
     public int VcCategoryIndex { get; set; } = 0;
 
-    // 通用工具 - 批量改参 & 族重命名
+    // 通用工具 - 批量建参 / 批量改参 & 族重命名
+    public bool CpIncludeSelectedCats { get; set; } = false;
     public string MpParamName { get; set; } = string.Empty;
     public int MpModeIndex { get; set; } = 0;
+    public int MpScopeIndex { get; set; } = 0;
     public bool MpFreePick { get; set; } = true;
     public string MpCategoryBic { get; set; } = "OST_StructuralFoundation";
 
